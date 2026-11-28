@@ -24,7 +24,7 @@ window.addEventListener('error', function (e) { window.__errors.push(String(e.me
 </script>
 """
 hook = """
-  window.__T = { get G() { return G; }, get D() { return D; }, get DUO() { return DUO; }, get stacks() { return stacks; }, get REPL() { return REPL; }, get FOLD() { return FOLD; }, get TONE() { return typeof TONE === 'undefined' ? null : TONE; },
+  window.__T = { get G() { return G; }, get D() { return D; }, get DUO() { return DUO; }, get stacks() { return stacks; }, get REPL() { return REPL; }, get FOLD() { return FOLD; }, get RW() { return RW; }, canRewind: canRewind, get TONE() { return typeof TONE === 'undefined' ? null : TONE; },
     ME: ME, TH: TH, state: state, plays: plays, legal: legal, remaining: remaining, anyMove: anyMove, canThrow: canThrow, canPass: canPass, canForfeit: canForfeit,
     myThrow: myThrow, stepMove: stepMove, afterMyMove: afterMyMove, handOver: handOver, takeDouble: takeDouble, dropDouble: dropDouble, offerMine: offerMine,
     undoFrom: undoFrom, stepsOf: stepsOf, forfeit: forfeit, canDouble: canDouble, isRace: isRace, closedOut: closedOut, tapMove: tapMove,
@@ -46,7 +46,7 @@ hook = """
     var cr = cv.getBoundingClientRect();
     if (!upright && (cr.width < 100 || cr.height < 100)) out.push('the board canvas is ' + Math.round(cr.width) + '×' + Math.round(cr.height) + ' on screen');
     if (!upright && (Math.abs(W - $('wrap').clientWidth) > 1 || Math.abs(H - $('wrap').clientHeight) > 1)) out.push('the board is laid out for ' + W + '×' + H + ' but the screen holds ' + $('wrap').clientWidth + '×' + $('wrap').clientHeight);
-    var busy = CASE.a || FOLD;
+    var busy = CASE.a || FOLD || RW;
     if (!busy && cv.style.visibility === 'hidden') out.push('the board canvas is hidden');
     if (!busy && cv.style.opacity === '0') out.push('the board canvas is see-through');
     if (!busy && document.querySelector('#wrap .case')) out.push('a case/fold layer is left over the board');

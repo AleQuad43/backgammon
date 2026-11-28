@@ -270,7 +270,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
    doubled it sits square beside whoever holds it; when you may double it lifts a little; at match point it fades. */
 #gv .railMid { flex: 1 1 auto; min-height: 0; justify-content: center; gap: 10px; }
 #gv .railMid.held { justify-content: space-between; }
-#gv .railMid .msg { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#gv .railMid .msg { display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 100%; }
+#gv .rewind { max-width: 146px; }
 #gv .railMid.th .cube { order: -1; }
 #gv .cube .cl { display: none; }
 #gv .cube .dz { transition: transform .6s cubic-bezier(.3,.7,.2,1), translate .5s ease; }
@@ -327,6 +328,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
         <div class="who" id="whoThem"><div class="av them" id="avThem">NO</div><div class="nm"><b id="nmThem">Nolf</b><small id="pipThem"></small></div><b class="pts" id="scThem">0</b></div>
         <div class="railMid">
           <div class="msg"><small class="to" id="scTo">to 5</small>
+          <button class="rewind" id="rewind" type="button"><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M7.5 1v10L1 6zM15 1v10L8.5 6z"/></svg><span id="rewindText">See their move again</span></button>
           <div class="status" id="status" role="status"></div></div>
           <button class="cube" id="cube"><span class="face" id="cubeFace">×2</span><span class="cl" id="cubeLabel">Double</span></button>
         </div>
@@ -592,7 +594,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     var key = t + '_' + r.toFixed(1) + '_' + dpr; if (MINICK[key]) return MINICK[key];
     var n = Math.ceil(r * 2.6 * dpr), c = document.createElement('canvas'); c.width = c.height = n;
     var g = c.getContext('2d'); g.translate(n / 2, n / 2); g.scale(dpr, dpr);
-    window.Checker.top(g, { m: 'case', t: t, f: 'dish', i: 'none', a: 0, s: 7 }, r, { noShadow: true, noChips: true });
+    window.Checker.top(g, { m: 'case', t: t, f: t ? 'pinwheel' : 'star8', i: 'none', a: 0.8, s: 7 }, r, { noShadow: true, noChips: true });
     return (MINICK[key] = c);
   }
   function miniGrain(g, x, y, w, h, col, n, a) {
@@ -653,7 +655,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     slices((b.off && b.off[oth]) || 0, false); slices((b.off && b.off[seat]) || 0, true);
     /* thrown dice lie in the thrower's half: yours on the right, theirs on the left */
     var dl = gm.dice && gm.dice.list; if (!dl || !dl.length) return;
-    var mineD = gm.dice.by === seat, wD = (mineD ? mt : 1 - mt) === 0, s = Math.round(r * 1.5), x0 = (mineD ? rx : lx) + 3 * pw - (dl.length * (s + 6) - 6) / 2 + s / 2;
+    var mineD = gm.dice.by === seat, wD = true, s = Math.round(r * 1.5), x0 = (mineD ? rx : lx) + 3 * pw - (dl.length * (s + 6) - 6) / 2 + s / 2;
     dl.forEach(function (d, i) {
       g.save(); g.translate(x0 + i * (s + 6), mid); g.rotate((i ? 0.12 : -0.09)); g.globalAlpha = d.used ? 0.45 : 1;
       g.shadowColor = 'rgba(25,12,4,0.3)'; g.shadowBlur = 3; g.shadowOffsetY = 1.5;
@@ -674,14 +676,14 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
      Whoever starts a match picks a colour; the friend gets the other. The two checkers of the board's own set stand side
      by side and turn like coins on a table: a nudge now and then, a finger across one spins it, and they always settle
      face up. They never leave their place. Tap one to take it: it comes forward with a little whirl. */
-  var CSET = [{ m: 'case', t: 0, f: 'dish', i: 'none', a: 0, s: 7 }, { m: 'case', t: 1, f: 'dish', i: 'none', a: 0, s: 7 }];
+  var CSET = [{ m: 'case', t: 0, f: 'star8', i: 'none', a: 0.8, s: 7 }, { m: 'case', t: 1, f: 'pinwheel', i: 'none', a: 0.8, s: 7 }];
   var CST = [{ a: 0, w: 1.1, next: 0 }, { a: 0.5, w: -0.9, next: 0 }], CGEN = 0;   /* kept across redraws of the card */
-  function colourHint(nm) { return 'You play ' + (ng.col ? 'green' : 'natural wood') + ', ' + nm + ' plays ' + (ng.col ? 'natural wood' : 'green'); }
+  function colourHint(nm) { return 'You play ' + (ng.col ? 'green-black' : 'natural wood') + ', ' + nm + ' plays ' + (ng.col ? 'natural wood' : 'green-black'); }
   function colourRow(name) {
     var nm = esc(name);
     return '<div class="cols" role="radiogroup" aria-label="Your colour" data-nm="' + nm + '">' + [0, 1].map(function (c) {
       var on = ng.col === c;
-      return '<button class="cpick' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" aria-label="' + (c ? 'Green' : 'Natural wood') + '" data-c="' + c + '"><i><canvas width="240" height="240"></canvas></i><span>' + (on ? 'You' : nm) + '</span></button>';
+      return '<button class="cpick' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" aria-label="' + (c ? 'Green-black' : 'Natural wood') + '" data-c="' + c + '"><i><canvas width="240" height="240"></canvas></i><span>' + (on ? 'You' : nm) + '</span></button>';
     }).join('') + '</div><p class="hint" id="colHint">' + colourHint(nm) + '</p>';
   }
   function pickColour(c) {

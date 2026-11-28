@@ -362,7 +362,181 @@ def invite_old_friend(r):
         for p in (a, b): p.ws.call('Page.close')
 
 
-SCENARIOS = [invite_new_match, invite_old_friend, elo_after_match,offer_upright, offer_rotate_twice, open_variants, reopen_variants, wiped_pictures, rollout_variants]
+# ---------- watching their move again ----------
+def their_turn_doc(double=False, **kw):
+    """Quad to throw; Nolf's last turn is in the log. 6-5 with a hit on Quad's blot, or double 2s."""
+    pre = board({24: 2, 13: 5, 8: 2, 7: 1, 6: 5, 1: -2, 12: -5, 17: -3, 19: -5})
+    if double:
+        post = board({24: 2, 13: 5, 8: 2, 7: 1, 6: 5, 1: -2, 12: -3, 14: -2, 17: -3, 19: -3, 21: -2})
+        e = {'s': 'B', 'd': [2, 2], 'h': 0, 'z': False, 'm': '13.11.2 13.11.2 6.4.2 6.4.2', 'pre': pre}
+    else:
+        post = board({24: 2, 13: 5, 8: 2, 6: 5, 1: -1, 12: -6, 17: -3, 19: -5}); post['bar']['A'] = 1
+        e = {'s': 'B', 'd': [6, 5], 'h': 1, 'z': False, 'm': '24.18.6 18.13.5', 'pre': pre}
+    d = gdoc(phase='roll', turn='A', by='B', board=post, log=[e])
+    d.update(kw)
+    return d
+
+
+COUNTS = "JSON.stringify(Object.keys(__T.stacks).sort().map(function(k){var s=__T.stacks[k];return k+':'+s.length+(s.length?__T.ck[s[0]].side[0]:'')}))"
+SHOWN = "document.getElementById('rewind').classList.contains('on')"
+
+
+def watch_again(p):
+    """taps the words and notes when the checkers change places (ms from the tap)"""
+    p.js("(function(){var last=%s,t0=performance.now();window.__trace=[];document.getElementById('rewind').click();"
+         "window.__tr=setInterval(function(){var s=%s;if(s!==last){last=s;__trace.push([Math.round(performance.now()-t0),s,!!__T.RW])}},10)})()" % (COUNTS, COUNTS))
+
+
+def rewind_move(r):
+    """Quad watches Nolf's last turn again from the words on the rail: checkers go back, move one at a time, and the game is as it was."""
+    for double, want in ((False, [1900, 2400]), (True, [1900, 2400, 2900, 3400])):
+        tag = 'double 2s: ' if double else '6-5 with a hit: '
+        a = r.phone('A'); r.seed(a, their_turn_doc(double)); r.open(a)
+        r.check(r.until(a, "__T.G && __T.G.phase === 'roll'", 20), tag + 'the board is ready for Quad’s throw', a)
+        time.sleep(1.2)
+        r.check(a.js(SHOWN) and a.js("document.getElementById('rewindText').textContent") == 'See Nolf’s move again', tag + 'the words are on the rail', a)
+        a.shot(os.path.join(SHOTS, 'rewind_words.png'))
+        before, doc0, said = a.js("JSON.stringify(__T.stacks)"), r.doc(a), r.status(a)
+        counts0 = a.js(COUNTS)
+        watch_again(a); time.sleep(1.25)
+        r.check(a.js("__T.G.phase === 'rewind' && !__T.canThrow() && !__T.canForfeit()") and a.js(COUNTS) != counts0, tag + 'the checkers are back where they stood; no throw meanwhile', a)
+        r.screen(a, tag + 'rewound', settled=False)
+        a.shot(os.path.join(SHOTS, 'rewind_back.png'))
+        r.check(r.until(a, "!__T.RW", 8), tag + 'it ends by itself', a)
+        tr = a.js('__trace'); a.js('clearInterval(__tr)')
+        moves = [x[0] for x in tr[1:] if x[2]]
+        r.check(len(moves) == len(want) and all(abs(m - w) < 160 for m, w in zip(moves, want)), tag + 'a move at %s ms (wanted about %s)' % (moves, want))
+        r.check(len(tr) >= 2 and tr[-1 if not tr[-1][2] else -2][1] == counts0 or a.js(COUNTS) == counts0, tag + 'the last move leaves the board as Nolf left it')
+        time.sleep(1)
+        r.check(a.js("JSON.stringify(__T.stacks)") == before and a.js("__T.G.phase") == 'roll' and a.js("__T.canThrow()") and r.status(a) == said, tag + 'the same checkers in the same places, Quad to throw (%s)' % r.status(a), a)
+        r.check(r.doc(a) == doc0, tag + 'nothing was written to the shared game')
+        r.check(a.js(SHOWN), tag + 'the words are there to tap again')
+        r.screen(a, tag + 'after')
+        a.ws.call('Page.close')
+
+
+def rewind_mid_turn(r):
+    """Quad has moved one checker, watches Nolf's turn again, and goes on: his move, his dice and undo are as before. A tap skips."""
+    a = r.phone('A'); d = their_turn_doc(phase='move', dice={'by': 'A', 'n': 'n2', 't': None, 'list': [{'v': 4, 'used': False}, {'v': 3, 'used': False}]}, by='A')
+    r.seed(a, d); r.open(a)
+    r.check(r.until(a, "__T.G && __T.G.phase === 'move'", 20), 'Quad has his dice', a); time.sleep(1)
+    a.js("__T.stepMove(25, 21, 4); __T.afterMyMove()"); time.sleep(0.8)
+    state = "JSON.stringify([__T.stacks, __T.D.map(function(d){return [d.v,d.used,d.side]}), __T.G.hist.length, __T.G.phase])"
+    before, doc0 = a.js(state), r.doc(a)
+    watch_again(a); time.sleep(2.1)
+    a.shot(os.path.join(SHOTS, 'rewind_mid.png'))
+    r.check(r.until(a, "!__T.RW", 8), 'mid-turn: it ends by itself', a); a.js('clearInterval(__tr)'); time.sleep(1.2)
+    r.check(a.js(state) == before and r.doc(a) == doc0, 'mid-turn: his move and dice are as he left them, nothing written', a)
+    r.screen(a, 'mid-turn, after')
+    watch_again(a); time.sleep(0.5)
+    a.tap(300, 200); time.sleep(1)
+    r.check(a.js("!__T.RW") and a.js(state) == before, 'a tap on the board ends it at once, nothing moved', a)
+    a.js('clearInterval(__tr)'); time.sleep(3)
+    r.check(a.js(state) == before, 'and nothing moves later')
+    watch_again(a); time.sleep(2.0); a.size(True); time.sleep(0.6); a.size(False); r.until(a, "!__T.RW", 8); time.sleep(1.2)
+    r.check(a.js(state) == before, 'turning the phone half-way through: still the same game', a)
+    r.screen(a, 'after turning the phone')
+    a.js("__T.undoFrom(__T.G.hist[0].id, 0)"); time.sleep(0.8)
+    r.check(a.js("__T.G.hist.length === 0 && __T.stacks['bar-me'].length === 1"), 'undo still takes the checker back to the bar', a)
+    watch_again(a); time.sleep(0.6); a.js('BG.close()'); time.sleep(0.5); r.open(a); time.sleep(3)
+    r.check(a.js("!__T.RW && __T.G.phase !== 'rewind' && __T.stacks['bar-me'].length === 1"), 'leaving the board half-way: back to the game as it is', a)
+    r.screen(a, 'reopened')
+    a.js("__T.stepMove(25, 21, 4); __T.afterMyMove(); __T.stepMove(21, 18, 3); __T.afterMyMove()"); time.sleep(0.5)
+    watch_again(a); time.sleep(0.5)
+    r.check(a.js("!__T.canPass()"), 'the dice cannot be passed while watching')
+    r.until(a, "!__T.RW", 8); a.js('clearInterval(__tr)')
+    a.js("__T.handOver(null)"); time.sleep(1.5)
+    r.check(not a.js(SHOWN) and r.doc(a)['turn'] == 'B' and r.doc(a)['board']['bar']['A'] == 0, 'his turn passed as played; no words on Nolf’s turn', a)
+
+
+def rewind_computer(r):
+    """The same against the Computer."""
+    a = r.phone('A')
+    a.js("BG.open({id: 'ai', name: 'Computer', ini: 'PC', to: 3, pips: true, level: 'beginner'})")
+    ok = False
+    for i in range(60):
+        time.sleep(0.7)
+        st = a.js("__T.G ? [__T.G.phase, __T.G.turn === __T.ME, !!__T.G.theirs && __T.G.theirs.m.length] : null")
+        if st and st[1] and st[0] in ('roll', 'move') and st[2]: ok = True; break
+        if a.js("__T.canThrow()"): a.js("__T.myThrow(null)")
+        elif a.js("__T.G && __T.G.phase === 'move' && __T.G.turn === __T.ME"):
+            a.js("(function(){for(var n=0;n<4;n++){var p=__T.plays(__T.state(),__T.ME,__T.remaining().map(function(d){return d.v}),1);if(!p||!p[0].path.length)break;var m=p[0].path[0];__T.stepMove(m.from,m.to,m.d);__T.afterMyMove()}if(__T.canPass())__T.handOver(null)})()")
+    r.check(ok, 'the Computer has had a turn and it is Quad’s', a)
+    if not ok: return
+    time.sleep(1)
+    r.check(a.js(SHOWN), 'the words are on the rail', a)
+    before = a.js("JSON.stringify(__T.stacks)"); c0 = a.js(COUNTS)
+    watch_again(a); time.sleep(1.2)
+    r.check(a.js(COUNTS) != c0, 'the checkers are back where they stood', a)
+    r.check(r.until(a, "!__T.RW", 8), 'it ends by itself'); time.sleep(1.2)
+    r.check(a.js("JSON.stringify(__T.stacks)") == before, 'the game is as it was', a)
+    r.screen(a, 'after')
+
+
+def pinch_variants(r):
+    """Closing the board to give up, the ways real hands do it; and ordinary touches that must not close it."""
+    def P(a, fx, i, fy=0.5):
+        l, t, w, h = a.box
+        return {'x': l + w * fx, 'y': t + h * fy, 'id': i}
+
+    def send(a, kind, pts): a.ws.call('Input.dispatchTouchEvent', type=kind, touchPoints=pts); time.sleep(0.025)
+
+    def go(label, gesture, wanted):
+        a = r.phone('A'); r.seed(a, move_doc('A', (6, 5))); r.open(a)
+        r.until(a, "__T.G && __T.G.phase === 'move'", 15); time.sleep(3)
+        a.box = a.js("(function(){var r=document.getElementById('board').getBoundingClientRect();return [r.left,r.top,r.width,r.height]})()")
+        gesture(a); time.sleep(0.2); send(a, 'touchEnd', []); time.sleep(1.4)
+        asked = a.js("!!document.querySelector('.case.fold .note.on')")
+        r.check(asked == wanted, '%s: %s' % (label, 'asks “Give up the match?”' if wanted else 'asks nothing'), a)
+        if wanted and asked:
+            b = a.js("(function(){var r=document.querySelector('.case.fold button[data-g=\"0\"]').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
+            time.sleep(0.4); a.tap(*b); time.sleep(1.2)
+        r.screen(a, label + ', after')
+        a.ws.call('Page.close')
+
+    def two(f1, f2, y1=0.5, y2=0.5):
+        def g(a):
+            send(a, 'touchStart', [P(a, f1[0], 1, y1)]); send(a, 'touchStart', [P(a, f1[0], 1, y1), P(a, f2[0], 2, y2)])
+            for i in range(1, 17):
+                k = i / 16; send(a, 'touchMove', [P(a, f1[0] + (f1[1] - f1[0]) * k, 1, y1), P(a, f2[0] + (f2[1] - f2[0]) * k, 2, y2)])
+        return g
+
+    def late(a):
+        send(a, 'touchStart', [P(a, .06, 1)])
+        for i in range(1, 9): send(a, 'touchMove', [P(a, .06 + .3 * i / 8, 1)])
+        send(a, 'touchStart', [P(a, .36, 1), P(a, .92, 2)])
+        for i in range(1, 17): send(a, 'touchMove', [P(a, .36 + .09 * i / 16, 1), P(a, .92 - .34 * i / 16, 2)])
+
+    def thumb(a):
+        t = P(a, .02, 9, .95)
+        send(a, 'touchStart', [t]); send(a, 'touchStart', [t, P(a, .1, 1)]); send(a, 'touchStart', [t, P(a, .1, 1), P(a, .9, 2)])
+        for i in range(1, 17): send(a, 'touchMove', [t, P(a, .1 + .35 * i / 16, 1), P(a, .9 - .35 * i / 16, 2)])
+
+    def rail(a):
+        l, t, w, h = a.box
+        x = a.js('innerWidth') - 40; y = t + h / 2
+        send(a, 'touchStart', [P(a, .06, 1)]); send(a, 'touchStart', [P(a, .06, 1), {'x': x, 'y': y, 'id': 2}])
+        for i in range(1, 17):
+            k = i / 16; send(a, 'touchMove', [P(a, .06 + .4 * k, 1), {'x': x - (x - (l + w * .55)) * k, 'y': y, 'id': 2}])
+
+    def drag_with_thumb(a):
+        t = P(a, .03, 9, .95)
+        send(a, 'touchStart', [t]); send(a, 'touchStart', [t, P(a, .9, 1)])
+        for i in range(1, 17): send(a, 'touchMove', [t, P(a, .9 - .7 * i / 16, 1)])
+
+    go('from the two ends', two((.08, .47), (.92, .53)), True)
+    go('starting a third of the way in', two((.32, .47), (.68, .53)), True)
+    go('second finger late', late, True)
+    go('a thumb resting on the board', thumb, True)
+    go('one finger on the rail', rail, True)
+    go('let go half-way', two((.08, .25), (.92, .75)), False)
+    go('two fingers moving apart', two((.3, .05), (.7, .95)), False)
+    go('two fingers moving the same way', two((.2, .45), (.7, .95)), False)
+    go('both fingers on one half', two((.55, .72), (.95, .78)), False)
+    go('a drag with a thumb resting', drag_with_thumb, False)
+
+
+SCENARIOS = [invite_new_match, invite_old_friend, elo_after_match,offer_upright, offer_rotate_twice, open_variants, reopen_variants, wiped_pictures, rollout_variants, pinch_variants, rewind_move, rewind_mid_turn, rewind_computer]
 
 if __name__ == '__main__':
     want = sys.argv[1:]

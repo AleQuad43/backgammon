@@ -85,16 +85,10 @@ h2 { font-size: 18px; margin: 30px 0 4px; }
       ['Navy', '#1E2C48', '#4A6490'], ['Jet', '#18181A', '#45454A'] ] },
     classic: { n: 'Classic', gloss: 0.55, tones: [
       ['White', '#F3ECDF', '#E3D8C3'], ['Black', '#2F3B42', '#222B31'] ] },
-    /* the board's own set: photographs of the old case's checkers (board/ck_*.png); the tones only colour the side */
+    /* the board's own set, the old case's checkers: pale olive wood, and wood stained a green so dark it reads black */
     case: { n: 'Old case', gloss: 0.3, tones: [
-      ['Natural', '#B38A5E', '#7A5634'], ['Green', '#2C5A50', '#173B34'] ] }
+      ['Natural', '#E6CA9C', '#BC9764'], ['Green-black', '#3E5C4E', '#243A30'] ] }
   };
-  /* the photographs of the case's checkers; when they arrive, anything drawn with the stand-in is drawn again */
-  var CASEIMG = [null, null];
-  ['natural', 'green'].forEach(function (n, t) {
-    if (typeof Image === 'undefined') return;
-    var im = new Image(); im.onload = function () { CASEIMG[t] = im; TEX = {}; try { window.dispatchEvent(new Event('caseck')); } catch (e) {} }; im.src = 'board/ck_' + n + '.png';
-  });
   /* thickness ÷ diameter, from real sets: tournament acrylic 12 / 44 mm, vintage bakelite 9.7 / 49 mm,
      extra-thick wood 10 mm; marble and bone kept a touch slimmer */
   var THICK = { case: 0.26, wood: 0.27, marble: 0.22, bone: 0.2, bakelite: 0.22, classic: 0.22 };
@@ -102,7 +96,8 @@ h2 { font-size: 18px; margin: 30px 0 4px; }
      classic acrylic gently eased, bone sliced thin and barely eased, marble cut flat with a small polished chamfer */
   var EDGE = { case: { k: 'round', e: 0.1 }, wood: { k: 'round', e: 0.1 }, marble: { k: 'chamfer', e: 0.06 }, bone: { k: 'round', e: 0.035 }, bakelite: { k: 'round', e: 0.17 }, classic: { k: 'round', e: 0.08 } };
   function rimIn(m) { var E = EDGE[m] || { e: 0.12 }; return 1 - Math.max(0.05, Math.min(0.24, E.e * 1.35)); }
-  var FACES = [['flat', 'Flat'], ['dish', 'Dished'], ['rings', 'Turned rings'], ['star', 'Eight-point star'], ['rosette', 'Rosette']];
+  var FACES = [['flat', 'Flat'], ['dish', 'Dished'], ['rings', 'Turned rings'], ['star', 'Eight-point star'], ['rosette', 'Rosette'],
+    ['star8', 'Inlaid star'], ['pinwheel', 'Inlaid pinwheel']];
   var INLAYS = [['none', 'None'], ['pearl', 'Mother-of-pearl'], ['brass', 'Brass']];
   var S = { m: 'wood', t: 3, f: 'rings', i: 'none', a: 0, s: 1 + (Math.random() * 99999 | 0) };
 
@@ -173,7 +168,7 @@ h2 { font-size: 18px; margin: 30px 0 4px; }
     marble:   { patina: ['#CDB98E', 0.32], grime: 0.32, chips: 4, scratch: 34, dent: 0, crack: 3, frac: '#EEEBE4', rub: 0.22, haze: 0.08 },
     bone:     { patina: ['#B5832F', 0.6],  grime: 0.5,  chips: 3, scratch: 10, dent: 3, crack: 6, frac: '#EFE6D0', rub: 0.18, haze: 0 },
     bakelite: { patina: ['#B98422', 0.38], grime: 0.38, chips: 5, scratch: 46, dent: 3, crack: 1, frac: null,      rub: 0.25, haze: 0.1 },
-    case:     { patina: ['#7A4E24', 0.3], grime: 0.4, chips: 2, scratch: 10, dent: 4, crack: 1, frac: '#D9B884', rub: 0.18, haze: 0 },
+    case:     { patina: ['#7A5228', 0.26], grime: 0.5, chips: 4, scratch: 34, dent: 8, crack: 2, frac: '#D9B884', rub: 0.3, haze: 0 },
     classic:  { patina: ['#A88A5C', 0.3],  grime: 0.4,  chips: 4, scratch: 38, dent: 4, crack: 1, frac: null,      rub: 0.22, haze: 0.08 }
   };
   function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -278,6 +273,42 @@ h2 { font-size: 18px; margin: 30px 0 4px; }
     g.restore();
   }
 
+  /* The two inlays of the old case, set straight into the wood with no disc behind them (one star per set):
+     star8: eight lozenges, long black ones and shorter red ones in turn. pinwheel: eight petals, each split down its
+     length into a red half and a bone half, so they seem to turn. Each piece sits a hair below the wood in its own
+     socket; with age the pieces dull, get scuffed, and an old one may have lost a piece, leaving the bare socket. */
+  function inlaidStar(g, o, R) {
+    var a = o.a || 0, r = rng((o.s || 1) * 13 + 5), rot = r() * 6.283, rr = R * 0.6, w = rr * 0.2, lost = a > 0.45 && r() < 0.35 + a * 0.3 ? (r() * 8 | 0) : -1;
+    var pieces = [];
+    for (var i = 0; i < 8; i++) {
+      var ang = rot + i * Math.PI / 4;
+      if (o.f === 'star8') {
+        var len = i % 2 ? rr * 0.74 : rr;
+        pieces.push({ ang: ang, pts: [[0, 0], [w * (i % 2 ? 0.8 : 1), -len * 0.44], [0, -len], [-w * (i % 2 ? 0.8 : 1), -len * 0.44]], col: i % 2 ? '#B9473A' : '#24201D', i: i });
+      } else {
+        pieces.push({ ang: ang, pts: [[0, 0], [w, -rr * 0.42], [0, -rr]], col: '#C2503F', i: i });
+        pieces.push({ ang: ang, pts: [[0, 0], [0, -rr], [-w, -rr * 0.42]], col: '#EFE3C8', i: i });
+      }
+    }
+    function path(p, grow) {
+      g.beginPath(); p.pts.forEach(function (q, k) { var x = q[0] * grow, y = q[1] * grow; var cx = Math.cos(p.ang), sx = Math.sin(p.ang); var X = x * cx - y * sx, Y = x * sx + y * cx; if (k) g.lineTo(X, Y); else g.moveTo(X, Y); }); g.closePath();
+    }
+    /* the sockets: a dark seam all round each piece */
+    pieces.forEach(function (p) { path(p, 1.06); g.fillStyle = 'rgba(25,14,6,0.6)'; g.fill(); });
+    pieces.forEach(function (p) {
+      g.save(); g.translate(R * 0.012, R * 0.012); path(p, 1); g.restore();
+      if (p.i === lost) { g.fillStyle = 'rgba(45,26,10,0.85)'; g.fill(); return; }
+      var c = rgb(p.col), v = (r() - 0.5) * 0.16 - a * 0.14, k = 1 + v;
+      c = mix(c.map(function (x) { return Math.min(255, x * k); }), [140, 110, 72], a * 0.32);
+      g.fillStyle = 'rgb(' + c.map(Math.round).join(',') + ')'; g.fill();
+    });
+    /* worn: fine scuffs across the pieces, the bone gone a little yellow */
+    g.save(); g.beginPath(); g.arc(0, 0, rr, 0, 6.283); g.clip();
+    for (var s = 0; s < 6 + a * 34; s++) { var x0 = (r() - 0.5) * rr * 2, y0 = (r() - 0.5) * rr * 2, an = r() * 6.283, ln = rr * (0.1 + r() * 0.4); g.strokeStyle = 'rgba(255,245,225,' + (0.08 + r() * 0.16).toFixed(2) + ')'; g.lineWidth = Math.max(0.4, R * 0.008); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + Math.cos(an) * ln, y0 + Math.sin(an) * ln); g.stroke(); }
+    g.restore();
+    /* the centre where the points meet */
+    g.beginPath(); g.arc(0, 0, R * 0.035, 0, 6.283); g.fillStyle = '#1C140E'; g.fill();
+  }
   function drawTop(g, o, R, opts) {
     opts = opts || {};
     if (!opts.noShadow) {
@@ -285,10 +316,6 @@ h2 { font-size: 18px; margin: 30px 0 4px; }
       g.beginPath(); g.ellipse(R * 0.1, R * 0.16, R * 0.98, R * 0.98, 0, 0, Math.PI * 2); g.fill(); g.restore();
     }
     var L = layer(R);
-    if (o.m === 'case' && CASEIMG[o.t]) { /* the photograph, a touch larger than the disc so its soft edge is cut clean */
-      L.g.save(); circle(L.g, R); L.g.clip(); var s = R * 2.08; L.g.drawImage(CASEIMG[o.t], -s / 2, -s / 2, s, s); L.g.restore();
-      g.drawImage(L.cv, -L.h, -L.h); return;
-    }
     body(L.g, o, R);
     if (!opts.noChips) breakChips(L.g, o, chipsFor(o, R), 1, 0);
     g.drawImage(L.cv, -L.h, -L.h);
@@ -324,6 +351,8 @@ h2 { font-size: 18px; margin: 30px 0 4px; }
         g.beginPath(); for (var q = 0; q < 2; q++) { var a0 = q * Math.PI / 4; for (var i = 0; i < 4; i++) { var a = a0 + i * Math.PI / 2 + Math.PI / 4; var x = Math.cos(a) * r8, y = Math.sin(a) * r8; if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.closePath(); }
       }, lw, dark);
       incised(g, R, function () { circle(g, R * 0.2); }, lw * 0.8, dark);
+    } else if (o.f === 'star8' || o.f === 'pinwheel') {
+      inlaidStar(g, o, R);
     } else if (o.f === 'rosette') {
       var rr = R * 0.27;
       incised(g, R, function () { g.beginPath(); for (var i = 0; i < 6; i++) { var a = i * Math.PI / 3; g.moveTo(Math.cos(a) * rr + rr, Math.sin(a) * rr); g.arc(Math.cos(a) * rr, Math.sin(a) * rr, rr, 0, Math.PI * 2); } }, lw * 0.8, dark);

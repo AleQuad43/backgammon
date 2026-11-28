@@ -78,6 +78,7 @@ api = r"""
       if (o.gid && !NODB) {
         if (!DB) { PENDING = function () { window.BG.open(o); }; say('Connecting to the shared game…'); return; }
         /* another game, or the same pair seen from the other seat (signed out and in as the other player on this phone) */
+        stopRewind();
         if (DUO && (DUO.gid !== o.gid || DUO.seat !== o.seat)) { if (DUO.unsub) DUO.unsub(); DUO = null; G = null; }
         CUR = o.id; SEATS.A = o.seats.A; SEATS.B = o.seats.B; OPP = SEATS[o.seat === 'A' ? 'B' : 'A'];
         /* a finished match on the table and "Play" pressed at home: a new one starts as soon as the old end is on screen */
@@ -99,6 +100,7 @@ api = r"""
         return;
       }
       if (REPL) REPL.stop();
+      stopRewind();
       if (DUO) { if (DUO.unsub) DUO.unsub(); DUO = null; }
       var fresh = CUR !== o.id || !G; CUR = o.id; OPP = o; setNames();
       /* the Computer: its level from its card, and its engine loading now, so it's ready by its first move */
@@ -106,6 +108,7 @@ api = r"""
       if (fresh) { CASE.fresh = true; G = null; SHOWPIPS = o.pips !== false; TONE = o.col === 1 ? { me: 1, them: 0 } : { me: 0, them: 1 }; if (o.to) { MATCH = o.to; $('scTo').textContent = 'match to ' + MATCH; } start(); }
     },
     close: function () {
+      stopRewind();
       if (DAYF) { DAYF = 0; if (window.skyShift) window.skyShift(0, 600); }
       /* the shared game keeps listening, but holds what arrives until the board is back (see joinDuo); a catch-up cut
          short starts again then */
@@ -200,5 +203,5 @@ print('docs/index.html', len(web))
 
 # The board's photographs (the old inlaid case and its checkers) go next to the page.
 import shutil
-shutil.copytree(HERE / 'board', docs / 'board', dirs_exist_ok=True)
+shutil.copytree(HERE / 'board', docs / 'board', dirs_exist_ok=True, ignore=shutil.ignore_patterns('src', '*.py'))
 print('docs/board copied')

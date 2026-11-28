@@ -286,6 +286,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 #gv .boardWrap { position: relative; flex: 1 1 auto; min-width: 0; }
 #gv #board { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; border-radius: 14px; box-shadow: 0 10px 28px rgba(30,18,8,0.28); }
 
+#gv .game, #gv .rail { touch-action: none; }
 #gv .rail { flex: 0 0 128px; display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; gap: 6px; padding: 2px 0; }
 /* score: the two numbers sit either side of a short dash that is exactly centred; the match length goes underneath */
 #gv .score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 10px; row-gap: 0; text-shadow: 0 1px 10px var(--glass-strong); }
@@ -295,6 +296,13 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 #gv .score span { width: 12px; height: 3px; border-radius: 2px; background: currentColor; opacity: .45; font-size: 0; }
 #gv .score small { grid-column: 1 / -1; justify-self: center; font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; margin-top: 3px; }
 #gv .status { min-height: 34px; font-size: 12px; line-height: 1.35; text-align: center; color: var(--muted); font-weight: 500; text-shadow: 0 1px 8px var(--glass-strong); }
+/* Watch their last turn again: words on the rail, underlined so they read as something to tap, not a button. Their
+   line is kept even when empty, so nothing on the rail jumps when it comes and goes. */
+#gv .rewind { align-self: center; display: flex; align-items: center; justify-content: center; gap: 5px; max-width: 100%; margin: 0; padding: 5px 4px; border: none; background: none; color: var(--accent); font: inherit; font-size: 12.5px; font-weight: 700; line-height: 1.25; cursor: pointer; visibility: hidden; text-shadow: 0 1px 8px var(--glass-strong); }
+#gv .rewind.on { visibility: visible; }
+#gv .rewind svg { flex: 0 0 auto; width: 13px; height: 10px; fill: currentColor; }
+#gv .rewind span { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+#gv .rewind:active { opacity: .55; }
 #gv .who { display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 16px; transition: background-color .8s ease; }
 #gv .who.turn { background: var(--glass); }
 #gv .who b { display: block; font-size: 14px; font-weight: 700; }
@@ -458,7 +466,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
    doubled it sits square beside whoever holds it; when you may double it lifts a little; at match point it fades. */
 #gv .railMid { flex: 1 1 auto; min-height: 0; justify-content: center; gap: 10px; }
 #gv .railMid.held { justify-content: space-between; }
-#gv .railMid .msg { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#gv .railMid .msg { display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 100%; }
+#gv .rewind { max-width: 146px; }
 #gv .railMid.th .cube { order: -1; }
 #gv .cube .cl { display: none; }
 #gv .cube .dz { transition: transform .6s cubic-bezier(.3,.7,.2,1), translate .5s ease; }
@@ -519,16 +528,10 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       ['Navy', '#1E2C48', '#4A6490'], ['Jet', '#18181A', '#45454A'] ] },
     classic: { n: 'Classic', gloss: 0.55, tones: [
       ['White', '#F3ECDF', '#E3D8C3'], ['Black', '#2F3B42', '#222B31'] ] },
-    /* the board's own set: photographs of the old case's checkers (board/ck_*.png); the tones only colour the side */
+    /* the board's own set, the old case's checkers: pale olive wood, and wood stained a green so dark it reads black */
     case: { n: 'Old case', gloss: 0.3, tones: [
-      ['Natural', '#B38A5E', '#7A5634'], ['Green', '#2C5A50', '#173B34'] ] }
+      ['Natural', '#E6CA9C', '#BC9764'], ['Green-black', '#3E5C4E', '#243A30'] ] }
   };
-  /* the photographs of the case's checkers; when they arrive, anything drawn with the stand-in is drawn again */
-  var CASEIMG = [null, null];
-  ['natural', 'green'].forEach(function (n, t) {
-    if (typeof Image === 'undefined') return;
-    var im = new Image(); im.onload = function () { CASEIMG[t] = im; TEX = {}; try { window.dispatchEvent(new Event('caseck')); } catch (e) {} }; im.src = 'board/ck_' + n + '.png';
-  });
   /* thickness ÷ diameter, from real sets: tournament acrylic 12 / 44 mm, vintage bakelite 9.7 / 49 mm,
      extra-thick wood 10 mm; marble and bone kept a touch slimmer */
   var THICK = { case: 0.26, wood: 0.27, marble: 0.22, bone: 0.2, bakelite: 0.22, classic: 0.22 };
@@ -536,7 +539,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
      classic acrylic gently eased, bone sliced thin and barely eased, marble cut flat with a small polished chamfer */
   var EDGE = { case: { k: 'round', e: 0.1 }, wood: { k: 'round', e: 0.1 }, marble: { k: 'chamfer', e: 0.06 }, bone: { k: 'round', e: 0.035 }, bakelite: { k: 'round', e: 0.17 }, classic: { k: 'round', e: 0.08 } };
   function rimIn(m) { var E = EDGE[m] || { e: 0.12 }; return 1 - Math.max(0.05, Math.min(0.24, E.e * 1.35)); }
-  var FACES = [['flat', 'Flat'], ['dish', 'Dished'], ['rings', 'Turned rings'], ['star', 'Eight-point star'], ['rosette', 'Rosette']];
+  var FACES = [['flat', 'Flat'], ['dish', 'Dished'], ['rings', 'Turned rings'], ['star', 'Eight-point star'], ['rosette', 'Rosette'],
+    ['star8', 'Inlaid star'], ['pinwheel', 'Inlaid pinwheel']];
   var INLAYS = [['none', 'None'], ['pearl', 'Mother-of-pearl'], ['brass', 'Brass']];
   var S = { m: 'wood', t: 3, f: 'rings', i: 'none', a: 0, s: 1 + (Math.random() * 99999 | 0) };
 
@@ -607,7 +611,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     marble:   { patina: ['#CDB98E', 0.32], grime: 0.32, chips: 4, scratch: 34, dent: 0, crack: 3, frac: '#EEEBE4', rub: 0.22, haze: 0.08 },
     bone:     { patina: ['#B5832F', 0.6],  grime: 0.5,  chips: 3, scratch: 10, dent: 3, crack: 6, frac: '#EFE6D0', rub: 0.18, haze: 0 },
     bakelite: { patina: ['#B98422', 0.38], grime: 0.38, chips: 5, scratch: 46, dent: 3, crack: 1, frac: null,      rub: 0.25, haze: 0.1 },
-    case:     { patina: ['#7A4E24', 0.3], grime: 0.4, chips: 2, scratch: 10, dent: 4, crack: 1, frac: '#D9B884', rub: 0.18, haze: 0 },
+    case:     { patina: ['#7A5228', 0.26], grime: 0.5, chips: 4, scratch: 34, dent: 8, crack: 2, frac: '#D9B884', rub: 0.3, haze: 0 },
     classic:  { patina: ['#A88A5C', 0.3],  grime: 0.4,  chips: 4, scratch: 38, dent: 4, crack: 1, frac: null,      rub: 0.22, haze: 0.08 }
   };
   function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -712,6 +716,42 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     g.restore();
   }
 
+  /* The two inlays of the old case, set straight into the wood with no disc behind them (one star per set):
+     star8: eight lozenges, long black ones and shorter red ones in turn. pinwheel: eight petals, each split down its
+     length into a red half and a bone half, so they seem to turn. Each piece sits a hair below the wood in its own
+     socket; with age the pieces dull, get scuffed, and an old one may have lost a piece, leaving the bare socket. */
+  function inlaidStar(g, o, R) {
+    var a = o.a || 0, r = rng((o.s || 1) * 13 + 5), rot = r() * 6.283, rr = R * 0.6, w = rr * 0.2, lost = a > 0.45 && r() < 0.35 + a * 0.3 ? (r() * 8 | 0) : -1;
+    var pieces = [];
+    for (var i = 0; i < 8; i++) {
+      var ang = rot + i * Math.PI / 4;
+      if (o.f === 'star8') {
+        var len = i % 2 ? rr * 0.74 : rr;
+        pieces.push({ ang: ang, pts: [[0, 0], [w * (i % 2 ? 0.8 : 1), -len * 0.44], [0, -len], [-w * (i % 2 ? 0.8 : 1), -len * 0.44]], col: i % 2 ? '#B9473A' : '#24201D', i: i });
+      } else {
+        pieces.push({ ang: ang, pts: [[0, 0], [w, -rr * 0.42], [0, -rr]], col: '#C2503F', i: i });
+        pieces.push({ ang: ang, pts: [[0, 0], [0, -rr], [-w, -rr * 0.42]], col: '#EFE3C8', i: i });
+      }
+    }
+    function path(p, grow) {
+      g.beginPath(); p.pts.forEach(function (q, k) { var x = q[0] * grow, y = q[1] * grow; var cx = Math.cos(p.ang), sx = Math.sin(p.ang); var X = x * cx - y * sx, Y = x * sx + y * cx; if (k) g.lineTo(X, Y); else g.moveTo(X, Y); }); g.closePath();
+    }
+    /* the sockets: a dark seam all round each piece */
+    pieces.forEach(function (p) { path(p, 1.06); g.fillStyle = 'rgba(25,14,6,0.6)'; g.fill(); });
+    pieces.forEach(function (p) {
+      g.save(); g.translate(R * 0.012, R * 0.012); path(p, 1); g.restore();
+      if (p.i === lost) { g.fillStyle = 'rgba(45,26,10,0.85)'; g.fill(); return; }
+      var c = rgb(p.col), v = (r() - 0.5) * 0.16 - a * 0.14, k = 1 + v;
+      c = mix(c.map(function (x) { return Math.min(255, x * k); }), [140, 110, 72], a * 0.32);
+      g.fillStyle = 'rgb(' + c.map(Math.round).join(',') + ')'; g.fill();
+    });
+    /* worn: fine scuffs across the pieces, the bone gone a little yellow */
+    g.save(); g.beginPath(); g.arc(0, 0, rr, 0, 6.283); g.clip();
+    for (var s = 0; s < 6 + a * 34; s++) { var x0 = (r() - 0.5) * rr * 2, y0 = (r() - 0.5) * rr * 2, an = r() * 6.283, ln = rr * (0.1 + r() * 0.4); g.strokeStyle = 'rgba(255,245,225,' + (0.08 + r() * 0.16).toFixed(2) + ')'; g.lineWidth = Math.max(0.4, R * 0.008); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + Math.cos(an) * ln, y0 + Math.sin(an) * ln); g.stroke(); }
+    g.restore();
+    /* the centre where the points meet */
+    g.beginPath(); g.arc(0, 0, R * 0.035, 0, 6.283); g.fillStyle = '#1C140E'; g.fill();
+  }
   function drawTop(g, o, R, opts) {
     opts = opts || {};
     if (!opts.noShadow) {
@@ -719,10 +759,6 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       g.beginPath(); g.ellipse(R * 0.1, R * 0.16, R * 0.98, R * 0.98, 0, 0, Math.PI * 2); g.fill(); g.restore();
     }
     var L = layer(R);
-    if (o.m === 'case' && CASEIMG[o.t]) { /* the photograph, a touch larger than the disc so its soft edge is cut clean */
-      L.g.save(); circle(L.g, R); L.g.clip(); var s = R * 2.08; L.g.drawImage(CASEIMG[o.t], -s / 2, -s / 2, s, s); L.g.restore();
-      g.drawImage(L.cv, -L.h, -L.h); return;
-    }
     body(L.g, o, R);
     if (!opts.noChips) breakChips(L.g, o, chipsFor(o, R), 1, 0);
     g.drawImage(L.cv, -L.h, -L.h);
@@ -758,6 +794,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
         g.beginPath(); for (var q = 0; q < 2; q++) { var a0 = q * Math.PI / 4; for (var i = 0; i < 4; i++) { var a = a0 + i * Math.PI / 2 + Math.PI / 4; var x = Math.cos(a) * r8, y = Math.sin(a) * r8; if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.closePath(); }
       }, lw, dark);
       incised(g, R, function () { circle(g, R * 0.2); }, lw * 0.8, dark);
+    } else if (o.f === 'star8' || o.f === 'pinwheel') {
+      inlaidStar(g, o, R);
     } else if (o.f === 'rosette') {
       var rr = R * 0.27;
       incised(g, R, function () { g.beginPath(); for (var i = 0; i < 6; i++) { var a = i * Math.PI / 3; g.moveTo(Math.cos(a) * rr + rr, Math.sin(a) * rr); g.arc(Math.cos(a) * rr, Math.sin(a) * rr, rr, 0, Math.PI * 2); } }, lw * 0.8, dark);
@@ -862,6 +900,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
         <div class="who" id="whoThem"><div class="av them" id="avThem">NO</div><div class="nm"><b id="nmThem">Nolf</b><small id="pipThem"></small></div><b class="pts" id="scThem">0</b></div>
         <div class="railMid">
           <div class="msg"><small class="to" id="scTo">to 5</small>
+          <button class="rewind" id="rewind" type="button"><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M7.5 1v10L1 6zM15 1v10L8.5 6z"/></svg><span id="rewindText">See their move again</span></button>
           <div class="status" id="status" role="status"></div></div>
           <button class="cube" id="cube"><span class="face" id="cubeFace">×2</span><span class="cl" id="cubeLabel">Double</span></button>
         </div>
@@ -1127,7 +1166,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     var key = t + '_' + r.toFixed(1) + '_' + dpr; if (MINICK[key]) return MINICK[key];
     var n = Math.ceil(r * 2.6 * dpr), c = document.createElement('canvas'); c.width = c.height = n;
     var g = c.getContext('2d'); g.translate(n / 2, n / 2); g.scale(dpr, dpr);
-    window.Checker.top(g, { m: 'case', t: t, f: 'dish', i: 'none', a: 0, s: 7 }, r, { noShadow: true, noChips: true });
+    window.Checker.top(g, { m: 'case', t: t, f: t ? 'pinwheel' : 'star8', i: 'none', a: 0.8, s: 7 }, r, { noShadow: true, noChips: true });
     return (MINICK[key] = c);
   }
   function miniGrain(g, x, y, w, h, col, n, a) {
@@ -1188,7 +1227,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     slices((b.off && b.off[oth]) || 0, false); slices((b.off && b.off[seat]) || 0, true);
     /* thrown dice lie in the thrower's half: yours on the right, theirs on the left */
     var dl = gm.dice && gm.dice.list; if (!dl || !dl.length) return;
-    var mineD = gm.dice.by === seat, wD = (mineD ? mt : 1 - mt) === 0, s = Math.round(r * 1.5), x0 = (mineD ? rx : lx) + 3 * pw - (dl.length * (s + 6) - 6) / 2 + s / 2;
+    var mineD = gm.dice.by === seat, wD = true, s = Math.round(r * 1.5), x0 = (mineD ? rx : lx) + 3 * pw - (dl.length * (s + 6) - 6) / 2 + s / 2;
     dl.forEach(function (d, i) {
       g.save(); g.translate(x0 + i * (s + 6), mid); g.rotate((i ? 0.12 : -0.09)); g.globalAlpha = d.used ? 0.45 : 1;
       g.shadowColor = 'rgba(25,12,4,0.3)'; g.shadowBlur = 3; g.shadowOffsetY = 1.5;
@@ -1209,14 +1248,14 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
      Whoever starts a match picks a colour; the friend gets the other. The two checkers of the board's own set stand side
      by side and turn like coins on a table: a nudge now and then, a finger across one spins it, and they always settle
      face up. They never leave their place. Tap one to take it: it comes forward with a little whirl. */
-  var CSET = [{ m: 'case', t: 0, f: 'dish', i: 'none', a: 0, s: 7 }, { m: 'case', t: 1, f: 'dish', i: 'none', a: 0, s: 7 }];
+  var CSET = [{ m: 'case', t: 0, f: 'star8', i: 'none', a: 0.8, s: 7 }, { m: 'case', t: 1, f: 'pinwheel', i: 'none', a: 0.8, s: 7 }];
   var CST = [{ a: 0, w: 1.1, next: 0 }, { a: 0.5, w: -0.9, next: 0 }], CGEN = 0;   /* kept across redraws of the card */
-  function colourHint(nm) { return 'You play ' + (ng.col ? 'green' : 'natural wood') + ', ' + nm + ' plays ' + (ng.col ? 'natural wood' : 'green'); }
+  function colourHint(nm) { return 'You play ' + (ng.col ? 'green-black' : 'natural wood') + ', ' + nm + ' plays ' + (ng.col ? 'natural wood' : 'green-black'); }
   function colourRow(name) {
     var nm = esc(name);
     return '<div class="cols" role="radiogroup" aria-label="Your colour" data-nm="' + nm + '">' + [0, 1].map(function (c) {
       var on = ng.col === c;
-      return '<button class="cpick' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" aria-label="' + (c ? 'Green' : 'Natural wood') + '" data-c="' + c + '"><i><canvas width="240" height="240"></canvas></i><span>' + (on ? 'You' : nm) + '</span></button>';
+      return '<button class="cpick' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" aria-label="' + (c ? 'Green-black' : 'Natural wood') + '" data-c="' + c + '"><i><canvas width="240" height="240"></canvas></i><span>' + (on ? 'You' : nm) + '</span></button>';
     }).join('') + '</div><p class="hint" id="colHint">' + colourHint(nm) + '</p>';
   }
   function pickColour(c) {
@@ -2085,36 +2124,45 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
      medallion are cut from the top-down photo and laid onto the board's own geometry, so the points line up with where
      checkers stand. Until the pictures load the drawn board stands in. Source rectangles are pixels in board.webp. */
   var PHOTO = { img: null, ok: false, ck: {} };
-  var PH = {
-    halves: [ { top: [72, 78, 466, 300], bot: [72, 733, 466, 962], med: [162, 403, 388, 630], plain: [76, 420, 132, 620] },
-              { top: [567, 75, 952, 297], bot: [570, 727, 955, 963], med: [652, 395, 880, 618], plain: [575, 420, 628, 600] } ]
+  var PH = { /* pixels in board.webp (see board/make_board.py) */
+    halves: [ { top: [74, 66, 453, 430], bot: [74, 743, 453, 1106], med: [162, 470, 380, 702] },
+              { top: [543, 66, 921, 430], bot: [543, 743, 921, 1106], med: [631, 470, 849, 702] } ]
   };
   (function loadPhotos() {
     var redraw = function () { CKS = {}; if (W && L) drawStatic(); };
     var im = new Image(); im.onload = function () { PHOTO.img = im; PHOTO.ok = true; redraw(); }; im.src = 'board/board.webp';
-    ['natural', 'natural_alt', 'green', 'green_alt'].forEach(function (n) { var c = new Image(); c.onload = function () { PHOTO.ck[n] = c; redraw(); }; c.src = 'board/ck_' + n + '.png'; });
+    var gr = new Image(); gr.onload = function () { PHOTO.ground = gr; redraw(); }; gr.src = 'board/ground.webp';
   })();
   function photoField(g, fx, fw, half) {
-    var im = PHOTO.img, h = PH.halves[half], y0 = L.y0, fh = L.fh, band = Math.min(fh * 0.47, L.th / 0.92);
+    var im = PHOTO.img, h = PH.halves[half], y0 = L.y0, fh = L.fh;
     var d = function (r, x, y, w, hh) { g.drawImage(im, r[0], r[1], r[2] - r[0], r[3] - r[1], x, y, w, hh); };
-    /* plain olive in the middle: the photo's plain panel laid side by side at its own scale, every other one mirrored */
-    var k = band / (h.top[3] - h.top[1]), pw2 = (h.plain[2] - h.plain[0]) * k, my0 = y0 + band - 2, mh = fh - 2 * band + 4;
-    g.save(); g.beginPath(); g.rect(fx, my0, fw, mh); g.clip();
-    for (var i = 0, xx = fx; xx < fx + fw; i++, xx += pw2) {
-      g.save(); if (i % 2) { g.translate(2 * xx + pw2, 0); g.scale(-1, 1); }
-      d(h.plain, xx, my0, pw2 + 0.5, mh); g.restore();
-    }
-    g.restore();
-    d(h.top, fx, y0, fw, band);
-    d(h.bot, fx, y0 + fh - band, fw, band);
-    /* a walnut edge where the rows end, as on the case */
-    g.fillStyle = 'rgba(40,22,10,0.55)'; g.fillRect(fx, y0 + band - 1, fw, 2); g.fillRect(fx, y0 + fh - band - 1, fw, 2);
-    var ms = Math.min(fw * 0.42, (fh - 2 * band) + L.th * 0.35), mx = fx + fw / 2 - ms / 2, my = L.mid - ms / 2;
-    g.save(); g.shadowColor = 'rgba(20,8,2,0.5)'; g.shadowBlur = 6; g.shadowOffsetY = 2;
-    g.fillStyle = '#3A2416'; g.fillRect(mx - 3, my - 3, ms + 6, ms + 6); g.restore();
-    g.fillStyle = '#EBDDBA'; g.fillRect(mx - 1.5, my - 1.5, ms + 3, ms + 3);
-    d(h.med, mx, my, ms, ms);
+    /* the rosette in the middle; the rows of points end level with its top and bottom, whole, never cut */
+    var mw = h.med[2] - h.med[0], mhh = h.med[3] - h.med[1], ms = Math.min(fw * 0.42, fh * 0.22), mh2 = ms * mhh / mw;
+    var band = fh / 2 - mh2 / 2 - 2, my0 = y0 + band, mh = fh - 2 * band;
+    /* between the rows, beside the rosette: the same walnut the dark points are cut from, grain running the same way,
+       so it reads as the board's ground and not as a band of its own */
+    if (PHOTO.ground) { /* board/ground.webp: a seamless tile of that walnut, at the rows' own scale */
+      var k = band / (h.top[3] - h.top[1]), pat = g.createPattern(PHOTO.ground, 'repeat');
+      pat.setTransform(new DOMMatrix([k, 0, 0, k, fx + half * 97, my0 - 2]));
+      g.fillStyle = pat; g.fillRect(fx, y0, fw, fh);
+    } else { g.fillStyle = '#5A2F15'; g.fillRect(fx, my0 - 2, fw, mh + 4); }
+    /* the rows, their ends melting into the ground over a few pixels so there is no seam */
+    var fade = Math.max(4, band * 0.035);
+    [[h.top, y0, 1], [h.bot, y0 + fh - band, -1]].forEach(function (row) {
+      var off = document.createElement('canvas'), dpr = DPR; off.width = Math.ceil(fw * dpr); off.height = Math.ceil(band * dpr);
+      var o = off.getContext('2d'); o.scale(dpr, dpr); o.drawImage(im, row[0][0], row[0][1], row[0][2] - row[0][0], row[0][3] - row[0][1], 0, 0, fw, band);
+      var gr = o.createLinearGradient(0, row[2] > 0 ? band - fade : fade, 0, row[2] > 0 ? band : 0);
+      gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0.15)');
+      o.globalCompositeOperation = 'destination-in'; o.fillStyle = gr; o.fillRect(0, 0, fw, band);
+      o.globalCompositeOperation = 'destination-over'; o.fillStyle = 'rgba(0,0,0,0)';
+      g.drawImage(off, fx, row[1], fw, band);
+    });
+    var mx = fx + fw / 2 - ms / 2, my = L.mid - mh2 / 2;
+    g.fillStyle = '#3A2416'; g.fillRect(mx - 2, my - 2, ms + 4, mh2 + 4);
+    d(h.med, mx, my, ms, mh2);
   }
+
+
   function drawStatic() {
     var g = bx, R = rng(20261128); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
     /* frame: dark walnut, darker at the rim, rubbed lighter where hands go */
@@ -2205,9 +2253,9 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     sgrain(g, R, L.trayX, L.y0, L.tw, L.fh, '#120804', 16, 0.3, true);
     g.fillStyle = '#EBDDBA'; g.fillRect(L.trayX, L.mid - 1, L.tw, 2);
     inner(g, L.trayX, L.y0, L.tw, L.fh, 10);
-    /* grime gathered in the corners of the whole case */
-    var vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.6);
-    vg.addColorStop(0, 'rgba(30,15,5,0)'); vg.addColorStop(1, 'rgba(30,15,5,0.32)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    /* grime gathered in the corners of the whole case (only on the drawn board: the photo carries its own) */
+    if (!PHOTO.ok) { var vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.6);
+    vg.addColorStop(0, 'rgba(30,15,5,0)'); vg.addColorStop(1, 'rgba(30,15,5,0.32)'); g.fillStyle = vg; g.fillRect(0, 0, W, H); }
   }
   /* inner shadow: the walls of the case cast onto the sunken field */
   function inner(g, x, y, w, h, d) {
@@ -2267,6 +2315,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     })(t0);
   }
   function setup(pos) {
+    if (RW) { RW.tm.forEach(clearTimeout); RW = null; } /* a new board: nothing to go back to */
+    if (G) G.theirs = null;
     if (FOLD) foldEnd(); pass = null; PASSD = []; GIN = null;
     caseFold();
     pos = pos || START;
@@ -2487,8 +2537,18 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   function placeDie(side, v) { var d = newDie(side, v, 0, 0, 0, 0); d.settled = true; d.face = v; d.tidy = true; d.a = 0; D.push(d); var p = tidyPos(d); d.x = p[0]; d.y = p[1]; return d; }
   function clearDice() { D.forEach(function (d) { d.live = false; }); D = []; }
   function tidyPos(d) {
-    var R = region(d.side), same = D.filter(function (x) { return x.side === d.side && x.live; }), i = same.indexOf(d), n = same.length, sp = L.ds + 8;
-    return [(R.x0 + R.x1) / 2 + (i - (n - 1) / 2) * sp, L.mid];
+    var R = region(d.side), same = D.filter(function (x) { return x.side === d.side && x.live; }), i = same.indexOf(d), n = same.length;
+    return diceSlot(R, i, n);
+  }
+  /* Where resting dice wait: never on the rosette in the middle of the half, but on the wood beside it, the first
+     half of them to its left and the rest to its right, one above the other when there are two on a side (doubles).
+     A single die (the opening throw) waits on the right. */
+  function rosetteW() { return Math.min(6 * L.pw * 0.42, L.fh * 0.22); }
+  function diceSlot(R, i, n) {
+    var c = (R.x0 + R.x1) / 2, hw = rosetteW() / 2, off = hw + ((R.x1 - R.x0) / 2 - hw) / 2, sp = L.ds + 6;
+    if (n <= 1) return [c + off, L.mid];
+    var left = Math.ceil(n / 2), onLeft = i < left, k = onLeft ? left : n - left, j = onLeft ? i : i - left;
+    return [c + (onLeft ? -off : off), L.mid + (j - (k - 1) / 2) * sp];
   }
   function physics(dt, now) {
     var moving = false;
@@ -2551,13 +2611,13 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (d.held) sc *= 1.14;
     var low = d.settled && !d.held;
     ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.a); ctx.scale(sc, sc);
-    ctx.globalAlpha = ghost ? 0.62 : d.fade != null ? Math.max(0, d.fade) : d.held ? 1 : d.used ? (READY && d.side === ME ? 0.6 : 0.32) : 1;
+    ctx.globalAlpha = ghost ? 1 : d.fade != null ? Math.max(0, d.fade) : d.held ? 1 : d.used ? (READY && d.side === ME ? 0.6 : 0.32) : 1;
     ctx.shadowColor = 'rgba(30,15,5,0.35)'; ctx.shadowBlur = low ? 4 : 10; ctx.shadowOffsetY = low ? 2 : 6;
-    var ivory = tone(d.side) === 0;
+    var ivory = true; /* every die is white, whoever throws it */
     rrect(ctx, -s / 2, -s / 2, s, s, s * 0.22); ctx.fillStyle = ivory ? '#F6F0E4' : '#2D3940'; ctx.fill();
     ctx.shadowColor = 'transparent';
     ctx.strokeStyle = ivory ? 'rgba(60,40,20,0.18)' : 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1; ctx.stroke();
-    if (ghost) { ctx.fillStyle = ivory ? '#9C8D78' : '#AEB8BC'; ctx.font = '700 ' + Math.round(s * 0.5) + 'px Figtree, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', 0, 1); }
+    if (ghost) { ctx.fillStyle = '#8A7A64'; ctx.font = '700 ' + Math.round(s * 0.5) + 'px Figtree, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', 0, 1); }
     else { ctx.fillStyle = ivory ? '#2B2A28' : '#F1EADC'; (PIPS[d.face] || []).forEach(function (p) { ctx.beginPath(); ctx.arc(p[0] * s * 0.26, p[1] * s * 0.26, s * 0.085, 0, 6.283); ctx.fill(); }); }
     ctx.restore();
   }
@@ -2567,7 +2627,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     var gu = GIN && n === 2 ? (performance.now() - GIN.t0) / 750 : 1, ge = ease(Math.min(1, Math.max(0, gu)));
     if (gu >= 1) GIN = null;
     for (var i = 0; i < n; i++) {
-      var g = { side: ME, x: (R.x0 + R.x1) / 2 + (i - (n - 1) / 2) * sp, y: L.mid + Math.sin(ghostT * 2 + i) * 2.5, a: Math.sin(ghostT * 1.3 + i * 2) * 0.08, settled: true };
+      var gs = diceSlot(R, i, n), g = { side: ME, x: gs[0], y: gs[1] + Math.sin(ghostT * 2 + i) * 2.5, a: Math.sin(ghostT * 1.3 + i * 2) * 0.08, settled: true };
       /* the dice just handed over by the opponent slide across from their side and wait here for your throw */
       if (gu < 1) { var f = GIN.from[i]; g.x = f[0] + (g.x - f[0]) * ge; g.y = f[1] + (g.y - f[1]) * ge; g.a += (1 - ge) * GIN.spin; g.settled = ge > 0.85; }
       out.push(g);
@@ -2635,7 +2695,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     ds.forEach(function (d, i) {
       var k = (i - (n - 1) / 2);
       PASSD.push({ side: d.side, v: d.v, face: d.v, x: d.x, y: d.y, a: d.a, a0: d.a, settled: false, tidy: false, used: false, live: true, popT: 0, fade: 1,
-        p0: [d.x, d.y], v0: [vx * (1 + k * 0.06), vy + k * 30], p1: [(R.x0 + R.x1) / 2 + k * sp, L.mid + k * 4], t0: now, T: 0.66, spin: (vx < 0 ? 1 : -1) * (1.6 + Math.random() * 1.4) });
+        p0: [d.x, d.y], v0: [vx * (1 + k * 0.06), vy + k * 30], p1: diceSlot(R, i, n), t0: now, T: 0.66, spin: (vx < 0 ? 1 : -1) * (1.6 + Math.random() * 1.4) });
     });
   }
   function passTick(now) {
@@ -2662,7 +2722,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   /* The other player's dice come over to you: they slide from their side and become your dice waiting to be thrown. */
   function handIn() {
     var th = D.filter(function (d) { return d.live && d.side === TH; }), R = region(TH), sp = L.ds + 8, from = [];
-    for (var i = 0; i < 2; i++) { var d = th[i]; from.push(d ? [d.x, d.y] : [(R.x0 + R.x1) / 2 + (i - 0.5) * sp, L.mid]); }
+    for (var i = 0; i < 2; i++) { var d = th[i]; from.push(d ? [d.x, d.y] : diceSlot(R, i, 2)); }
     clearDice();
     if (!reduce && W) GIN = { t0: performance.now(), from: from, spin: -2.4 };
   }
@@ -2732,13 +2792,16 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   function ckSprite(side, id) {
     var R = L.r, t = tone(side), v = ((id || 0) * 7 + 3) % CKV, key = t + ':' + v + ':' + Math.round(R * DPR);
     if (CKS[key]) return CKS[key];
-    var n = Math.ceil(R * 2.4 * DPR), cv2 = document.createElement('canvas'); cv2.width = cv2.height = n;
+    var n = Math.ceil(R * 2.5 * DPR), cv2 = document.createElement('canvas'); cv2.width = cv2.height = n;
     var g = cv2.getContext('2d'); g.translate(n / 2, n / 2); g.scale(DPR, DPR);
-    var ph = PHOTO.ck[(t ? 'green' : 'natural') + (v === 3 ? '_alt' : '')];
-    if (ph) { /* the photographed checker: its rim shows a little below, for thickness */
-      var s2 = R * 2 * 1.04;
-      g.save(); g.globalAlpha = 0.9; g.filter = 'brightness(0.45)'; g.drawImage(ph, -s2 / 2, -s2 / 2 + R * 0.12, s2, s2); g.restore();
-      g.drawImage(ph, -s2 / 2, -s2 / 2 - R * 0.04, s2, s2);
+    var C = window.Checker;
+    if (C && C.MAT.case) { /* the old case's set from the checker library; seen from above and a little in front, so the
+                              turned side shows as a thin crescent below the top */
+      var T = R * 0.16, side = t ? ['#33503F', '#1C2E25'] : ['#BC9468', '#836040'];
+      var sg = g.createLinearGradient(-R, 0, R, 0); sg.addColorStop(0, side[1]); sg.addColorStop(0.35, side[0]); sg.addColorStop(1, side[1]);
+      g.fillStyle = sg; g.beginPath(); g.arc(0, T * 0.5, R, 0, Math.PI); g.lineTo(-R, -T * 0.5); g.arc(0, -T * 0.5, R, Math.PI, 0, true); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 0.6; g.stroke();
+      g.save(); g.translate(0, -T * 0.5); C.top(g, { m: 'case', t: t, f: t ? 'pinwheel' : 'star8', i: 'none', a: 0.72 + v * 0.07, s: 11 + v * 37 }, R, { noShadow: true }); g.restore();
     } else ckDraw(g, t, R, v);
     return (CKS[key] = cv2);
   }
@@ -2747,7 +2810,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (sp) {
       var w = sp.width / DPR * (lift ? 1.12 : 1);
       ctx.save();
-      ctx.shadowColor = 'rgba(25,12,4,' + (lift ? 0.45 : 0.34) + ')'; ctx.shadowBlur = lift ? 14 : 4; ctx.shadowOffsetX = lift ? 2 : 1; ctx.shadowOffsetY = lift ? 8 : 2.5;
+      ctx.shadowColor = 'rgba(20,9,3,' + (lift ? 0.5 : 0.55) + ')'; ctx.shadowBlur = lift ? 14 : 6; ctx.shadowOffsetX = lift ? 2 : 1.5; ctx.shadowOffsetY = lift ? 8 : 3.5;
       ctx.drawImage(sp, x - w / 2, y - w / 2, w, w);
       ctx.restore(); return;
     }
@@ -2760,7 +2823,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     ctx.restore();
   }
   function drawSlice(c, x, y) {
-    ctx.fillStyle = tone(c.side) === 0 ? '#C8A57A' : '#2C6A60';
+    ctx.fillStyle = tone(c.side) === 0 ? '#DDBF90' : '#3A584A';
     rrect(ctx, x - L.tw / 2 + 4, y - 3, L.tw - 8, 6, 2); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 0.6; ctx.stroke();
   }
@@ -2825,6 +2888,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     requestAnimationFrame(frame);
   }
   function drawFrame(now, last0, dt) {
+    rewindUI();
     READY = !pass && canPass();
     {
       var big = Math.min(0.5, (now - last0) / 1000), nsub = Math.max(1, Math.ceil(big / 0.016)); for (var si = 0; si < nsub; si++) physics(big / nsub, now);
@@ -2879,22 +2943,44 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     return h;
   }
   function hitDie(x, y) { return D.filter(function (d) { return d.live && d.settled && Math.hypot(d.x - x, d.y - y) < L.ds * 0.8; })[0]; }
-  /* Fingers. Only one finger plays at a time (the last one put down); a second finger at the far end of the board from
-     the first is also watched as a possible pinch to close the board (see the fold below). */
-  var PTS = {}, PRIM = null, PINCH = null;
-  function npts() { return Object.keys(PTS).length; }
+  /* Fingers. Only one finger on the board plays at a time (the last one put down). Every finger on the game screen,
+     the rail included, is also watched for the pinch that closes the board (see the fold below). */
+  var PTS = {}, PRIM = null;
+  function npts() { return Object.keys(PTS).filter(function (k) { return PTS[k].board; }).length; }
+  /* heard first, on the whole game screen: where each finger is. A new finger starts the count of "how far have they
+     come toward each other" afresh for all of them, so it doesn't matter which one landed first or had already moved. */
+  $('game').addEventListener('pointerdown', function (e) {
+    if (e.isPrimary) PTS = {}; /* the first finger of a new touch: forget any finger whose lifting we never heard about */
+    if (!W || !L || (e.target !== cv && e.target.closest && e.target.closest('button, .over, .note'))) return;
+    var p = pt(e);
+    Object.keys(PTS).forEach(function (k) { PTS[k].x0 = PTS[k].x; });
+    PTS[String(e.pointerId)] = { x: p[0], y: p[1], x0: p[0], board: e.target === cv };
+  }, true);
+  /* Two fingers on either side of the bar, well apart, both coming in toward each other: that's a pinch, not a resting
+     thumb (which may stay on the screen as well). */
+  function findPinch() {
+    var ids = Object.keys(PTS), hinge = L.barX + L.bw / 2;
+    for (var i = 0; i < ids.length; i++) for (var j = 0; j < ids.length; j++) {
+      var a = PTS[ids[i]], b = PTS[ids[j]];
+      if (a.x0 < hinge && b.x0 > hinge && b.x0 - a.x0 >= W * 0.35 && a.x - a.x0 > 12 && b.x0 - b.x > 12 && !(a.spent && b.spent)) return { l: ids[i], r: ids[j] };
+    }
+    return null;
+  }
+  $('game').addEventListener('pointermove', function (e) {
+    var q = PTS[String(e.pointerId)]; if (!q) return;
+    var p = pt(e), id = String(e.pointerId); q.x = p[0]; q.y = p[1];
+    if (FOLD) { if (FOLD.live && (id === FOLD.l || id === FOLD.r)) foldFollow(); return; }
+    if (!G || !stacks) return;
+    var pc = findPinch(); if (!pc) return;
+    PTS[pc.l].spent = PTS[pc.r].spent = true; /* asked once per pair of fingers, whatever the answer */
+    startFold(pc);
+  }, true);
   cv.addEventListener('pointerdown', function (e) {
     var p = pt(e), x = p[0], y = p[1], id = String(e.pointerId);
     try { cv.setPointerCapture(e.pointerId); } catch (er) {}
-    if (e.isPrimary) PTS = {}; /* the first finger of a new touch: forget any finger whose lifting we never heard about */
-    PTS[id] = { x: x, y: y, x0: x, y0: y };
     if (FOLD || !G || !stacks || npts() > 2) return;
     if (REPL && REPL.skip) { REPL.skip(); return; } /* a tap while catching up jumps to the end */
-    PINCH = null;
-    if (npts() === 2) {
-      var oid = Object.keys(PTS).filter(function (k) { return k !== id; })[0], o = PTS[oid];
-      if (Math.min(o.x, x) < W * 0.3 && Math.max(o.x, x) > W * 0.7) { PINCH = o.x < x ? { l: oid, r: id } : { l: id, r: oid }; o.x0 = o.x; o.y0 = o.y; }
-    }
+    if (RW) { stopRewind(); return; } /* the same while watching their move again */
     PRIM = id;
     if (pass) dropDice(true);
     hold = null; drag = null; flick = null; hover = null; $('slide').hidden = true;
@@ -2931,15 +3017,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     drag = { id: id, from: from, x: x, y: y, sx: x, sy: y, moved: false, R: RR, backs: backsOf(id) };
   });
   cv.addEventListener('pointermove', function (e) {
-    var p = pt(e), id = String(e.pointerId), q = PTS[id];
-    if (q) { q.x = p[0]; q.y = p[1]; }
-    if (FOLD) { if (FOLD.live && (id === FOLD.l || id === FOLD.r)) foldFollow(); return; }
-    /* both fingers moving in toward each other, at least a little each: that's a pinch, not a resting thumb */
-    if (PINCH && PTS[PINCH.l] && PTS[PINCH.r]) {
-      var pl = PTS[PINCH.l], pr = PTS[PINCH.r];
-      if (pl.x - pl.x0 > 12 && pr.x0 - pr.x > 12) { var pc = PINCH; PINCH = null; startFold(pc); return; }
-    }
-    if (id !== PRIM) return;
+    var p = pt(e), id = String(e.pointerId);
+    if (FOLD || id !== PRIM) return;
     if (pass) { moveDice(p[0], p[1]); return; }
     if (BH) {
       if (BH.on) { sideDrag(e.clientX); return; }
@@ -3015,7 +3094,6 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     var id = String(e.pointerId); if (!(id in PTS)) return;
     delete PTS[id];
     if (FOLD) { if (FOLD.live && (id === FOLD.l || id === FOLD.r)) foldLetGo(); return; }
-    if (PINCH && (id === PINCH.l || id === PINCH.r)) PINCH = null;
     if (id !== PRIM) return;
     PRIM = null;
     if (!G || !stacks) return;
@@ -3028,6 +3106,9 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   cv.addEventListener('pointerup', function (e) { liftFinger(e, false); });
   cv.addEventListener('pointercancel', function (e) { liftFinger(e, true); });
   cv.addEventListener('lostpointercapture', function (e) { liftFinger(e, true); });
+  /* a finger lifted off the rail (the board's own fingers are already dealt with above) */
+  $('game').addEventListener('pointerup', function (e) { liftFinger(e, false); });
+  $('game').addEventListener('pointercancel', function (e) { liftFinger(e, true); });
   /* iOS: keep a two-finger pinch on the board from zooming the page */
   document.addEventListener('gesturestart', function (e) { if (!$('wrap').hidden && e.target && $('wrap').contains(e.target)) e.preventDefault(); });
 
@@ -3367,7 +3448,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     $('wrap').appendChild(el);
     var F = FOLD = { el: el, lh: el.querySelector('.lh'), lleaf: el.querySelector('.lleaf'), leaf: el.querySelector('.leaf'), fr: el.querySelector('.fr'),
       lsh: el.querySelectorAll('.lleaf .shade'), sh: el.querySelectorAll('.leaf .shade'), note: el.querySelector('.note'),
-      hinge: hinge, l: pc.l, r: pc.r, rl: Math.max(40, hinge - PTS[pc.l].x0), rr: Math.max(40, PTS[pc.r].x0 - hinge),
+      hinge: hinge, l: pc.l, r: pc.r, rl: Math.max(40, hinge - Math.max(0, PTS[pc.l].x0)), rr: Math.max(40, Math.min(W, PTS[pc.r].x0) - hinge), /* a finger beyond the board's edge counts from the edge */
       al: 0, ar: 0, wl: 0, wr: 0, side: 'l', live: true, tw: null, snapped: false, down: false };
     F.lh.style.width = hinge + 'px'; F.lleaf.style.width = hinge + 'px'; F.leaf.style.left = hinge + 'px'; F.leaf.style.width = (W - hinge) + 'px';
     var cf = $('cubeFloat'); if (!cf.hidden) { F.cube = true; cf.style.visibility = 'hidden'; }
@@ -3679,7 +3760,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       }, Math.max(0, 1400 - (Date.now() - t0)));
     });
   }
-  function offerPos() { var R = region(ME); return [(R.x0 + R.x1) / 2, L.mid]; }
+  function offerPos() { return diceSlot(region(ME), 0, 1); } /* beside the rosette, like the dice */
   function drawOffer(now) {
     if (G.phase !== 'offered' || !$('cubeFloat').hidden) return;
     if (!SKYC) skyColours();
@@ -3881,6 +3962,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (G.aiPath === undefined) {
       var g = G, ds = remaining().map(function (d) { return d.v; }), t0 = Date.now();
       G.aiPath = null;
+      /* its turn, kept so you can watch it again: the checkers as they stood, its dice, then each move */
+      G.theirs = { st: JSON.stringify(stacks), d: ds.slice(0, 2), m: [] };
       gnuOr(gnuPlay(LEVEL, state(), TH, ds[0], ds[1]), 10000, null).then(function (path) {
         if (G !== g || G.phase !== 'ai') return;
         G.aiPath = path || false;
@@ -3893,7 +3976,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (G.aiPath) {
       var m = G.aiPath.shift();
       if (!m) { setTimeout(endAi, 900); return; }
-      moveOne(TH, m.from, m.to, m.d);
+      aiMove(m.from, m.to, m.d);
       if (G.phase === 'ai') setTimeout(aiStep, 750);
       return;
     }
@@ -3910,9 +3993,10 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       });
     });
     if (!best) { setTimeout(endAi, 900); return; }
-    moveOne(TH, best.fr, best.t, best.d);
+    aiMove(best.fr, best.t, best.d);
     if (G.phase === 'ai') setTimeout(aiStep, 750);
   }
+  function aiMove(from, to, d) { if (G.theirs) G.theirs.m.push({ from: from, to: to, d: d }); moveOne(TH, from, to, d); }
   function endAi() {
     if (G.phase !== 'ai') return;
     G.aiPath = undefined;
@@ -4016,7 +4100,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
      sees this note first: who is asking, the match length, and the two checkers of the board's set turning on the paper.
      They may tap the other checker to swap colours, once, before they accept; after that the colours stay for the whole
      match. Accepting is the only way on (no "no" button: a match nobody plays just waits). */
-  var CLASSIC = [{ m: 'case', t: 0, f: 'dish', i: 'none', a: 0, s: 7 }, { m: 'case', t: 1, f: 'dish', i: 'none', a: 0, s: 7 }];
+  var CLASSIC = [{ m: 'case', t: 0, f: 'star8', i: 'none', a: 0.8, s: 7 }, { m: 'case', t: 1, f: 'pinwheel', i: 'none', a: 0.8, s: 7 }];
   function showInvite(d) {
     var o = $('over'), c = CULT[(d.t0 || 0) % CULT.length], mine = coloursOf(d)[DUO.seat], pick = mine;
     o.hidden = false;
@@ -4024,7 +4108,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       '<b class="hand">' + c.hi[0] + '</b><small class="tr">' + c.n + ' · “' + c.hi[1] + '”</small>' +
       '<p class="what">' + esc(NAME.them) + ' challenges you · first to ' + (d.to || MATCH) + '</p>' +
       '<div class="duo3">' + [0, 1].map(function (t) {
-        return '<div class="pc" data-t="' + t + '"><canvas class="sp" width="240" height="240" data-ck=\'' + JSON.stringify(CLASSIC[t]) + '\' aria-label="' + (t ? 'Green' : 'Natural wood') + '"></canvas><span></span></div>';
+        return '<div class="pc" data-t="' + t + '"><canvas class="sp" width="240" height="240" data-ck=\'' + JSON.stringify(CLASSIC[t]) + '\' aria-label="' + (t ? 'Green-black' : 'Natural wood') + '"></canvas><span></span></div>';
       }).join('') + '</div>' +
       '<small class="hint3">Tap a checker to swap. Once you play, the colours stay.</small>' +
       '<button id="again" class="hand">' + c.go[0] + '<small>' + c.go[1] + '</small></button>' +
@@ -4217,10 +4301,15 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   /* Move the checkers to match the shared board, keeping every checker that can stay where it is, so only the ones
      that really moved glide across. */
   function applyBoard(b) {
-    var want = {}, sA = DUO.seat === 'A', pool = { me: [], them: [] }, ch = false;
+    var want = {}, sA = DUO.seat === 'A';
     for (var aA = 1; aA <= 24; aA++) { var v = (b.pts[aA] || 0) * (sA ? 1 : -1); want[sA ? aA : 25 - aA] = { side: v > 0 ? ME : TH, n: Math.abs(v) }; }
     want['bar-me'] = { side: ME, n: b.bar[DUO.seat] || 0 }; want['bar-them'] = { side: TH, n: b.bar[DUO.other] || 0 };
     want['off-me'] = { side: ME, n: b.off[DUO.seat] || 0 }; want['off-them'] = { side: TH, n: b.off[DUO.other] || 0 };
+    return arrange(want);
+  }
+  /* want: for each place, whose checkers and how many. */
+  function arrange(want) {
+    var pool = { me: [], them: [] }, ch = false;
     Object.keys(stacks).forEach(function (k) {
       var st = stacks[k], w = want[k];
       while (st.length && (ck[st[st.length - 1]].side !== w.side || st.length > w.n)) { pool[ck[st[st.length - 1]].side].push(st.pop()); ch = true; }
@@ -4252,6 +4341,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     D = ordered.concat(rest);
   }
   function applyShared(d, fresh) {
+    stopRewind();
     if (!d.board) { DUO.lastDoc = d; DUO.game = d.game; newGame(true); return; }
     G.deadSaved = false;
     if (d.game !== DUO.game) { resetLocal(d); fresh = true; }
@@ -4420,6 +4510,92 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       }, e.z ? 1100 : 800);
     }, 700);
   }
+  /* ---------- Watching their move again ----------
+     On your turn, a line on the rail above the status plays the other player's last turn once more: the checkers go
+     slowly back to where they stood, wait a second, then move one at a time, half a second apart (a double: at 1, 1.5,
+     2 and 2.5 s). Then everything is as you left it, your own moves and dice included. Nothing of this is saved or
+     seen by the other phone; a tap on the board ends it at once. */
+  var RW = null, REW = { back: 900, first: 1000, gap: 500, step: 420, rest: 700 };
+  function theirTurn() {
+    if (!G || !stacks) return null;
+    if (!DUO) return G.theirs && G.theirs.m.length ? G.theirs : null;
+    var lg = DUO.log || [], e = lg[lg.length - 1];
+    return e && e.s === DUO.other && e.pre && e.m ? e : null;
+  }
+  function rewindOffered() { return !!theirTurn() && G.turn === ME && (G.phase === 'roll' || G.phase === 'rolling' || G.phase === 'move' || G.phase === 'rewind') && $('over').hidden; }
+  function canRewind() { return !RW && rewindOffered() && !G.rolling && !G.auto && !pass && !FOLD && !CASE.a && !REPL && !drag && !cdrag; }
+  var rwShown = '';
+  function rewindUI() {
+    var on = rewindOffered(), txt = on ? 'See ' + NAME.them + '’s move again' : '', k = on + '|' + !!RW + '|' + txt;
+    if (k === rwShown) return; rwShown = k;
+    var b = $('rewind'); b.classList.toggle('on', on && !RW); if (txt) { $('rewindText').textContent = txt; b.title = txt; }
+  }
+  /* each checker on the move travels from where it is drawn to its new place in `ms`, after `wait` */
+  function slowGlide(ids, ms, wait) {
+    if (reduce) return;
+    var t0 = performance.now() + (wait || 0);
+    ids.forEach(function (id) { var c = ck[id]; c.place = { t0: t0, dur: ms, fx: c.x, fy: c.y }; });
+  }
+  function whereAll() { var w = {}; Object.keys(stacks).forEach(function (k) { stacks[k].forEach(function (id) { w[id] = k; }); }); return w; }
+  function startRewind() {
+    if (!canRewind()) return;
+    var e = theirTurn();
+    if (lastTap) { clearTimeout(lastTap.tm); lastTap = null; }
+    hold = null; flick = null; hover = null; BH = null; $('slide').hidden = true;
+    var R = RW = { phase: G.phase, st: JSON.stringify(stacks), D: D, said: $('status').textContent, tm: [] };
+    G.asking = false; hideNote(); G.phase = 'rewind'; D = [];
+    var was = whereAll();
+    if (DUO) applyBoard(e.pre);
+    else {
+      var st = JSON.parse(e.st), want = {};
+      Object.keys(st).forEach(function (k) { var s = st[k]; want[k] = { side: s.length ? ck[s[0]].side : ME, n: s.length }; });
+      arrange(want); pips();
+    }
+    var is = whereAll();
+    slowGlide(Object.keys(is).filter(function (id) { return is[id] !== was[id]; }), REW.back);
+    (e.d[0] === e.d[1] ? [e.d[0], e.d[0], e.d[0], e.d[0]] : e.d).forEach(function (v) { placeDie(TH, v); });
+    var ms = typeof e.m === 'string' ? e.m.split(' ').map(function (x) { var q = x.split('.'); return { from: +q[0], to: +q[1], d: +q[2] }; }) : e.m;
+    var bar0 = state().bar.me, bar1 = state().bar.them;
+    function cap() { showNote(esc(capFor({ d: e.d }, TH, state().bar.me - bar0, bar1, false)), ME); }
+    cap(); say('Watching it again. Tap the board to skip.'); cubeUI();
+    function at(t, fn) { R.tm.push(setTimeout(function () { if (RW === R) fn(); }, t)); }
+    ms.forEach(function (m, i) {
+      at(REW.back + REW.first + REW.gap * i, function () {
+        var fk = m.from === 25 ? 'bar-them' : absOf(TH, m.from), id = stacks[fk][stacks[fk].length - 1];
+        if (id === undefined) { stopRewind(); return; }
+        var to = m.to === 0 ? null : stacks[absOf(TH, m.to)], hit = to && to.length === 1 && ck[to[0]].side === ME ? to[0] : null;
+        moveOne(TH, m.from, m.to, m.d, true);
+        slowGlide([id], REW.step);
+        /* a hit checker leaves for the bar as the other one lands on it */
+        if (hit !== null) slowGlide([hit], REW.step, REW.step * 0.8);
+        cap();
+      });
+    });
+    at(REW.back + REW.first + REW.gap * (ms.length - 1) + REW.step * 1.8 + REW.rest, stopRewind);
+  }
+  /* Back to the game exactly as it was: the same checkers in the same places (undo goes by them) and the same dice.
+     Checkers that already stand where they belong stay put on screen; any others glide there. */
+  function stopRewind() {
+    var R = RW; if (!R) return; RW = null;
+    R.tm.forEach(clearTimeout);
+    var drawn = {}, spare = { me: [], them: [] };
+    Object.keys(stacks).forEach(function (k) { stacks[k].forEach(function (id, i) { drawn[k + ':' + i] = { side: ck[id].side, x: ck[id].x, y: ck[id].y }; }); });
+    stacks = JSON.parse(R.st);
+    var moved = [];
+    Object.keys(stacks).forEach(function (k) {
+      stacks[k].forEach(function (id, i) {
+        var c = ck[id], q = drawn[k + ':' + i]; c.loc = isNaN(+k) ? k : +k; c.place = null; c.fly = false;
+        if (q && q.side === c.side) { c.x = q.x; c.y = q.y; delete drawn[k + ':' + i]; } else moved.push(id);
+      });
+    });
+    Object.keys(drawn).forEach(function (s) { spare[drawn[s].side].push(drawn[s]); });
+    moved.forEach(function (id) { var c = ck[id], q = spare[c.side].pop(); if (q) { c.x = q.x; c.y = q.y; } });
+    slowGlide(moved, REW.step);
+    D.forEach(function (d) { d.live = false; }); D = R.D;
+    G.phase = R.phase; hideNote(); pips(); say(R.said); cubeUI();
+  }
+  $('rewind').addEventListener('click', startRewind);
+
   /* The end of the last game, for a phone that missed it because the other player had already started the next one:
      its last turns play again, then its end card, whose button leads on to the game now on the table. */
   function showPrev(d) {
@@ -4616,6 +4792,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       if (o.gid && !NODB) {
         if (!DB) { PENDING = function () { window.BG.open(o); }; say('Connecting to the shared game…'); return; }
         /* another game, or the same pair seen from the other seat (signed out and in as the other player on this phone) */
+        stopRewind();
         if (DUO && (DUO.gid !== o.gid || DUO.seat !== o.seat)) { if (DUO.unsub) DUO.unsub(); DUO = null; G = null; }
         CUR = o.id; SEATS.A = o.seats.A; SEATS.B = o.seats.B; OPP = SEATS[o.seat === 'A' ? 'B' : 'A'];
         /* a finished match on the table and "Play" pressed at home: a new one starts as soon as the old end is on screen */
@@ -4637,6 +4814,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
         return;
       }
       if (REPL) REPL.stop();
+      stopRewind();
       if (DUO) { if (DUO.unsub) DUO.unsub(); DUO = null; }
       var fresh = CUR !== o.id || !G; CUR = o.id; OPP = o; setNames();
       /* the Computer: its level from its card, and its engine loading now, so it's ready by its first move */
@@ -4644,6 +4822,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       if (fresh) { CASE.fresh = true; G = null; SHOWPIPS = o.pips !== false; TONE = o.col === 1 ? { me: 1, them: 0 } : { me: 0, them: 1 }; if (o.to) { MATCH = o.to; $('scTo').textContent = 'match to ' + MATCH; } start(); }
     },
     close: function () {
+      stopRewind();
       if (DAYF) { DAYF = 0; if (window.skyShift) window.skyShift(0, 600); }
       /* the shared game keeps listening, but holds what arrives until the board is back (see joinDuo); a catch-up cut
          short starts again then */
@@ -4669,7 +4848,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     setup(); D = []; pips(); setTurn(ME);
     if (lw === ME) { G.phase = 'roll'; cubeUI(); say('You won the last game, so you start. Throw your dice.'); return; }
     if (lw === TH) { G.phase = 'ai'; setTurn(TH); say(NAME.them + ' won the last game, so they start.'); setTimeout(aiRoll, 2400); return; }
-    var v = rnd6(), R = region(TH), d = newDie(TH, v, (R.x0 + R.x1) / 2, L.mid, 0, 0);
+    var v = rnd6(), R = region(TH), ds0 = diceSlot(R, 0, 1), d = newDie(TH, v, ds0[0], ds0[1], 0, 0);
     d.settled = true; d.face = v; d.tidy = true; d.a = 0; D.push(d);
     say(NAME.them + ' rolled ' + v + ' when they challenged you. Throw yours.');
   }
