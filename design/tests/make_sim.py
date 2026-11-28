@@ -10,6 +10,8 @@ src = pathlib.Path(sys.argv[1]).read_text() if len(sys.argv) > 1 else (HERE.pare
 name = sys.argv[2] if len(sys.argv) > 2 else 'sim_app.html'
 
 speed = """<script>
+/* the Computer's engine lives next to app.html (design/engine), one folder up from here */
+window.ENGINE_DIR = '../engine/';
 (function () { var k = +((location.search.match(/[?&]speed=([\\d.]+)/) || [])[1]) || 1; if (k === 1) return;
   var st = window.setTimeout; window.setTimeout = function (f, ms) { var a = [].slice.call(arguments, 2); return st.apply(window, [f, (+ms || 0) / k].concat(a)); }; })();
 /* ?reduce: the phone asks for reduced motion (the board then skips throws, glides and replays) */

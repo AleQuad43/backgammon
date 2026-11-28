@@ -1,0 +1,120 @@
+{
+  "module": "v/cb9824e6f434-gnubg.mjs",
+  "wasm": "v/039eec3e74eb-gnubg.wasm",
+  "files": [
+    {
+      "path": "gnubg.wd",
+      "url": "v/bb045bb416c7-gnubg.wd",
+      "size": 408016,
+      "sha256": "bb045bb416c70706ba34ad64595af2b43cac3722560b6ab01829eb719417153b"
+    },
+    {
+      "path": "gnubg_os0.bd",
+      "url": "v/38089567e87a-gnubg_os0.bd",
+      "size": 1465788,
+      "sha256": "38089567e87a681682bb4ff53f30d781af215fc04debbdff3f61b6db68547a49"
+    },
+    {
+      "path": "gnubg_ts0.bd",
+      "url": "v/9eac8a2c697d-gnubg_ts0.bd",
+      "size": 6830248,
+      "sha256": "9eac8a2c697dae8a09f2e5653022084b9e725df6c32950cb5299b273fc64500f"
+    },
+    {
+      "path": "met/Kazaross-XG2.xml",
+      "url": "v/7a232b171744-met_Kazaross-XG2.xml",
+      "size": 16866,
+      "sha256": "7a232b171744b8db34306d11cff79a5974541328bb033b6bf16c012e8f7a3cc3"
+    },
+    {
+      "path": "met/Rockwell-Kazaross.xml",
+      "url": "v/d435f5fe0741-met_Rockwell-Kazaross.xml",
+      "size": 16780,
+      "sha256": "d435f5fe074141d5341526daa510d98e3b1916862a5e94986a25022936639cd5"
+    },
+    {
+      "path": "met/catalog.dtd",
+      "url": "v/18d110993c68-met_catalog.dtd",
+      "size": 4010,
+      "sha256": "18d110993c68fe70a26c67b19bfe7e3d3028cadb467c119b1bba86e89a82af6a"
+    },
+    {
+      "path": "met/catalog.xml",
+      "url": "v/d5e307b11ff3-met_catalog.xml",
+      "size": 844,
+      "sha256": "d5e307b11ff36507002611c2b7b3315dd5b9f692e038cf4c91a1d53e15660546"
+    },
+    {
+      "path": "met/cubeless.xml",
+      "url": "v/253947dc543b-met_cubeless.xml",
+      "size": 5080,
+      "sha256": "253947dc543b3ca32716b162017cf13aa84f3f1a78ed064d402ee58a580bc27c"
+    },
+    {
+      "path": "met/g11.xml",
+      "url": "v/19b960948dc4-met_g11.xml",
+      "size": 15565,
+      "sha256": "19b960948dc48e96eb7d016a8cc2e32ea8fe0e52c04c9e39123055f09bc86829"
+    },
+    {
+      "path": "met/jac050.xml",
+      "url": "v/fbacebfd9e1e-met_jac050.xml",
+      "size": 15917,
+      "sha256": "fbacebfd9e1e223d29aee9d1b3f5df15f3f32d6706048fd85f7469cb47e241e2"
+    },
+    {
+      "path": "met/jac100.xml",
+      "url": "v/46280de66ca5-met_jac100.xml",
+      "size": 15919,
+      "sha256": "46280de66ca544639210c162a15daf163fc5f285331a5ab8388daa6b9b91b9e7"
+    },
+    {
+      "path": "met/jacobs.xml",
+      "url": "v/f0726e5560e7-met_jacobs.xml",
+      "size": 15260,
+      "sha256": "f0726e5560e746b1534e89ef52f9227b52fd4c056761b90544a08071356e9e6f"
+    },
+    {
+      "path": "met/mec.xml",
+      "url": "v/80e77e54661c-met_mec.xml",
+      "size": 1457,
+      "sha256": "80e77e54661c83f4bd220dcb9b8b22cc256b6f855ee5304b706a9ba5f4730f79"
+    },
+    {
+      "path": "met/mec26.xml",
+      "url": "v/9f28aa0541c2-met_mec26.xml",
+      "size": 15442,
+      "sha256": "9f28aa0541c2a7fd58e8aefa2f7b29bde898d4dd5ef6979fe42314060309ae8c"
+    },
+    {
+      "path": "met/met.dtd",
+      "url": "v/6a8b0136869b-met_met.dtd",
+      "size": 1395,
+      "sha256": "6a8b0136869bbc4a6f99d59befac3adb7b278b5857873d4ad83f0659555c55f8"
+    },
+    {
+      "path": "met/ortega.xml",
+      "url": "v/b07c15382f00-met_ortega.xml",
+      "size": 6525,
+      "sha256": "b07c15382f00dac88b56dfc2228f1be105c65dc2eaa32b042d1919cf706df7f0"
+    },
+    {
+      "path": "met/snowie.xml",
+      "url": "v/aec2d18ac76e-met_snowie.xml",
+      "size": 6363,
+      "sha256": "aec2d18ac76e114c47c07c7dee0d0af12e708afafa13a5b4edf37889dfd47411"
+    },
+    {
+      "path": "met/woolsey.xml",
+      "url": "v/c76384a133be-met_woolsey.xml",
+      "size": 6251,
+      "sha256": "c76384a133be0220fa75797d229911b4a3c1439d7fd22e3e983c4c1ba1272478"
+    },
+    {
+      "path": "met/zadeh.xml",
+      "url": "v/327ba8f2efcb-met_zadeh.xml",
+      "size": 1595,
+      "sha256": "327ba8f2efcb559f0329993b36cc84ab1b1d2c204f3a1bb2a15816f76ef3e931"
+    }
+  ]
+}

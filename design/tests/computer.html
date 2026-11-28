@@ -1,0 +1,107 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Computer checks</title>
+<!-- Whole matches against the Computer, on the real board (tests/sim_app.html, which has the test hook): this page plays
+     your side at random (throws, moves, sometimes a double, takes 80% of the Computer's doubles); GNU Backgammon plays
+     the other side at the chosen level. Every Computer turn must come from gnubg (never the simple stand-in), nothing
+     may stall, the screen must stay right and the page must log no errors.
+     Build: python3 design/build_app.py && python3 design/tests/make_sim.py
+     Then open http://localhost:8771/tests/computer.html?games=6&level=expert&speed=4,
+     or: python3 design/tests/run_headless.py "tests/computer.html?games=6&level=expert" -->
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; background: #f4f1ea; color: #222; }
+  #log div { padding: 2px 0; } .ok { color: #17803d; } .no { color: #b3261e; font-weight: 600; } .h { margin-top: 10px; font-weight: 700; }
+  iframe { width: 760px; height: 380px; border: 1px solid #ccc; background: #fff; margin-top: 12px; }
+</style>
+<div id="sum">Running…</div>
+<div id="log"></div>
+<iframe id="f"></iframe>
+<script>
+(function () {
+  var Q = location.search, GAMES = +((Q.match(/[?&]games=(\d+)/) || [])[1] || 6), LEVEL = decodeURIComponent((Q.match(/[?&]level=([^&]+)/) || [])[1] || 'expert'),
+    SPEED = +((Q.match(/[?&]speed=([\d.]+)/) || [])[1] || 4);
+  var fails = 0, passes = 0, problems = [];
+  function log(t, cls) { var d = document.createElement('div'); d.textContent = t; if (cls) d.className = cls; document.getElementById('log').appendChild(d); }
+  function check(ok, what) { if (ok) passes++; else fails++; log((ok ? '✓ ' : '✗ ') + what, ok ? 'ok' : 'no'); return ok; }
+  function fail(t) { if (problems.length < 20) log('  ' + t, 'no'); problems.push(t); }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function pick(a) { return a[rnd(a.length)]; }
+  function frame() {
+    var f = document.getElementById('f');
+    return new Promise(function (r) { f.onload = function () { setTimeout(function () { r(f.contentWindow); }, 800); }; f.src = 'sim_app.html?speed=' + SPEED + '&t=' + Date.now(); });
+  }
+  var stats = { games: 0, aiTurns: 0, gnubg: 0, simple: 0, aiDoubles: 0, takes: 0, drops: 0, myDoubles: 0, theyTook: 0, theyDropped: 0, steps: 0 };
+
+  /* your side: one action at a time, like a person */
+  function act(w) {
+    var T = w.__T, G = T.G, $$ = function (id) { return w.document.getElementById(id); };
+    if (!G) return false;
+    var now = Date.now(); if (w.__busy && now < w.__busy) return false; w.__busy = now + 100 + rnd(200);
+    var over = $$('over'); if (!over.hidden && over.style.visibility !== 'hidden') {
+      var again = $$('again'), lens = w.document.querySelectorAll('#over [data-to]');
+      if (again) { again.click(); return true; }
+      if (lens.length) { pick([].filter.call(lens, function (x) { return +x.dataset.to <= 3; })).click(); return true; }
+      return false;
+    }
+    if (G.asking) { var b = w.document.querySelector('#note button[data-a="1"]'); if (b) { b.click(); return true; } return false; }
+    if (T.REPL || G.auto || G.rolling) return false;
+    if (G.phase === 'offered' && G.turn === T.TH) { stats.aiDoubles++; if (Math.random() < 0.8) { stats.takes++; T.takeDouble(); } else { stats.drops++; T.dropDouble(); } return true; }
+    if (T.canThrow()) {
+      if (G.phase === 'roll' && $$('cube').classList.contains('live') && Math.random() < 0.1) { stats.myDoubles++; w.__myDbl = true; T.offerMine(); return true; }
+      T.myThrow(null); return true;
+    }
+    if (G.turn === T.ME && G.phase === 'move') {
+      var rem = T.remaining();
+      if (rem.length && T.anyMove(T.ME)) {
+        var S = T.state(), vals = rem.map(function (d) { return d.v; }), opts = [];
+        for (var f = 25; f >= 1; f--) { var seen = {}; vals.forEach(function (v) { if (seen[v]) return; seen[v] = 1; var t = T.legal(S, T.ME, f, v, vals); if (t !== null && (f === 25 ? S.bar.me > 0 : S.pts[f] > 0)) opts.push([f, t, v]); }); }
+        var o = pick(opts); stats.steps++; T.stepMove(o[0], o[1], o[2]); T.afterMyMove(); return true;
+      }
+      if (T.canPass()) { T.handOver(null); return true; }
+    }
+    return false;
+  }
+
+  async function run() {
+    log('Against the Computer at “' + LEVEL + '”: ' + GAMES + ' games, timers ×' + SPEED, 'h');
+    var w = await frame(), T = w.__T;
+    if (!check(!!(T && w.BG), 'the test build has the board hook')) return;
+    w.BG.open({ id: 'bot', name: 'Computer', ini: 'bot', to: 3, pips: true, col: 0, level: LEVEL });
+    var t0 = Date.now(), lastSig = '', lastChange = Date.now(), lastG = null, prevPath, prevPhase = null, lastScore = '0-0';
+    while (stats.games < GAMES && Date.now() - t0 < 20 * 60e3) {
+      await wait(50);
+      var G = T.G; if (!G) continue;
+      /* a Computer turn starts thinking (aiPath null), then has gnubg's play (a list) or falls back (false) */
+      if (G !== lastG) { lastG = G; prevPath = undefined; }
+      /* (gnubg often answers between two looks, so a turn is counted by its new list, not by seeing it think) */
+      if (G.aiPath !== prevPath) {
+        if (Array.isArray(G.aiPath)) { stats.aiTurns++; stats.gnubg++; }
+        if (G.aiPath === false) { stats.aiTurns++; stats.simple++; fail('a Computer turn fell back to the simple stand-in'); }
+        prevPath = G.aiPath;
+      }
+      /* your double answered: taken (back to your throw, cube theirs) or dropped (game over) */
+      if (prevPhase === 'wait' && G.phase !== 'wait' && w.__myDbl) { w.__myDbl = false; if (G.phase === 'roll') stats.theyTook++; else stats.theyDropped++; }
+      prevPhase = G.phase;
+      var sc = G.score.me + '-' + G.score.them;
+      /* (a new match puts the score back to 0–0: that's not a game) */
+      if (sc !== lastScore && sc !== '0-0') { stats.games++; log('  game ' + stats.games + ': you ' + G.score.me + ', Computer ' + G.score.them + ' (cube ' + G.cube.v + ')'); lastScore = sc; }
+      if (act(w)) lastChange = Date.now();
+      var sig = JSON.stringify([G.phase, G.turn, T.state(), T.remaining().length, w.document.getElementById('status').textContent]);
+      if (sig !== lastSig) { lastSig = sig; lastChange = Date.now(); }
+      if (Date.now() - lastChange > 20000) { fail('stalled for 20 s in phase ' + G.phase + ' (' + w.document.getElementById('status').textContent + ')'); break; }
+      if (Math.random() < 0.02) { var sp = w.__screen ? w.__screen(false) : []; sp.forEach(function (p) { fail('screen: ' + p); }); }
+    }
+    log('  ' + JSON.stringify(stats));
+    check(stats.games >= GAMES, GAMES + ' games played to the end (' + stats.games + ')');
+    check(stats.aiTurns > 0 && stats.simple === 0, 'every Computer turn came from gnubg (' + stats.gnubg + ' of ' + stats.aiTurns + ')');
+    check(problems.length === 0, 'no stalls or screen problems' + (problems.length ? ' (' + problems.length + ')' : ''));
+    var errs = (w.__errors || []).slice();
+    check(!errs.length, 'no errors in the page' + (errs.length ? ': ' + errs.slice(0, 3).join(' / ') : ''));
+  }
+  run().then(function () {
+    document.getElementById('sum').textContent = fails ? fails + ' failed, ' + passes + ' passed' : 'All ' + passes + ' passed';
+    window.__result = { passes: passes, fails: fails };
+  }).catch(function (e) { log('crashed: ' + (e && e.stack || e), 'no'); window.__result = { crashed: String(e) }; });
+})();
+</script>

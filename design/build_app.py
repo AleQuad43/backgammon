@@ -101,6 +101,8 @@ api = r"""
       if (REPL) REPL.stop();
       if (DUO) { if (DUO.unsub) DUO.unsub(); DUO = null; }
       var fresh = CUR !== o.id || !G; CUR = o.id; OPP = o; setNames();
+      /* the Computer: its level from its card, and its engine loading now, so it's ready by its first move */
+      if (o.level) LEVEL = o.level; gnu();
       if (fresh) { CASE.fresh = true; G = null; SHOWPIPS = o.pips !== false; TONE = o.col === 1 ? { me: 1, them: 0 } : { me: 0, them: 1 }; if (o.to) { MATCH = o.to; $('scTo').textContent = 'match to ' + MATCH; } start(); }
     },
     close: function () {
@@ -195,3 +197,8 @@ docs = HERE.parent / 'docs'
 docs.mkdir(exist_ok=True)
 (docs / 'index.html').write_text(WEB_HEAD + web + '\n</body>\n</html>\n')
 print('docs/index.html', len(web))
+
+# The board's photographs (the old inlaid case and its checkers) go next to the page.
+import shutil
+shutil.copytree(HERE / 'board', docs / 'board', dirs_exist_ok=True)
+print('docs/board copied')

@@ -190,6 +190,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   box-shadow: 0 1px 2px rgba(8,12,22,.12), 0 4px 10px rgba(8,12,22,.08); transform: translateX(calc(var(--k, 2) * 100%)); transition: transform .5s cubic-bezier(.2,.8,.2,1); }
 .seg button { position: relative; height: 40px; border: none; background: none; padding: 0; font-size: 16px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; transition: color .35s ease; }
 .seg button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
+.seg.lv { grid-template-columns: repeat(6, minmax(0, 1fr)); } .seg.lv i { width: calc((100% - 8px) / 6); }
 .setup .hint { margin: 8px 4px 10px; font-size: 13px; color: var(--muted); }
 /* your colour: the board's white and black checkers turning like coins on a strip of the board's light wood; the one you
    take sits forward, the other a step back */
@@ -555,7 +556,11 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     else out += '<div class="sec"><div class="label">A new match</div><div class="setup">' +
         '<div class="seg" role="group" aria-label="Points to win" style="--k:' + Math.max(0, LENS.indexOf(ng.to)) + '"><i></i>' +
         LENS.map(function (n) { return '<button data-act="cto" data-n="' + n + '" aria-pressed="' + (ng.to === n) + '">' + n + '</button>'; }).join('') + '</div>' +
-        '<p class="hint" id="toHint">' + toHint(ng.to) + '</p>' + colourRow(p.n) +
+        '<p class="hint" id="toHint">' + toHint(ng.to) + '</p>' +
+        /* against the Computer: how strongly it plays */
+        (p.bot ? '<div class="seg lv" role="group" aria-label="How strongly it plays" style="--k:' + ng.lv + '"><i></i>' +
+          LEVELS.map(function (l, i) { return '<button data-act="clv" data-n="' + i + '" aria-pressed="' + (ng.lv === i) + '" aria-label="' + l[1] + '">' + (i + 1) + '</button>'; }).join('') + '</div>' +
+          '<p class="hint" id="lvHint">' + lvHint(ng.lv) + '</p>' : '') + colourRow(p.n) +
         '<button class="sw" role="switch" data-act="pips" aria-checked="' + ng.pips + '"><span class="t"><b>Pip counts</b><small>How far each of you still has to go, shown beside your names</small></span><span class="k"></span></button>' +
         '</div><button class="big" data-act="board" data-p="' + id + '">Play with ' + nm + '</button></div>';
     /* every finished match, newest first */
@@ -584,7 +589,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     var key = t + '_' + r.toFixed(1) + '_' + dpr; if (MINICK[key]) return MINICK[key];
     var n = Math.ceil(r * 2.6 * dpr), c = document.createElement('canvas'); c.width = c.height = n;
     var g = c.getContext('2d'); g.translate(n / 2, n / 2); g.scale(dpr, dpr);
-    window.Checker.top(g, { m: 'classic', t: t, f: 'dish', i: 'none', a: 0, s: 7 }, r, { noShadow: true, noChips: true });
+    window.Checker.top(g, { m: 'case', t: t, f: 'dish', i: 'none', a: 0, s: 7 }, r, { noShadow: true, noChips: true });
     return (MINICK[key] = c);
   }
   function miniGrain(g, x, y, w, h, col, n, a) {
@@ -666,14 +671,14 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
      Whoever starts a match picks a colour; the friend gets the other. The two checkers of the board's own set stand side
      by side and turn like coins on a table: a nudge now and then, a finger across one spins it, and they always settle
      face up. They never leave their place. Tap one to take it: it comes forward with a little whirl. */
-  var CSET = [{ m: 'classic', t: 0, f: 'dish', i: 'none', a: 0, s: 7 }, { m: 'classic', t: 1, f: 'dish', i: 'none', a: 0, s: 7 }];
+  var CSET = [{ m: 'case', t: 0, f: 'dish', i: 'none', a: 0, s: 7 }, { m: 'case', t: 1, f: 'dish', i: 'none', a: 0, s: 7 }];
   var CST = [{ a: 0, w: 1.1, next: 0 }, { a: 0.5, w: -0.9, next: 0 }], CGEN = 0;   /* kept across redraws of the card */
-  function colourHint(nm) { return 'You play ' + (ng.col ? 'black' : 'white') + ', ' + nm + ' plays ' + (ng.col ? 'white' : 'black'); }
+  function colourHint(nm) { return 'You play ' + (ng.col ? 'green' : 'natural wood') + ', ' + nm + ' plays ' + (ng.col ? 'natural wood' : 'green'); }
   function colourRow(name) {
     var nm = esc(name);
     return '<div class="cols" role="radiogroup" aria-label="Your colour" data-nm="' + nm + '">' + [0, 1].map(function (c) {
       var on = ng.col === c;
-      return '<button class="cpick' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" aria-label="' + (c ? 'Black' : 'White') + '" data-c="' + c + '"><i><canvas width="240" height="240"></canvas></i><span>' + (on ? 'You' : nm) + '</span></button>';
+      return '<button class="cpick' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" aria-label="' + (c ? 'Green' : 'Natural wood') + '" data-c="' + c + '"><i><canvas width="240" height="240"></canvas></i><span>' + (on ? 'You' : nm) + '</span></button>';
     }).join('') + '</div><p class="hint" id="colHint">' + colourHint(nm) + '</p>';
   }
   function pickColour(c) {
@@ -736,10 +741,15 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 
   /* ---------- new game sheet ---------- */
   var LENS = [1, 3, 5, 7, 9, 11, 15];
-  var ng = { p: 'no', to: 5, cube: true, pips: true, col: 0 };
+  var ng = { p: 'no', to: 5, cube: true, pips: true, col: 0, lv: 2 };
+  /* The Computer's levels: GNU Backgammon's own settings, weakest first (its two slowest left out: too slow on a phone) */
+  var LEVELS = [['beginner', 'Beginner', 'Makes plenty of mistakes'], ['casual play', 'Casual', 'Makes mistakes now and then'],
+    ['intermediate', 'Intermediate', 'A fair club player'], ['advanced', 'Advanced', 'A strong club player'],
+    ['expert', 'Expert', 'Its best move, every time'], ['world class', 'World class', 'Looks two rolls ahead']];
+  function lvHint(i) { return LEVELS[i][1] + ' · ' + LEVELS[i][2]; }
   /* the last choices are remembered on this phone for the next match you set up */
-  try { var ngs = JSON.parse(localStorage.getItem('newMatch')); if (ngs) { if (LENS.indexOf(ngs.to) >= 0) ng.to = ngs.to; if (typeof ngs.pips === 'boolean') ng.pips = ngs.pips; if (ngs.col === 0 || ngs.col === 1) ng.col = ngs.col; } } catch (e) {}
-  function saveNg() { try { localStorage.setItem('newMatch', JSON.stringify({ to: ng.to, pips: ng.pips, col: ng.col })); } catch (e) {} }
+  try { var ngs = JSON.parse(localStorage.getItem('newMatch')); if (ngs) { if (LENS.indexOf(ngs.to) >= 0) ng.to = ngs.to; if (typeof ngs.pips === 'boolean') ng.pips = ngs.pips; if (ngs.col === 0 || ngs.col === 1) ng.col = ngs.col; if (LEVELS[ngs.lv]) ng.lv = ngs.lv; } } catch (e) {}
+  function saveNg() { try { localStorage.setItem('newMatch', JSON.stringify({ to: ng.to, pips: ng.pips, col: ng.col, lv: ng.lv })); } catch (e) {} }
   function toHint(n) { return n === 1 ? 'A single game decides it' : 'The first to ' + n + ' points wins'; }
   function sheetHTML() {
     return '<div class="grab"></div><h4>New game</h4><div class="label" style="margin:6px 0 4px">Against</div><div class="pick">' +
@@ -761,7 +771,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   function openGame(pid) {
     var raw = GAMES.filter(function (x) { return x.p === pid; })[0], g = gview(raw), p = byId[pid];
     closeAll();
-    if (p.bot) { window.BG.open({ id: pid, name: p.n, ini: pid, to: ng.to, pips: ng.pips, col: ng.col }); return; }
+    if (p.bot) { window.BG.open({ id: pid, name: p.n, ini: pid, to: ng.to, pips: ng.pips, col: ng.col, level: LEVELS[ng.lv][0] }); return; }
     if (CLOUD) {
       var seat = UID < pid ? 'A' : 'B', seats = {};
       seats[seat] = { name: ME.n, ini: UID }; seats[seat === 'A' ? 'B' : 'A'] = { name: p.n, ini: pid };
@@ -789,6 +799,12 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       b.parentNode.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
       $('toHint').textContent = toHint(ng.to);
     }
+    else if (a === 'clv') {
+      ng.lv = +b.dataset.n; saveNg();
+      b.parentNode.style.setProperty('--k', ng.lv);
+      b.parentNode.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+      $('lvHint').textContent = lvHint(ng.lv);
+    }
     else if (a === 'pips') { ng.pips = !ng.pips; saveNg(); b.setAttribute('aria-checked', ng.pips); }
     else if (a === 'ngto') { ng.to = +b.dataset.n; $('sheet').innerHTML = sheetHTML(); }
     else if (a === 'ngcube') { ng.cube = !ng.cube; $('sheet').innerHTML = sheetHTML(); }
@@ -807,7 +823,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   var FIRST = null;
   function openEditor(first) {
     closeAll(); FIRST = first || null; DR = first ? window.Checker.random() : Object.assign({}, ME.ck);
-    if (!window.Checker.MAT[DR.m] || DR.m === 'classic') DR.m = 'wood';
+    if (!window.Checker.MAT[DR.m] || DR.m === 'classic' || DR.m === 'case') DR.m = 'wood';
     DR.t = Math.max(0, Math.min(DR.t | 0, window.Checker.MAT[DR.m].tones.length - 1));
     var e = $('edit'); e.hidden = false; $('eName').textContent = first ? first.name : ME.n;
     e.querySelector('[data-e="cancel"]').style.visibility = first ? 'hidden' : 'visible';
@@ -844,7 +860,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       });
     }
     /* Classic is the board's own white and black set, not a checker to pick for yourself */
-    row('sm', Object.keys(C.MAT).filter(function (k) { return k !== 'classic'; }).map(function (k) { return [k, C.MAT[k].n]; }), 'm');
+    row('sm', Object.keys(C.MAT).filter(function (k) { return k !== 'classic' && k !== 'case'; }).map(function (k) { return [k, C.MAT[k].n]; }), 'm');
     row('st', C.MAT[DR.m].tones.map(function (t, i) { return [i, t[0]]; }), 't');
     row('sf', C.FACES, 'f');
     row('si', C.INLAYS, 'i');
@@ -986,7 +1002,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       set.face = fc;
       /* colours around the rim, sampled from the material, so the wall keeps the grain */
       var tx = C.texture(ck.m, ck.t), td = tx.getContext('2d').getImageData(0, 0, tx.width, tx.height).data, rim = [];
-      var pat = { wood: [122, 78, 36], marble: [205, 185, 142], bone: [181, 131, 47], bakelite: [185, 132, 34], classic: [168, 138, 92] }[ck.m], a0 = ck.a || 0;
+      var pat = { wood: [122, 78, 36], marble: [205, 185, 142], bone: [181, 131, 47], bakelite: [185, 132, 34], classic: [168, 138, 92], case: [122, 78, 36] }[ck.m], a0 = ck.a || 0;
       for (var q = 0; q < 96; q++) {
         var ph = q / 96 * Math.PI * 2, px = Math.round(tx.width / 2 + Math.cos(ph) * tx.width * 0.46), py = Math.round(tx.height / 2 + Math.sin(ph) * tx.height * 0.46), k = (py * tx.width + px) * 4;
         var col = [td[k], td[k + 1], td[k + 2]];
@@ -1078,6 +1094,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     g.closePath(); g.clip(); g.setTransform(a, b, c2, d2, e, f); g.drawImage(img, 0, 0); g.restore();
   }
   window.flipFrame = flipFrame; window.FLIP_NF = NF;
+  /* the case's checker photographs arrived: frames and small boards drawn with the stand-in are drawn again */
+  window.addEventListener('caseck', function () { FLIPS = {}; MINICK = {}; });
   function flipStep(now) {
     var P2 = 4200, u = (now % P2) / P2, e = 0;
     if (u > 0.52) { var v = (u - 0.52) / 0.48; e = v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2; }

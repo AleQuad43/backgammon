@@ -48,9 +48,10 @@ rewrite starts.
   points warn and snap to the good one. Highlights in sky colours, lifted above the board.
 - Undo: drag a moved checker back (or double tap it). No Undo/Done buttons.
 - End your turn: flick the dice toward the other player.
-- Forced moves play themselves (only one way to play, or none). *(Check: keep this?)*
-- No automatic throws. Each player throws their own dice, also from the bar or shut out. Turns alternate one for one;
-  the race roll-out is the only exception.
+- Nothing ever plays for a player: no automatic moves (even with only one way to play) and no automatic throws. Each
+  player throws their own dice, also from the bar or shut out, and moves their own checkers. A throw with no move at
+  all just says so and the turn passes (no checker moves). Turns alternate one for one; the race roll-out, agreed by
+  both, is the only exception.
 - Race roll-out: when it's a pure race, both may agree to roll it out automatically; the other phone replays it.
 - Missed turns replay move by move with a short caption, then a summary. Tap to skip.
 

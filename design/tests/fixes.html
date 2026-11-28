@@ -28,7 +28,7 @@
     return Object.assign({ v: 10, by: 'B', game: 1, round: 0, phase: 'roll', turn: 'A', open: { A: null, B: null }, board: null, dice: null,
       cube: { v: 1, owner: null }, offerBy: null, score: { A: 0, B: 0 }, result: null, to: 1, log: [], race: null, ro: null, t0: Date.now() - 3600e3, pips: true }, o);
   }
-  /* Quad (A) has one checker left, on his 1-point, with 6–5 to play: it bears off by itself and he wins. */
+  /* Quad (A) has one checker left, on his 1-point, with 6–5 to play: he bears it off (a tap) and wins. */
   function nearEnd() { return base({ phase: 'move', turn: 'A', board: { pts: pts({ 1: 1, 19: -5, 20: -5 }), bar: { A: 0, B: 0 }, off: { A: 14, B: 5 } }, dice: { by: 'A', n: 'tst', t: null, list: [{ v: 6, used: false }, { v: 5, used: false }] } }); }
   function frame(id, seat) {
     var f = document.getElementById(id);
@@ -44,6 +44,17 @@
     cv.dispatchEvent(new P('pointerdown', { clientX: x, clientY: y, pointerId: 7, isPrimary: true, bubbles: true, pointerType: 'mouse' }));
     cv.dispatchEvent(new P('pointerup', { clientX: x, clientY: y, pointerId: 7, isPrimary: true, bubbles: true, pointerType: 'mouse' }));
   }
+  /* A real tap on one of Quad's points (seat A, his own numbering: 1 = his last home point, bottom right), worked out
+     from the board's layout (game.html layout()). */
+  function tapPoint(w, a) {
+    var cv = $$(w, 'board'), r = cv.getBoundingClientRect(), W = r.width, H = r.height, f = 11, bw = Math.round(W * 0.05), tw = Math.round(W * 0.056);
+    var pw = (W - 2 * f - bw - 5 - tw) / 12, rr = Math.min(pw * 0.45, (H - 2 * f) / 13.5), top = a >= 13;
+    var c = a >= 19 ? 6 + a - 19 : a >= 13 ? a - 13 : 12 - a, x = (c < 6 ? f + c * pw : f + 6 * pw + bw + (c - 6) * pw) + pw / 2, y = top ? f + rr : H - f - rr;
+    tap(w, x / W, y / H);
+  }
+  function status(w) { return $$(w, 'status').textContent; }
+  /* Quad bears his last checker off himself: nothing plays by itself. */
+  async function bearOff(w) { await until(function () { return status(w) === 'Your move.'; }, 8000); tapPoint(w, 1); }
   function blank() { return new Promise(function (r) { ['fA', 'fB'].forEach(function (id) { document.getElementById(id).src = 'about:blank'; }); setTimeout(r, 200); }); }
 
   async function run() {
@@ -52,8 +63,8 @@
     clean(); put(nearEnd());
     var B = await frame('fB', 'B'); open(B); await wait(1500);
     B.BG.close();
-    var A = await frame('fA', 'A'); open(A);
-    check(await until(function () { var d = doc(); return d && d.phase === 'over'; }, 12000), 'the game ends (Quad wins)');
+    var A = await frame('fA', 'A'); open(A); await bearOff(A);
+    check(await until(function () { var d = doc(); return d && d.phase === 'over'; }, 12000), 'the game ends (Quad bears off and wins)');
     await wait(2500);
     check(!localStorage.getItem('bgEnd:' + GID + '_1:B'), 'Nolf’s phone has not marked the end as seen while its board is put away');
     check($$(B, 'over').hidden, 'and no end card has come up behind the home screen');
@@ -67,7 +78,7 @@
     /* ---------- 2 ---------- */
     log('2. A catch-up replay, then the Computer: taps on the board still work', 'h');
     await blank(); clean(); put(nearEnd());
-    A = await frame('fA', 'A'); open(A);
+    A = await frame('fA', 'A'); open(A); await bearOff(A);
     await until(function () { var d = doc(); return d && d.phase === 'over'; }, 12000);
     B = await frame('fB', 'B'); open(B);
     check(await until(function () { return !!B.__T.REPL; }, 5000), 'Nolf’s phone is replaying Quad’s last turn');
@@ -135,6 +146,31 @@
     B = await frame('fB', 'B'); open(B);
     check(await until(function () { return B.__T.G && B.__T.G.phase === 'roll'; }, 15000), 'on his phone, after seeing Quad’s turn, he throws his own dice (' + B.__T.G.phase + ')');
     check(!errs(A).length && !errs(B).length, 'no script errors ' + errs(A).concat(errs(B)).join(' / '));
+
+    /* ---------- 7 ---------- */
+    log('7. Only one way to play: the board waits for the player, it never moves for him', 'h');
+    /* a) the throw is already on the board when he opens the game: one checker on 13, Nolf holds the 7, so 6–5 can
+       only be played 13–8–2 */
+    await blank(); clean();
+    put(base({ to: 5, phase: 'move', turn: 'A', board: { pts: pts({ 13: 1, 1: 14, 7: -2, 19: -5, 20: -5, 21: -3 }), bar: { A: 0, B: 0 }, off: { A: 0, B: 0 } }, dice: { by: 'A', n: 'one1', t: null, list: [{ v: 6, used: false }, { v: 5, used: false }] } }));
+    A = await frame('fA', 'A'); open(A); await wait(4500);
+    var d7 = doc();
+    check(d7 && d7.turn === 'A' && d7.board.pts[13] === 1 && d7.dice.list.every(function (x) { return !x.used; }), 'reopened with 6–5: after 4.5 s nothing has moved (' + JSON.stringify(d7 && [d7.turn, d7.board.pts[13], d7.dice && d7.dice.list]) + ')');
+    check(A.__T.stacks[13].length === 1 && !A.__T.G.auto, 'and on the screen the checker is still on 13');
+    check(status(A) === 'Your move.', 'the board says “Your move.” (' + status(A) + ')');
+    tapPoint(A, 13);
+    check(await until(function () { return A.__T.stacks[13].length === 0; }, 4000), 'a tap on it moves it');
+    /* b) his own fresh throw: last checker on the 1-point, so any throw can only bear it off */
+    await blank(); clean(); var ne = nearEnd(); ne.phase = 'roll'; ne.dice = null; put(ne);
+    A = await frame('fA', 'A'); open(A);
+    await until(function () { return A.__T.canThrow(); }, 8000);
+    A.__T.myThrow(null);
+    await until(function () { return A.__T.G.phase === 'move'; }, 8000); await wait(4000);
+    d7 = doc();
+    check(d7 && d7.phase === 'move' && d7.board.off.A === 14 && A.__T.stacks[1].length === 1, 'after his own throw, 4 s later the checker is still on the board (' + JSON.stringify(d7 && [d7.phase, d7.board.off.A]) + ')');
+    tapPoint(A, 1);
+    check(await until(function () { var d = doc(); return d && d.phase === 'over'; }, 8000), 'he taps it off and wins');
+    check(!errs(A).length, 'no script errors ' + errs(A).join(' / '));
 
     clean();
     document.getElementById('sum').innerHTML = '<b class="' + (fails ? 'no' : 'ok') + '">' + (fails ? fails + ' failed, ' : 'All ') + passes + ' passed</b>';

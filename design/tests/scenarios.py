@@ -200,6 +200,16 @@ def wiped_pictures(r):
     b.shot(os.path.join(SHOTS, 'wiped_after.png'))
 
 
+def tap_point(p, a):
+    """A tap (pointer events) on one of seat A's points (his own numbering: 1 = his last home point, bottom right), worked
+    out from the board's layout (game.html layout())."""
+    xy = p.js("(function(a){var cv=document.getElementById('board'),r=cv.getBoundingClientRect(),W=r.width,H=r.height,f=11,bw=Math.round(W*0.05),tw=Math.round(W*0.056);"
+              "var pw=(W-2*f-bw-5-tw)/12,rr=Math.min(pw*0.45,(H-2*f)/13.5),top=a>=13,c=a>=19?6+a-19:a>=13?a-13:12-a;"
+              "var x=r.left+(c<6?f+c*pw:f+6*pw+bw+(c-6)*pw)+pw/2,y=r.top+(top?f+rr:H-f-rr);"
+              "['pointerdown','pointerup'].forEach(function(t){cv.dispatchEvent(new PointerEvent(t,{clientX:x,clientY:y,pointerId:7,isPrimary:true,bubbles:true,pointerType:'mouse'}));});"
+              "return [x,y];})(%d)" % a)
+
+
 def elo_after_match(r):
     """With accounts (the deployed page on a fake Firebase): Quad wins a 1-point match against Nolf. The match is
     saved once, both phones' Elo moves by the same amount, and Nolf's phone only shows it once it has shown the end."""
@@ -223,6 +233,8 @@ def elo_after_match(r):
     r.check(a.js(elo) == {'Quad': 1500, 'Nolf': 1500}, 'before: everyone at 1500 (%s)' % a.js(elo), a)
     a.size(False)
     a.js("BG.open({id: 'ub', gid: 'ua_ub', seat: 'A', seats: {A: {name: 'Quad', ini: 'ua'}, B: {name: 'Nolf', ini: 'ub'}}, name: 'Nolf', ini: 'ub', to: 1, pips: true, newMatch: false})")
+    r.until(a, "document.getElementById('status').textContent === 'Your move.'", 10)
+    tap_point(a, 1)  # nothing plays by itself: he bears it off with a tap
     r.check(r.until(a, OVER, 20), 'Quad bears off his last checker and sees the end card', a)
     r.check(r.until(a, "!!localStorage.getItem('fb:matches/ua_ub_1')", 5), 'the match is saved once, as matches/ua_ub_1')
     m = json.loads(a.js("localStorage.getItem('fb:matches/ua_ub_1')") or 'null') or {}

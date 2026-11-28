@@ -1,0 +1,99 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Engine checks</title>
+<!-- The Computer's engine (GNU Backgammon in engine/, see design/copy_engine.py) against the app's own rules.
+     Build: python3 design/build_app.py. Then open http://localhost:8771/tests/engine.html,
+     or: python3 design/tests/run_headless.py tests/engine.html
+     1. the engine starts; 2. the starting position is the one gnubg knows, from both sides, and about even;
+     3. on positions from random games, gnubg's legal plays are exactly the app's; 4. at each level gnubg's choice is
+     one of the app's plays, and how long it takes. -->
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; background: #f4f1ea; color: #222; }
+  #log div { padding: 2px 0; } .ok { color: #17803d; } .no { color: #b3261e; font-weight: 600; } .h { margin-top: 10px; font-weight: 700; }
+  iframe { width: 640px; height: 320px; border: 1px solid #ccc; background: #fff; margin-top: 12px; }
+</style>
+<div id="sum">Running…</div>
+<div id="log"></div>
+<iframe id="f"></iframe>
+<script>
+(function () {
+  var fails = 0, passes = 0, POS = +((location.search.match(/[?&]n=(\d+)/) || [])[1] || 300);
+  function log(t, cls) { var d = document.createElement('div'); d.textContent = t; if (cls) d.className = cls; document.getElementById('log').appendChild(d); }
+  function check(ok, what) { if (ok) passes++; else fails++; log((ok ? '✓ ' : '✗ ') + what, ok ? 'ok' : 'no'); return ok; }
+  function frame() {
+    var f = document.getElementById('f');
+    return new Promise(function (r) { f.onload = function () { setTimeout(function () { r(f.contentWindow); }, 600); }; f.src = '../app.html?t=' + Date.now(); });
+  }
+  /* the starting position: yours at 24, 13, 8, 6 (counting down to your home), the Computer's mirrored */
+  function startS() {
+    var p = []; for (var a = 0; a <= 24; a++) p.push(0);
+    p[24] = 2; p[13] = 5; p[8] = 3; p[6] = 5; p[1] = -2; p[12] = -5; p[17] = -3; p[19] = -5;
+    return { pts: p, bar: { me: 0, them: 0 }, off: { me: 0, them: 0 } };
+  }
+  function die() { return 1 + Math.floor(Math.random() * 6); }
+  var G0 = { score: { me: 0, them: 0 }, cube: { v: 1, owner: null } };
+
+  async function run() {
+    var w = await frame(), N = w.__gnu;
+    if (!check(!!N, 'the board has the engine bridge')) return;
+    log('Engine', 'h');
+    var t0 = performance.now(), ver = await N.start();
+    check(!!ver, 'gnubg started (' + ver + ') in ' + Math.round(performance.now() - t0) + ' ms');
+
+    log('Starting position', 'h');
+    var S = startS(), a = await N.ids(S, N.ME, [0, 0], G0), b = await N.ids(S, N.TH, [0, 0], G0);
+    check(a.positionId === '4HPwATDgc/ABMA', 'you on roll: gnubg’s own starting position (' + a.positionId + ')');
+    check(b.positionId === '4HPwATDgc/ABMA', 'Computer on roll: the same (' + b.positionId + ')');
+    var ev = await N.call('gnubg_api_evaluate', { position: a.positionId, match: a.matchId });
+    check(Math.abs(ev.probs.win - 0.5) < 0.05, 'about even before the first roll: win ' + ev.probs.win.toFixed(3));
+
+    log('Legal plays on ' + POS + ' positions from random games', 'h');
+    var side = N.ME, diff = 0, kinds = { bar: 0, hit: 0, off: 0, dance: 0, doubles: 0 }, shown = 0;
+    S = startS();
+    for (var i = 0; i < POS; i++) {
+      var d1 = die(), d2 = die(), vals = d1 === d2 ? [d1, d1, d1, d1] : [d1, d2];
+      var app = N.plays(S, side, vals, Infinity), mine = {}, theirs = {};
+      for (var j = 0; j < app.length; j++) mine[(await N.ids(app[j].S, side, [0, 0], G0)).positionId] = 1;
+      var ids = await N.ids(S, side, [d1, d2], G0), lm = await N.call('gnubg_api_legal_moves', { position: ids.positionId, dice: [d1, d2] });
+      if (!lm.count) theirs[ids.positionId] = 1;
+      lm.moves.forEach(function (m) { theirs[m.positionAfter] = 1; });
+      /* each of gnubg's plays, done with the app's own steps, must land where gnubg says */
+      var steps = true;
+      for (j = 0; j < lm.moves.length; j++) if ((await N.ids(N.apply(S, side, lm.moves[j].pairs), side, [0, 0], G0)).positionId !== lm.moves[j].positionAfter) steps = false;
+      var ka = Object.keys(mine).sort().join(), kb = Object.keys(theirs).sort().join();
+      if (ka !== kb || !steps) { diff++; if (shown++ < 5) log('  differs: ' + JSON.stringify({ S: S, side: side, dice: [d1, d2], app: Object.keys(mine).length, gnubg: Object.keys(theirs).length }), 'no'); }
+      if (S.bar[side]) kinds.bar++; if (!lm.count) kinds.dance++; if (d1 === d2) kinds.doubles++;
+      if (S.off.me || S.off.them) kinds.off++;
+      var pick = app[Math.floor(Math.random() * app.length)].S;
+      if (pick.bar[N.other(side)] > S.bar[N.other(side)]) kinds.hit++;
+      S = pick; side = N.other(side);
+      if (S.off.me === 15 || S.off.them === 15) { S = startS(); side = Math.random() < 0.5 ? N.ME : N.TH; }
+    }
+    check(diff === 0, 'gnubg and the app agree on every roll (' + (POS - diff) + ' of ' + POS + ')');
+    log('  covered: ' + kinds.bar + ' from the bar, ' + kinds.dance + ' with no play, ' + kinds.hit + ' hits, ' + kinds.doubles + ' doubles, ' + kinds.off + ' while bearing off');
+
+    log('The Computer’s choice, by level', 'h');
+    var levels = ['beginner', 'casual play', 'intermediate', 'advanced', 'expert', 'world class'];
+    for (var L = 0; L < levels.length; L++) {
+      var ok = 0, n = 0, ms = [], worst = 0;
+      S = startS(); side = N.TH;
+      for (var k = 0; k < 40; k++) {
+        var e1 = die(), e2 = die(), t = performance.now();
+        var path = await N.play(levels[L], S, side, e1, e2, G0);
+        var dt = performance.now() - t; ms.push(dt); worst = Math.max(worst, dt);
+        n++; if (path) ok++;
+        var vs = e1 === e2 ? [e1, e1, e1, e1] : [e1, e2], all = N.plays(S, side, vs, Infinity);
+        var next = path ? all.filter(function (p) { return JSON.stringify(p.path) === JSON.stringify(path); })[0] : null;
+        S = (next || all[0]).S; side = N.other(side);
+        if (S.off.me === 15 || S.off.them === 15) { S = startS(); side = N.TH; }
+      }
+      ms.sort(function (x, y) { return x - y; });
+      check(ok === n, levels[L] + ': every choice is one of the app’s plays (' + ok + '/' + n + '), median ' + Math.round(ms[ms.length >> 1]) + ' ms, slowest ' + Math.round(worst) + ' ms');
+    }
+  }
+  run().then(function () {
+    document.getElementById('sum').textContent = fails ? fails + ' failed, ' + passes + ' passed' : 'All ' + passes + ' passed';
+    window.__result = { passes: passes, fails: fails };
+  }).catch(function (e) { log('crashed: ' + (e && e.stack || e), 'no'); window.__result = { crashed: String(e) }; });
+})();
+</script>
