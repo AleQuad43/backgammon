@@ -1,47 +1,75 @@
-"""Makes the board's surface (board.webp) from the drawing of the old inlaid case (src/board_drawn.png, 1178 x 1000:
-two leaves one above the other, the points lying sideways). It is turned a quarter clockwise so the points run up
-and down as on the app's board: a leaf's left-hand points become the top row, its right-hand ones the bottom row.
-The board (game.html, PH) cuts the rows and the two rosettes out of it, in the turned picture's pixels:
-  lower leaf -> left half, upper leaf -> right half.
+"""Cuts the drawing of the old inlaid case (src/board_drawn.png, 1178 x 1000: two leaves one above the other, the
+points lying sideways) into pieces the board puts back together at its own exact geometry, whatever the screen:
+
+  points.webp   every whole point of the drawing, each in a cell of its own (CW x CH), base at the top, its tip on
+                the cell's centre line, the half dark triangles either side. The walnut of the dark triangles is
+                evened out (same tone from cell to cell, the grain kept) so neighbouring points sit on one ground.
+  rosette.webp  the rosette with its walnut frame, made whole and symmetric: the cleanest quarter mirrored four ways.
+  band.webp     the plain olive of the centre band, a tile that repeats side by side.
+
+game.html (PH) knows the sizes below.
     python3 design/board/make_board.py"""
 import pathlib
+import numpy as np
 from PIL import Image
+from scipy import ndimage as nd
 
 HERE = pathlib.Path(__file__).resolve().parent
-im = Image.open(HERE / 'src' / 'board_drawn.png').convert('RGB').transpose(Image.Transpose.ROTATE_270)
-im.save(HERE / 'board.webp', quality=92)
-print('board.webp', im.size)
+src = Image.open(HERE / 'src' / 'board_drawn.png').convert('RGB')
+A = np.asarray(src).astype(np.float32)
 
-# The ground between the rows (beside the rosettes): walnut taken from the wide ends of the dark points, the pieces
-# laid over one another with soft edges and random turns, so it is the same wood, grain running up and down.
-import numpy as np
-a = np.asarray(im).astype(np.float32)
-patches = [(130, 392, 176, 432), (414, 396, 450, 432), (677, 392, 731, 430), (822, 392, 868, 432)]
-W, H = 384, 192
-rnd = np.random.default_rng(7)
-out = np.zeros((H, W, 3), np.float32); wsum = np.zeros((H, W, 1), np.float32)
-base = np.median(np.concatenate([a[y0:y1, x0:x1].reshape(-1, 3) for x0, y0, x1, y1 in patches]), 0)
-for n in range(260):
-    x0, y0, x1, y1 = patches[rnd.integers(len(patches))]
-    p = a[y0:y1, x0:x1]
-    if rnd.random() < 0.5: p = p[:, ::-1]
-    if rnd.random() < 0.5: p = p[::-1]
-    ph, pw = p.shape[:2]
-    yy, xx = np.mgrid[0:ph, 0:pw]
-    wgt = (np.sin(np.pi * (yy + 0.5) / ph) * np.sin(np.pi * (xx + 0.5) / pw))[..., None] ** 1.5
-    ox, oy = rnd.integers(-pw // 2, W - pw // 2), rnd.integers(-ph // 2, H - ph // 2)
-    for dy in (0, -H, H):           # wrap round, so the tile repeats without a seam
-        for dx in (0, -W, W):
-            X0, Y0 = ox + dx, oy + dy
-            xs, ys = max(0, X0), max(0, Y0); xe, ye = min(W, X0 + pw), min(H, Y0 + ph)
-            if xe <= xs or ye <= ys: continue
-            out[ys:ye, xs:xe] += p[ys - Y0:ye - Y0, xs - X0:xe - X0] * wgt[ys - Y0:ye - Y0, xs - X0:xe - X0]
-            wsum[ys:ye, xs:xe] += wgt[ys - Y0:ye - Y0, xs - X0:xe - X0]
-g = np.where(wsum > 0.05, out / np.maximum(wsum, 1e-6), base)
-# same tone as the wood where the rows end (the dark pieces there, leaving out the pale tips and strips), so the
-# ground carries straight on from the rows
-ends = np.concatenate([a[400:430, 80:920].reshape(-1, 3), a[743:773, 80:920].reshape(-1, 3)])
-ends = ends[ends.mean(1) < 95]
-g = g * (ends.mean(0) / g.reshape(-1, 3).mean(0))
-Image.fromarray(np.clip(g, 0, 255).astype(np.uint8)).save(HERE / 'ground.webp', quality=92)
-print('ground.webp', (W, H))
+CW, CH = 70, 370          # one point's cell: as wide as the points' pitch in the drawing, as long as a point
+HALF = 34.5               # half the pitch
+
+# tips of the whole points (pixels in the drawing), per side: (x of the base, x of the tip side, tips' y)
+SIDES = [
+    (66, 436, [124, 191, 260, 331, 401]),            # upper leaf, left
+    (1106, 738, [122, 187, 255, 328, 395]),          # upper leaf, right
+    (66, 436, [606, 673, 742, 812, 880]),            # lower leaf, left
+    (1106, 738, [627, 692, 760, 829, 889]),          # lower leaf, right
+]
+cells = []
+for xb, xt, tips in SIDES:
+    for ty in tips:
+        x0, x1 = min(xb, xt), max(xb, xt)
+        c = src.crop((x0, int(round(ty - HALF)), x1, int(round(ty + HALF))))
+        if xb > xt: c = c.transpose(Image.Transpose.FLIP_LEFT_RIGHT)       # base on the left
+        c = c.resize((CH, CW), Image.LANCZOS).transpose(Image.Transpose.ROTATE_270)   # base at the top
+        cells.append(np.asarray(c).astype(np.float32))
+
+# even out the dark walnut: its local tone (a soft average of the dark pixels only) is pulled to one tone for all
+def lum(a): return a[..., 0] * 0.3 + a[..., 1] * 0.59 + a[..., 2] * 0.11
+# the dark ground is everything outside the point's triangle (base across the top, tip at the bottom centre),
+# kept a few pixels off its bone border
+yy, xx = np.mgrid[0:CH, 0:CW].astype(np.float32)
+halfw = (CW / 2) * (1 - yy / (CH - 3))                   # the triangle's half width at each height
+outside = np.clip((np.abs(xx - CW / 2) - halfw - 2.5) / 2.5, 0, 1)
+masks = [outside * np.clip((150 - lum(c)) / 30, 0, 1) for c in cells]   # leave the pale strips alone
+target = sum((c * m[..., None]).sum((0, 1)) for c, m in zip(cells, masks)) / sum(m.sum() for m in masks)
+out = []
+for c, m in zip(cells, masks):
+    num = np.stack([nd.gaussian_filter(c[..., k] * m, 14) for k in range(3)], 2)
+    den = nd.gaussian_filter(m, 14)[..., None]
+    local = num / np.maximum(den, 1e-3)
+    fixed = c * (target / np.maximum(local, 1))
+    w = (m * 0.9)[..., None]
+    out.append(np.clip(c * (1 - w) + fixed * w, 0, 255))
+sheet = np.concatenate(out, 1).astype(np.uint8)
+Image.fromarray(sheet).save(HERE / 'points.webp', quality=92)
+print('points.webp', len(out), 'cells of', (CW, CH))
+
+# the rosette: centred on its diamond, the top-left quarter mirrored into the other three
+def rosette(cx, cy, h=147):
+    sq = np.asarray(src.crop((int(cx - h), int(cy - h), int(cx + h), int(cy + h)))).copy()
+    n = sq.shape[0] // 2
+    q = sq[:n, :n]
+    top = np.concatenate([q, q[:, ::-1]], 1)
+    return np.concatenate([top, top[::-1]], 0)
+Image.fromarray(rosette(587.5, 282.5)).save(HERE / 'rosette.webp', quality=94)
+print('rosette.webp', 2 * 147)
+
+# the centre band's plain olive: the strip above the upper rosette, its ends mirrored so it tiles
+band = np.asarray(src.crop((442, 82, 731, 130))).astype(np.float32)
+band = np.concatenate([band, band[:, ::-1]], 1)
+Image.fromarray(band.astype(np.uint8)).save(HERE / 'band.webp', quality=92)
+print('band.webp', band.shape[1::-1])

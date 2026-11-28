@@ -180,9 +180,9 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 .case .fr { left: 0; width: 100%; border-radius: 0 14px 14px 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .case .shade { position: absolute; inset: 0; background: #1A0E05; opacity: 0; border-radius: inherit; pointer-events: none; }
 .case .leaf > .shade { border-radius: 0 14px 14px 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.case .bk { position: absolute; inset: 0; transform: rotateY(180deg); backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 14px 0 0 14px;
-  background: repeating-linear-gradient(92deg, rgba(40,20,8,0.10) 0 2px, transparent 2px 11px), repeating-linear-gradient(88deg, rgba(255,230,190,0.06) 0 1px, transparent 1px 23px), linear-gradient(160deg, #7C5535, #5E3E25 60%, #4E3320);
-  box-shadow: 0 14px 30px rgba(30,18,8,0.35), inset 0 0 0 3px rgba(40,22,10,0.45), inset 0 0 0 9px rgba(255,225,180,0.06); }
+.case .bk { position: absolute; inset: 0; transform: translateZ(calc(-1 * var(--T, 10px))) rotateY(180deg); backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 14px 0 0 14px;
+  background: repeating-linear-gradient(92deg, rgba(90,70,54,0.18) 0 1px, transparent 1px 9px), repeating-linear-gradient(88deg, rgba(10,6,4,0.25) 0 2px, transparent 2px 17px), linear-gradient(160deg, #33271F, #2A2019 60%, #211913);
+  box-shadow: 0 14px 30px rgba(30,18,8,0.35), inset 0 0 0 4px #2A2019, inset 0 0 0 5px rgba(230,211,166,.85), inset 0 0 0 6px #2A2019, inset 0 0 0 7px rgba(185,80,58,.85), inset 0 0 0 8px #2A2019, inset 0 0 0 9px rgba(230,211,166,.85); }
 .case .bk b { position: absolute; left: -6px; top: 50%; width: 14px; height: 46px; margin-top: -23px; border-radius: 5px; background: linear-gradient(90deg, #C9A45C, #E8CF8E 50%, #A9843E); box-shadow: 0 2px 5px rgba(0,0,0,0.35); }
 .case .bk .shade { border-radius: 14px 0 0 14px; }
 /* Closing the board with two fingers to give up: same case, above everything on the board, asking once it is shut. */
@@ -195,6 +195,14 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 .case .bk.bl b { left: auto; right: -6px; }
 .case .bk.bl .shade { border-radius: 0 14px 14px 0; }
 .case.fold .note { z-index: 7; }
+/* the case's sides: ebonised wood with the pinstripes running along them */
+.case .ed { position: absolute; display: block; pointer-events: none;
+  background: linear-gradient(var(--ga, 0deg), transparent 30%, rgba(230,211,166,.85) 30% 36%, rgba(185,80,58,.85) 36% 42%, rgba(230,211,166,.85) 42% 48%, transparent 48%),
+    repeating-linear-gradient(calc(var(--ga, 0deg) + 90deg), rgba(90,70,54,.25) 0 1px, transparent 1px 7px), linear-gradient(var(--ga, 0deg), #2E231C, #1A1310); }
+.case .leaf .et, .case .lleaf .et { left: 0; right: 0; top: 0; height: var(--T); transform-origin: 50% 0; transform: rotateX(-90deg); --ga: 0deg; }
+.case .leaf .eb, .case .lleaf .eb { left: 0; right: 0; bottom: 0; height: var(--T); transform-origin: 50% 100%; transform: rotateX(90deg); --ga: 180deg; }
+.case .leaf .eo { right: 0; top: 0; bottom: 0; width: var(--T); transform-origin: 100% 50%; transform: rotateY(-90deg); --ga: 90deg; }
+.case .lleaf .eo { left: 0; top: 0; bottom: 0; width: var(--T); transform-origin: 0 50%; transform: rotateY(90deg); --ga: 270deg; }
 .note .ask button.keep { background: rgba(255,250,240,0.92); color: #3A2414; text-shadow: none; border-color: rgba(255,250,240,0.92); }
 #scTo.saving::after { content: " · saving…"; }
 
@@ -299,7 +307,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     W = wrap.clientWidth; H = wrap.clientHeight; DPR = window.devicePixelRatio || 1;
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     bg.width = cv.width; bg.height = cv.height;
-    var f = 11, bw = Math.round(W * 0.05), tw = Math.round(W * 0.056), gap = 5;
+    var f = Math.round(Math.max(12, Math.min(W, H) * 0.034)), bw = Math.round(W * 0.05), tw = Math.round(W * 0.056), gap = 5;
     var pw = (W - 2 * f - bw - gap - tw) / 12;
     L = { f: f, bw: bw, tw: tw, pw: pw, y0: f, fh: H - 2 * f, lx: f, barX: f + 6 * pw, rx: f + 6 * pw + bw, trayX: f + 12 * pw + bw + gap };
     L.mid = H / 2; L.th = L.fh * 0.41; L.r = Math.min(pw * 0.45, L.fh / 13.5); L.ds = Math.round(L.r * 1.55);
@@ -442,68 +450,69 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
   /* The board's surface and checkers are photographs of the real case (design/board/): the points rows and the centre
      medallion are cut from the top-down photo and laid onto the board's own geometry, so the points line up with where
      checkers stand. Until the pictures load the drawn board stands in. Source rectangles are pixels in board.webp. */
-  var PHOTO = { img: null, ok: false, ck: {} };
-  var PH = { /* pixels in board.webp (see board/make_board.py) */
-    halves: [ { top: [74, 66, 453, 430], bot: [74, 743, 453, 1106], med: [162, 470, 380, 702] },
-              { top: [543, 66, 921, 430], bot: [543, 743, 921, 1106], med: [631, 470, 849, 702] } ]
-  };
-  (function loadPhotos() {
-    var redraw = function () { CKS = {}; if (W && L) drawStatic(); };
-    var im = new Image(); im.onload = function () { PHOTO.img = im; PHOTO.ok = true; redraw(); }; im.src = 'board/board.webp';
-    var gr = new Image(); gr.onload = function () { PHOTO.ground = gr; redraw(); }; gr.src = 'board/ground.webp';
-  })();
-  function photoField(g, fx, fw, half) {
-    var im = PHOTO.img, h = PH.halves[half], y0 = L.y0, fh = L.fh;
-    var d = function (r, x, y, w, hh) { g.drawImage(im, r[0], r[1], r[2] - r[0], r[3] - r[1], x, y, w, hh); };
-    /* the rosette in the middle; the rows of points end level with its top and bottom, whole, never cut */
-    var mw = h.med[2] - h.med[0], mhh = h.med[3] - h.med[1], ms = Math.min(fw * 0.42, fh * 0.22), mh2 = ms * mhh / mw;
-    var band = fh / 2 - mh2 / 2 - 2, my0 = y0 + band, mh = fh - 2 * band;
-    /* between the rows, beside the rosette: the same walnut the dark points are cut from, grain running the same way,
-       so it reads as the board's ground and not as a band of its own */
-    if (PHOTO.ground) { /* board/ground.webp: a seamless tile of that walnut, at the rows' own scale */
-      var k = band / (h.top[3] - h.top[1]), pat = g.createPattern(PHOTO.ground, 'repeat');
-      pat.setTransform(new DOMMatrix([k, 0, 0, k, fx + half * 97, my0 - 2]));
-      g.fillStyle = pat; g.fillRect(fx, y0, fw, fh);
-    } else { g.fillStyle = '#5A2F15'; g.fillRect(fx, my0 - 2, fw, mh + 4); }
-    /* the rows, their ends melting into the ground over a few pixels so there is no seam */
-    var fade = Math.max(4, band * 0.035);
-    [[h.top, y0, 1], [h.bot, y0 + fh - band, -1]].forEach(function (row) {
-      var off = document.createElement('canvas'), dpr = DPR; off.width = Math.ceil(fw * dpr); off.height = Math.ceil(band * dpr);
-      var o = off.getContext('2d'); o.scale(dpr, dpr); o.drawImage(im, row[0][0], row[0][1], row[0][2] - row[0][0], row[0][3] - row[0][1], 0, 0, fw, band);
-      var gr = o.createLinearGradient(0, row[2] > 0 ? band - fade : fade, 0, row[2] > 0 ? band : 0);
-      gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0.15)');
-      o.globalCompositeOperation = 'destination-in'; o.fillStyle = gr; o.fillRect(0, 0, fw, band);
-      o.globalCompositeOperation = 'destination-over'; o.fillStyle = 'rgba(0,0,0,0)';
-      g.drawImage(off, fx, row[1], fw, band);
+  /* The board is put together from pieces of the drawing of the old case (board/, made by board/make_board.py), each
+     laid at the board's own geometry so every point is exactly where checkers stand, on any screen:
+       points.webp  20 whole points, each in a 70 x 370 cell, base at the top, tip on the cell's centre line;
+       rosette.webp the rosette in its walnut frame, square; band.webp the centre band's plain olive, a tile.
+     Until they load, the drawn board stands in. */
+  var PHOTO = { ok: false, n: 0 }, PCELL = [70, 370], NCELL = 20;
+  (function loadPieces() {
+    var redraw = function () { if (W && L) drawStatic(); };
+    ['points', 'rosette', 'band'].forEach(function (k) {
+      var im = new Image(); im.onload = function () { PHOTO[k] = im; if (++PHOTO.n === 3) { PHOTO.ok = true; redraw(); } }; im.src = 'board/' + k + '.webp';
     });
-    var mx = fx + fw / 2 - ms / 2, my = L.mid - mh2 / 2;
-    g.fillStyle = '#3A2416'; g.fillRect(mx - 2, my - 2, ms + 4, mh2 + 4);
-    d(h.med, mx, my, ms, mh2);
+  })();
+  /* the band across the middle of a half: as tall as the gap between the two rows; the rosette, square, in its centre */
+  function bandH() { return L.fh - 2 * L.th; }
+  function caseField(g, fx, fw, half) {
+    var y0 = L.y0, fh = L.fh, th = L.th, bh = bandH(), by = y0 + th;
+    /* the band: plain olive laid side by side at its own proportions, bone lines along both edges */
+    var bi = PHOTO.band, k = bh / bi.height, tw = bi.width * k;
+    g.save(); g.beginPath(); g.rect(fx, by, fw, bh); g.clip();
+    for (var x = fx - (half ? tw * 0.37 : 0); x < fx + fw; x += tw) g.drawImage(bi, x, by, tw + 0.5, bh);
+    g.restore();
+    var rs = bh, rx = fx + fw / 2 - rs / 2;
+    g.drawImage(PHOTO.rosette, rx, by, rs, rs);
+    /* the rows: one cell per point, its tip just over the band's bone line so it shows */
+    for (var c = 0; c < 6; c++) {
+      [true, false].forEach(function (top) {
+        var col = half * 6 + c, idx = (col * 7 + (top ? 3 : 11) + half * 5) % NCELL, x = fx + c * L.pw;
+        g.save();
+        if (top) g.translate(x, y0); else { g.translate(x, y0 + fh); g.scale(1, -1); }
+        g.drawImage(PHOTO.points, idx * PCELL[0], 0, PCELL[0], PCELL[1], 0, 0, L.pw + 0.4, th + 1.5);
+        g.restore();
+      });
+    }
+    g.fillStyle = 'rgba(232,215,172,0.9)'; g.fillRect(fx, by + 0.5, fw, 1); g.fillRect(fx, by + bh - 1.5, fw, 1);
   }
 
 
+
+  /* the case's inlaid pinstripes round a rectangle, set in from its edge by about a quarter of the frame */
+  function pinstripes(g, x, y, w, h, f) {
+    var u = Math.max(0.9, f * 0.07), o = Math.max(2.5, f * 0.22), cols = ['#E6D3A6', '#B9503A', '#E6D3A6', '#B9503A', '#E6D3A6'];
+    cols.forEach(function (c, i) { var d = o + i * u * 1.6; g.strokeStyle = c; g.globalAlpha = 0.85; g.lineWidth = u; g.strokeRect(x + d, y + d, w - 2 * d, h - 2 * d); });
+    g.globalAlpha = 1;
+  }
   function drawStatic() {
     var g = bx, R = rng(20261128); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
-    /* frame: dark walnut, darker at the rim, rubbed lighter where hands go */
+    /* frame, as on the case: ebonised wood, worn lighter at the edges, with its inlaid pinstripes (bone, red, bone,
+       red, bone) running round near the outside; a bevel on the outer edge, the playing wells sunk below it */
     rrect(g, 0, 0, W, H, 10);
-    var fg = g.createLinearGradient(0, 0, 0, H); fg.addColorStop(0, '#5A3920'); fg.addColorStop(0.5, '#4A2E19'); fg.addColorStop(1, '#3B2414');
+    var fg = g.createLinearGradient(0, 0, W, H); fg.addColorStop(0, '#33271F'); fg.addColorStop(0.5, '#2A2019'); fg.addColorStop(1, '#231A14');
     g.fillStyle = fg; g.fill();
-    g.save(); rrect(g, 0, 0, W, H, 10); g.clip(); sgrain(g, R, 0, 0, W, H, '#1E1009', 120, 0.22);
-    wear(g, R, 0, 0, W, H, 1.5);
-    /* frame inlay: bone / red / bone pinstripe around the well */
-    g.strokeStyle = 'rgba(235,221,186,0.75)'; g.lineWidth = 1; g.strokeRect(3.5, 3.5, W - 7, H - 7);
-    g.strokeStyle = 'rgba(200,85,61,0.6)'; g.strokeRect(5.5, 5.5, W - 11, H - 11);
-    g.strokeStyle = 'rgba(235,221,186,0.55)'; g.strokeRect(7.5, 7.5, W - 15, H - 15);
-    /* bevel: light on the top/left edge, dark on bottom/right */
-    g.lineWidth = 2; g.strokeStyle = 'rgba(255,225,180,0.22)'; g.beginPath(); g.moveTo(1, H - 1); g.lineTo(1, 1); g.lineTo(W - 1, 1); g.stroke();
-    g.strokeStyle = 'rgba(0,0,0,0.45)'; g.beginPath(); g.moveTo(W - 1, 1); g.lineTo(W - 1, H - 1); g.lineTo(1, H - 1); g.stroke();
+    g.save(); rrect(g, 0, 0, W, H, 10); g.clip(); sgrain(g, R, 0, 0, W, H, '#5A4636', 140, 0.16); sgrain(g, R, 0, 0, W, H, '#0E0906', 80, 0.25);
+    wear(g, R, 0, 0, W, H, 1.2);
+    pinstripes(g, 0, 0, W, H, L.f);
+    g.lineWidth = 2; g.strokeStyle = 'rgba(255,225,180,0.16)'; g.beginPath(); g.moveTo(1, H - 1); g.lineTo(1, 1); g.lineTo(W - 1, 1); g.stroke();
+    g.strokeStyle = 'rgba(0,0,0,0.5)'; g.beginPath(); g.moveTo(W - 1, 1); g.lineTo(W - 1, H - 1); g.lineTo(1, H - 1); g.stroke();
     g.restore();
     /* the two playing fields: golden olive wood, sunk into the frame */
     [L.lx, L.rx].forEach(function (fx, half) {
       var fw = 6 * L.pw, y0 = L.y0, fh = L.fh;
       var bgr = g.createLinearGradient(fx, y0, fx + fw, y0 + fh); bgr.addColorStop(0, '#7A4E2B'); bgr.addColorStop(0.5, '#8C5D35'); bgr.addColorStop(1, '#6A4223');
       g.fillStyle = bgr; g.fillRect(fx, y0, fw, fh);
-      if (PHOTO.ok) { photoField(g, fx, fw, half); inner(g, fx, y0, fw, fh, 9); return; }
+      if (PHOTO.ok) { caseField(g, fx, fw, half); inner(g, fx, y0, fw, fh, Math.max(6, L.f * 0.45)); return; }
       sgrain(g, R, fx, y0, fw, fh, '#2A140A', 70, 0.3);
       medallion(g, fx + fw / 2, L.mid, Math.min(fw * 0.16, (fh - 2 * L.th) * 0.5 + L.th * 0.12));
       for (var c = half * 6; c < half * 6 + 6; c++) {
@@ -553,13 +562,15 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
       /* depth: inner shadow from the frame wall (light from top-left) */
       inner(g, fx, y0, fw, fh, 9);
     });
-    /* bar: walnut with a tesserae strip and two brass hinges */
-    var bgx = g.createLinearGradient(L.barX, 0, L.barX + L.bw, 0); bgx.addColorStop(0, '#2E1B0E'); bgx.addColorStop(0.5, '#5A3920'); bgx.addColorStop(1, '#2E1B0E');
-    g.fillStyle = bgx; g.fillRect(L.barX, 0, L.bw, H);
-    sgrain(g, R, L.barX, 0, L.bw, H, '#140904', 14, 0.3, true);
-    tessStrip(g, R, L.barX + L.bw * 0.25, L.y0, L.barX + L.bw * 0.25, H - L.y0, Math.max(1.5, L.bw * 0.08));
-    tessStrip(g, R, L.barX + L.bw * 0.75, L.y0, L.barX + L.bw * 0.75, H - L.y0, Math.max(1.5, L.bw * 0.08));
-    g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(L.barX + L.bw / 2 - 0.75, 0, 1.5, H);
+    /* bar: where the two leaves meet, their two edges side by side, each with its pinstripes, and the brass hinges */
+    [[L.barX, L.bw / 2], [L.barX + L.bw / 2, L.bw / 2]].forEach(function (e, i) {
+      var eg = g.createLinearGradient(e[0], 0, e[0] + e[1], 0); eg.addColorStop(0, i ? '#1C1511' : '#2E231C'); eg.addColorStop(1, i ? '#2E231C' : '#1C1511');
+      g.fillStyle = eg; g.fillRect(e[0], 0, e[1], H); sgrain(g, R, e[0], 0, e[1], H, '#5A4636', 10, 0.18, true);
+      var u = Math.max(0.9, L.f * 0.07), x0 = i ? e[0] + e[1] * 0.55 : e[0] + e[1] * 0.45 - 4 * u * 1.6;
+      ['#E6D3A6', '#B9503A', '#E6D3A6'].forEach(function (c, j) { g.fillStyle = c; g.globalAlpha = 0.8; g.fillRect(x0 + j * u * 1.6, L.y0 * 0.6, u, H - L.y0 * 1.2); });
+      g.globalAlpha = 1;
+    });
+    g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(L.barX + L.bw / 2 - 0.75, 0, 1.5, H);
     [0.2, 0.8].forEach(function (f) {
       var hy = H * f, hh = Math.max(14, H * 0.07), hw = Math.max(5, L.bw * 0.34), hx = L.barX + L.bw / 2 - hw / 2;
       var hg = g.createLinearGradient(hx, 0, hx + hw, 0); hg.addColorStop(0, '#6B5A3C'); hg.addColorStop(0.45, '#C9B27A'); hg.addColorStop(1, '#5A4A30');
@@ -568,8 +579,8 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
       g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 0.8; g.strokeRect(hx, hy - hh / 2, hw, hh);
     });
     /* tray: a deeper dark walnut well */
-    g.fillStyle = '#3A2414'; g.fillRect(L.trayX, L.y0, L.tw, L.fh);
-    sgrain(g, R, L.trayX, L.y0, L.tw, L.fh, '#120804', 16, 0.3, true);
+    g.fillStyle = '#261C16'; g.fillRect(L.trayX, L.y0, L.tw, L.fh);
+    sgrain(g, R, L.trayX, L.y0, L.tw, L.fh, '#4E3C2E', 16, 0.25, true);
     g.fillStyle = '#EBDDBA'; g.fillRect(L.trayX, L.mid - 1, L.tw, 2);
     inner(g, L.trayX, L.y0, L.tw, L.fh, 10);
     /* grime gathered in the corners of the whole case (only on the drawn board: the photo carries its own) */
@@ -596,13 +607,18 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
      Purely visual: the game is set up at once underneath; the leaves show a frozen picture of the old board while
      closing, then the live board while opening. */
   var CASE = { fresh: true, a: null };
+  /* The case has depth: each leaf carries its three outer sides (top, bottom, far edge) as walls standing back from
+     its face, and its back panel sits that far behind; they show while it turns. */
+  var EDGES = '<i class="ed et"></i><i class="ed eb"></i><i class="ed eo"></i>';
+  function caseT() { return Math.round(Math.max(8, Math.min(W, H) * 0.045)); }
   function caseFold() {
     if (!W || !cv.width) return;
     var openOnly = CASE.fresh; CASE.fresh = false;
     if (CASE.a) return; /* already folding: the leaves will show the new board when they open */
     var hinge = L.barX + L.bw / 2, wrap = $('wrap'), el = document.createElement('div');
     el.className = 'case';
-    el.innerHTML = '<canvas class="lh"></canvas><div class="leaf"><canvas class="fr"></canvas><i class="shade"></i><div class="bk"><b></b><i class="shade"></i></div></div>';
+    el.innerHTML = '<canvas class="lh"></canvas><div class="leaf"><canvas class="fr"></canvas><i class="shade"></i>' + EDGES + '<div class="bk"><b></b><i class="shade"></i></div></div>';
+    el.style.setProperty('--T', caseT() + 'px');
     wrap.appendChild(el);
     var lh = el.querySelector('.lh'), leaf = el.querySelector('.leaf'), fr = el.querySelector('.fr'), sh = el.querySelectorAll('.shade');
     lh.style.width = hinge + 'px'; leaf.style.left = hinge + 'px'; leaf.style.width = (W - hinge) + 'px';
@@ -862,7 +878,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
   /* Where resting dice wait: never on the rosette in the middle of the half, but on the wood beside it, the first
      half of them to its left and the rest to its right, one above the other when there are two on a side (doubles).
      A single die (the opening throw) waits on the right. */
-  function rosetteW() { return Math.min(6 * L.pw * 0.42, L.fh * 0.22); }
+  function rosetteW() { return bandH(); }
   function diceSlot(R, i, n) {
     var c = (R.x0 + R.x1) / 2, hw = rosetteW() / 2, off = hw + ((R.x1 - R.x0) / 2 - hw) / 2, sp = L.ds + 6;
     if (n <= 1) return [c + off, L.mid];
@@ -1114,13 +1130,14 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     var n = Math.ceil(R * 2.5 * DPR), cv2 = document.createElement('canvas'); cv2.width = cv2.height = n;
     var g = cv2.getContext('2d'); g.translate(n / 2, n / 2); g.scale(DPR, DPR);
     var C = window.Checker;
-    if (C && C.MAT.case) { /* the old case's set from the checker library; seen from above and a little in front, so the
-                              turned side shows as a thin crescent below the top */
-      var T = R * 0.16, side = t ? ['#33503F', '#1C2E25'] : ['#BC9468', '#836040'];
+    if (C && C.MAT.wood.tones[6]) { /* the old case's set from the checker library (honey wood, cross; black wood, star),
+                              a little worn, each a touch different; seen from above and a little in front, so the turned
+                              side shows as a thin crescent below the top */
+      var T = R * 0.16, side = t ? ['#3A3835', '#1A1918'] : ['#C99A68', '#8C6440'];
       var sg = g.createLinearGradient(-R, 0, R, 0); sg.addColorStop(0, side[1]); sg.addColorStop(0.35, side[0]); sg.addColorStop(1, side[1]);
       g.fillStyle = sg; g.beginPath(); g.arc(0, T * 0.5, R, 0, Math.PI); g.lineTo(-R, -T * 0.5); g.arc(0, -T * 0.5, R, Math.PI, 0, true); g.closePath(); g.fill();
       g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 0.6; g.stroke();
-      g.save(); g.translate(0, -T * 0.5); C.top(g, { m: 'case', t: t, f: t ? 'pinwheel' : 'star8', i: 'none', a: 0.72 + v * 0.07, s: 11 + v * 37 }, R, { noShadow: true }); g.restore();
+      g.save(); g.translate(0, -T * 0.5); C.top(g, { m: 'wood', t: t ? 6 : 5, f: t ? 'star8' : 'cross4', i: 'none', a: 0.45 + v * 0.07, s: 11 + v * 37 }, R, { noShadow: true }); g.restore();
     } else ckDraw(g, t, R, v);
     return (CKS[key] = cv2);
   }
@@ -1142,7 +1159,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     ctx.restore();
   }
   function drawSlice(c, x, y) {
-    ctx.fillStyle = tone(c.side) === 0 ? '#DDBF90' : '#3A584A';
+    ctx.fillStyle = tone(c.side) === 0 ? '#DDB27E' : '#34322F';
     rrect(ctx, x - L.tw / 2 + 4, y - 3, L.tw - 8, 6, 2); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 0.6; ctx.stroke();
   }
@@ -1762,8 +1779,9 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     if (lastTap) { clearTimeout(lastTap.tm); lastTap = null; }
     var hinge = L.barX + L.bw / 2, el = document.createElement('div');
     el.className = 'case fold';
-    el.innerHTML = '<div class="lleaf"><canvas class="lh"></canvas><i class="shade"></i><div class="bk bl"><b></b><i class="shade"></i></div></div>' +
-      '<div class="leaf"><canvas class="fr"></canvas><i class="shade"></i><div class="bk"><b></b><i class="shade"></i></div></div><div class="note" hidden></div>';
+    el.innerHTML = '<div class="lleaf"><canvas class="lh"></canvas><i class="shade"></i>' + EDGES + '<div class="bk bl"><b></b><i class="shade"></i></div></div>' +
+      '<div class="leaf"><canvas class="fr"></canvas><i class="shade"></i>' + EDGES + '<div class="bk"><b></b><i class="shade"></i></div></div><div class="note" hidden></div>';
+    el.style.setProperty('--T', caseT() + 'px');
     $('wrap').appendChild(el);
     var F = FOLD = { el: el, lh: el.querySelector('.lh'), lleaf: el.querySelector('.lleaf'), leaf: el.querySelector('.leaf'), fr: el.querySelector('.fr'),
       lsh: el.querySelectorAll('.lleaf .shade'), sh: el.querySelectorAll('.leaf .shade'), note: el.querySelector('.note'),
@@ -2422,7 +2440,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
      sees this note first: who is asking, the match length, and the two checkers of the board's set turning on the paper.
      They may tap the other checker to swap colours, once, before they accept; after that the colours stay for the whole
      match. Accepting is the only way on (no "no" button: a match nobody plays just waits). */
-  var CLASSIC = [{ m: 'case', t: 0, f: 'star8', i: 'none', a: 0.8, s: 7 }, { m: 'case', t: 1, f: 'pinwheel', i: 'none', a: 0.8, s: 7 }];
+  var CLASSIC = [{ m: 'wood', t: 5, f: 'cross4', i: 'none', a: 0.55, s: 7 }, { m: 'wood', t: 6, f: 'star8', i: 'none', a: 0.55, s: 7 }];
   function showInvite(d) {
     var o = $('over'), c = CULT[(d.t0 || 0) % CULT.length], mine = coloursOf(d)[DUO.seat], pick = mine;
     o.hidden = false;
@@ -2430,7 +2448,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
       '<b class="hand">' + c.hi[0] + '</b><small class="tr">' + c.n + ' · “' + c.hi[1] + '”</small>' +
       '<p class="what">' + esc(NAME.them) + ' challenges you · first to ' + (d.to || MATCH) + '</p>' +
       '<div class="duo3">' + [0, 1].map(function (t) {
-        return '<div class="pc" data-t="' + t + '"><canvas class="sp" width="240" height="240" data-ck=\'' + JSON.stringify(CLASSIC[t]) + '\' aria-label="' + (t ? 'Green-black' : 'Natural wood') + '"></canvas><span></span></div>';
+        return '<div class="pc" data-t="' + t + '"><canvas class="sp" width="240" height="240" data-ck=\'' + JSON.stringify(CLASSIC[t]) + '\' aria-label="' + (t ? 'Black' : 'Honey wood') + '"></canvas><span></span></div>';
       }).join('') + '</div>' +
       '<small class="hint3">Tap a checker to swap. Once you play, the colours stay.</small>' +
       '<button id="again" class="hand">' + c.go[0] + '<small>' + c.go[1] + '</small></button>' +

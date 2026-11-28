@@ -594,7 +594,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     var key = t + '_' + r.toFixed(1) + '_' + dpr; if (MINICK[key]) return MINICK[key];
     var n = Math.ceil(r * 2.6 * dpr), c = document.createElement('canvas'); c.width = c.height = n;
     var g = c.getContext('2d'); g.translate(n / 2, n / 2); g.scale(dpr, dpr);
-    window.Checker.top(g, { m: 'case', t: t, f: t ? 'pinwheel' : 'star8', i: 'none', a: 0.8, s: 7 }, r, { noShadow: true, noChips: true });
+    window.Checker.top(g, CSET[t], r, { noShadow: true, noChips: true });
     return (MINICK[key] = c);
   }
   function miniGrain(g, x, y, w, h, col, n, a) {
@@ -676,14 +676,15 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
      Whoever starts a match picks a colour; the friend gets the other. The two checkers of the board's own set stand side
      by side and turn like coins on a table: a nudge now and then, a finger across one spins it, and they always settle
      face up. They never leave their place. Tap one to take it: it comes forward with a little whirl. */
-  var CSET = [{ m: 'case', t: 0, f: 'star8', i: 'none', a: 0.8, s: 7 }, { m: 'case', t: 1, f: 'pinwheel', i: 'none', a: 0.8, s: 7 }];
+  /* the board's own set, the old case's checkers: honey wood with the inlaid cross, black wood with the inlaid star */
+  var CSET = [{ m: 'wood', t: 5, f: 'cross4', i: 'none', a: 0.55, s: 7 }, { m: 'wood', t: 6, f: 'star8', i: 'none', a: 0.55, s: 7 }];
   var CST = [{ a: 0, w: 1.1, next: 0 }, { a: 0.5, w: -0.9, next: 0 }], CGEN = 0;   /* kept across redraws of the card */
-  function colourHint(nm) { return 'You play ' + (ng.col ? 'green-black' : 'natural wood') + ', ' + nm + ' plays ' + (ng.col ? 'natural wood' : 'green-black'); }
+  function colourHint(nm) { return 'You play ' + (ng.col ? 'black' : 'honey wood') + ', ' + nm + ' plays ' + (ng.col ? 'honey wood' : 'black'); }
   function colourRow(name) {
     var nm = esc(name);
     return '<div class="cols" role="radiogroup" aria-label="Your colour" data-nm="' + nm + '">' + [0, 1].map(function (c) {
       var on = ng.col === c;
-      return '<button class="cpick' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" aria-label="' + (c ? 'Green-black' : 'Natural wood') + '" data-c="' + c + '"><i><canvas width="240" height="240"></canvas></i><span>' + (on ? 'You' : nm) + '</span></button>';
+      return '<button class="cpick' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" aria-label="' + (c ? 'Black' : 'Honey wood') + '" data-c="' + c + '"><i><canvas width="240" height="240"></canvas></i><span>' + (on ? 'You' : nm) + '</span></button>';
     }).join('') + '</div><p class="hint" id="colHint">' + colourHint(nm) + '</p>';
   }
   function pickColour(c) {
@@ -828,7 +829,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   var FIRST = null;
   function openEditor(first) {
     closeAll(); FIRST = first || null; DR = first ? window.Checker.random() : Object.assign({}, ME.ck);
-    if (!window.Checker.MAT[DR.m] || DR.m === 'classic' || DR.m === 'case') DR.m = 'wood';
+    if (!window.Checker.MAT[DR.m] || DR.m === 'classic') DR.m = 'wood';
     DR.t = Math.max(0, Math.min(DR.t | 0, window.Checker.MAT[DR.m].tones.length - 1));
     var e = $('edit'); e.hidden = false; $('eName').textContent = first ? first.name : ME.n;
     e.querySelector('[data-e="cancel"]').style.visibility = first ? 'hidden' : 'visible';
@@ -865,7 +866,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       });
     }
     /* Classic is the board's own white and black set, not a checker to pick for yourself */
-    row('sm', Object.keys(C.MAT).filter(function (k) { return k !== 'classic' && k !== 'case'; }).map(function (k) { return [k, C.MAT[k].n]; }), 'm');
+    row('sm', Object.keys(C.MAT).filter(function (k) { return k !== 'classic'; }).map(function (k) { return [k, C.MAT[k].n]; }), 'm');
     row('st', C.MAT[DR.m].tones.map(function (t, i) { return [i, t[0]]; }), 't');
     row('sf', C.FACES, 'f');
     row('si', C.INLAYS, 'i');
@@ -1007,7 +1008,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       set.face = fc;
       /* colours around the rim, sampled from the material, so the wall keeps the grain */
       var tx = C.texture(ck.m, ck.t), td = tx.getContext('2d').getImageData(0, 0, tx.width, tx.height).data, rim = [];
-      var pat = { wood: [122, 78, 36], marble: [205, 185, 142], bone: [181, 131, 47], bakelite: [185, 132, 34], classic: [168, 138, 92], case: [122, 78, 36] }[ck.m], a0 = ck.a || 0;
+      var pat = { wood: [122, 78, 36], marble: [205, 185, 142], bone: [181, 131, 47], bakelite: [185, 132, 34], classic: [168, 138, 92] }[ck.m], a0 = ck.a || 0;
       for (var q = 0; q < 96; q++) {
         var ph = q / 96 * Math.PI * 2, px = Math.round(tx.width / 2 + Math.cos(ph) * tx.width * 0.46), py = Math.round(tx.height / 2 + Math.sin(ph) * tx.height * 0.46), k = (py * tx.width + px) * 4;
         var col = [td[k], td[k + 1], td[k + 2]];
@@ -1099,8 +1100,6 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     g.closePath(); g.clip(); g.setTransform(a, b, c2, d2, e, f); g.drawImage(img, 0, 0); g.restore();
   }
   window.flipFrame = flipFrame; window.FLIP_NF = NF;
-  /* the case's checker photographs arrived: frames and small boards drawn with the stand-in are drawn again */
-  window.addEventListener('caseck', function () { FLIPS = {}; MINICK = {}; });
   function flipStep(now) {
     var P2 = 4200, u = (now % P2) / P2, e = 0;
     if (u > 0.52) { var v = (u - 0.52) / 0.48; e = v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2; }

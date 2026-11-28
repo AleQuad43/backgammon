@@ -73,7 +73,9 @@ h2 { font-size: 18px; margin: 30px 0 4px; }
   var MAT = {
     wood:  { n: 'Wood', gloss: 0.45, tones: [
       ['Maple', '#E2C28D', '#B98F57'], ['Olive', '#C9AE7C', '#6E5434'], ['Cherry', '#A65F3D', '#6D3520'],
-      ['Walnut', '#6A4529', '#3A2414'], ['Ebony', '#2E2420', '#120D0B'] ] },
+      ['Walnut', '#6A4529', '#3A2414'], ['Ebony', '#2E2420', '#120D0B'],
+      /* the old case's two: honey-brown wood, and wood stained black with the grain showing grey through */
+      ['Honey', '#DDB27E', '#A8784A'], ['Black', '#34322F', '#141312'] ] },
     marble: { n: 'Marble', gloss: 1, tones: [
       ['Carrara', '#ECEBE6', '#8F949A'], ['Travertine', '#E3D3B8', '#A88A62'], ['Verde', '#2F5848', '#C9D8CC'],
       ['Rosso', '#8C3A30', '#E2B8A4'], ['Nero', '#232325', '#D9D6D0'] ] },
@@ -84,20 +86,17 @@ h2 { font-size: 18px; margin: 30px 0 4px; }
       ['Butterscotch', '#D8922E', '#F2C46A'], ['Cherry', '#8E1E1E', '#C2503F'], ['Racing green', '#1F4A35', '#4F8A64'],
       ['Navy', '#1E2C48', '#4A6490'], ['Jet', '#18181A', '#45454A'] ] },
     classic: { n: 'Classic', gloss: 0.55, tones: [
-      ['White', '#F3ECDF', '#E3D8C3'], ['Black', '#2F3B42', '#222B31'] ] },
-    /* the board's own set, the old case's checkers: pale olive wood, and wood stained a green so dark it reads black */
-    case: { n: 'Old case', gloss: 0.3, tones: [
-      ['Natural', '#E6CA9C', '#BC9764'], ['Green-black', '#3E5C4E', '#243A30'] ] }
+      ['White', '#F3ECDF', '#E3D8C3'], ['Black', '#2F3B42', '#222B31'] ] }
   };
   /* thickness ÷ diameter, from real sets: tournament acrylic 12 / 44 mm, vintage bakelite 9.7 / 49 mm,
      extra-thick wood 10 mm; marble and bone kept a touch slimmer */
-  var THICK = { case: 0.26, wood: 0.27, marble: 0.22, bone: 0.2, bakelite: 0.22, classic: 0.22 };
+  var THICK = { wood: 0.27, marble: 0.22, bone: 0.2, bakelite: 0.22, classic: 0.22 };
   /* edge profile, as a fraction of the radius: moulded bakelite is soft and pillowy, turned wood rounded on the lathe,
      classic acrylic gently eased, bone sliced thin and barely eased, marble cut flat with a small polished chamfer */
-  var EDGE = { case: { k: 'round', e: 0.1 }, wood: { k: 'round', e: 0.1 }, marble: { k: 'chamfer', e: 0.06 }, bone: { k: 'round', e: 0.035 }, bakelite: { k: 'round', e: 0.17 }, classic: { k: 'round', e: 0.08 } };
+  var EDGE = { wood: { k: 'round', e: 0.1 }, marble: { k: 'chamfer', e: 0.06 }, bone: { k: 'round', e: 0.035 }, bakelite: { k: 'round', e: 0.17 }, classic: { k: 'round', e: 0.08 } };
   function rimIn(m) { var E = EDGE[m] || { e: 0.12 }; return 1 - Math.max(0.05, Math.min(0.24, E.e * 1.35)); }
   var FACES = [['flat', 'Flat'], ['dish', 'Dished'], ['rings', 'Turned rings'], ['star', 'Eight-point star'], ['rosette', 'Rosette'],
-    ['star8', 'Inlaid star'], ['pinwheel', 'Inlaid pinwheel']];
+    ['cross4', 'Inlaid cross'], ['star8', 'Inlaid star']];
   var INLAYS = [['none', 'None'], ['pearl', 'Mother-of-pearl'], ['brass', 'Brass']];
   var S = { m: 'wood', t: 3, f: 'rings', i: 'none', a: 0, s: 1 + (Math.random() * 99999 | 0) };
 
@@ -119,7 +118,7 @@ h2 { font-size: 18px; margin: 30px 0 4px; }
     var A = rgb(tn[1]), B = rgb(tn[2]), seed = t * 17 + m.length * 101;
     for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
       var c, k = (y * N + x) * 4;
-      if (m === 'wood' || m === 'case') {           /* long grain with soft early/late wood and fibres */
+      if (m === 'wood') {           /* long grain with soft early/late wood and fibres */
         var w = y / N * 9 + fbm(x / 70, y / 22, seed, 4) * 3.2 + x / N * 0.6;
         var ring = w - Math.floor(w), late = Math.pow(ring, 3.2);
         var fib = fbm(x / 2.5, y / 60, seed + 9, 3);
@@ -168,7 +167,6 @@ h2 { font-size: 18px; margin: 30px 0 4px; }
     marble:   { patina: ['#CDB98E', 0.32], grime: 0.32, chips: 4, scratch: 34, dent: 0, crack: 3, frac: '#EEEBE4', rub: 0.22, haze: 0.08 },
     bone:     { patina: ['#B5832F', 0.6],  grime: 0.5,  chips: 3, scratch: 10, dent: 3, crack: 6, frac: '#EFE6D0', rub: 0.18, haze: 0 },
     bakelite: { patina: ['#B98422', 0.38], grime: 0.38, chips: 5, scratch: 46, dent: 3, crack: 1, frac: null,      rub: 0.25, haze: 0.1 },
-    case:     { patina: ['#7A5228', 0.26], grime: 0.5, chips: 4, scratch: 34, dent: 8, crack: 2, frac: '#D9B884', rub: 0.3, haze: 0 },
     classic:  { patina: ['#A88A5C', 0.3],  grime: 0.4,  chips: 4, scratch: 38, dent: 4, crack: 1, frac: null,      rub: 0.22, haze: 0.08 }
   };
   function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -273,41 +271,47 @@ h2 { font-size: 18px; margin: 30px 0 4px; }
     g.restore();
   }
 
-  /* The two inlays of the old case, set straight into the wood with no disc behind them (one star per set):
-     star8: eight lozenges, long black ones and shorter red ones in turn. pinwheel: eight petals, each split down its
-     length into a red half and a bone half, so they seem to turn. Each piece sits a hair below the wood in its own
-     socket; with age the pieces dull, get scuffed, and an old one may have lost a piece, leaving the bare socket. */
+  /* The two inlays of the old case, each a disc set into the face, a hair below the wood:
+     cross4: a bone disc with four black lozenges on the axes (a cross) and four red triangles on the diagonals, their
+             points toward the centre.
+     star8:  a black disc with an eight-point star of bone on it, and a red four-point star over the star's middle.
+     With age the pieces dull and yellow, get scuffed, the socket's edge wears, and an old one may have lost a piece,
+     leaving its bare socket. ('pinwheel', an earlier name, is drawn as star8.) */
   function inlaidStar(g, o, R) {
-    var a = o.a || 0, r = rng((o.s || 1) * 13 + 5), rot = r() * 6.283, rr = R * 0.6, w = rr * 0.2, lost = a > 0.45 && r() < 0.35 + a * 0.3 ? (r() * 8 | 0) : -1;
+    var a = o.a || 0, r = rng((o.s || 1) * 13 + 5), rot = (r() - 0.5) * 0.5, rd = R * 0.56, cross = o.f === 'cross4';
+    var lost = a > 0.45 && r() < 0.25 + a * 0.35 ? (r() * 8 | 0) : -1;
+    function tone(hex, k) { var c = rgb(hex), v = 1 + (r() - 0.5) * 0.1 - a * 0.12; c = mix(c.map(function (x) { return Math.min(255, x * v); }), [150, 118, 76], a * 0.25 * (k || 1)); return 'rgb(' + c.map(Math.round).join(',') + ')'; }
+    function poly(pts, ang) { g.beginPath(); pts.forEach(function (q, k) { var ca = Math.cos(ang), sa = Math.sin(ang), X = q[0] * ca - q[1] * sa, Y = q[0] * sa + q[1] * ca; if (k) g.lineTo(X, Y); else g.moveTo(X, Y); }); g.closePath(); }
+    g.save(); g.rotate(rot);
+    /* the socket: a dark seam, shadow under its upper-left lip, a worn light catch on the lower right */
+    circle(g, rd + R * 0.03); g.fillStyle = 'rgba(20,12,6,0.75)'; g.fill();
+    circle(g, rd); g.fillStyle = tone(cross ? '#EDE2C9' : '#1F1D1B', cross ? 1 : 0.4); g.fill();
+    g.save(); circle(g, rd); g.clip();
     var pieces = [];
-    for (var i = 0; i < 8; i++) {
-      var ang = rot + i * Math.PI / 4;
-      if (o.f === 'star8') {
-        var len = i % 2 ? rr * 0.74 : rr;
-        pieces.push({ ang: ang, pts: [[0, 0], [w * (i % 2 ? 0.8 : 1), -len * 0.44], [0, -len], [-w * (i % 2 ? 0.8 : 1), -len * 0.44]], col: i % 2 ? '#B9473A' : '#24201D', i: i });
+    for (var i = 0; i < 4; i++) {
+      var ang = i * Math.PI / 2;
+      if (cross) {
+        pieces.push({ k: i, ang: ang, col: '#232120', pts: [[0, -rd * 0.04], [rd * 0.2, -rd * 0.5], [0, -rd * 0.97], [-rd * 0.2, -rd * 0.5]] });
+        pieces.push({ k: i + 4, ang: ang + Math.PI / 4, col: '#C8473A', pts: [[0, -rd * 0.42], [rd * 0.27, -rd * 0.9], [-rd * 0.27, -rd * 0.9]] });
       } else {
-        pieces.push({ ang: ang, pts: [[0, 0], [w, -rr * 0.42], [0, -rr]], col: '#C2503F', i: i });
-        pieces.push({ ang: ang, pts: [[0, 0], [0, -rr], [-w, -rr * 0.42]], col: '#EFE3C8', i: i });
+        pieces.push({ k: i, ang: ang, col: '#EDE2C9', pts: [[0, 0], [rd * 0.2, -rd * 0.36], [0, -rd * 0.97], [-rd * 0.2, -rd * 0.36]] });
+        pieces.push({ k: i + 4, ang: ang + Math.PI / 4, col: '#EDE2C9', pts: [[0, 0], [rd * 0.2, -rd * 0.36], [0, -rd * 0.97], [-rd * 0.2, -rd * 0.36]] });
       }
     }
-    function path(p, grow) {
-      g.beginPath(); p.pts.forEach(function (q, k) { var x = q[0] * grow, y = q[1] * grow; var cx = Math.cos(p.ang), sx = Math.sin(p.ang); var X = x * cx - y * sx, Y = x * sx + y * cx; if (k) g.lineTo(X, Y); else g.moveTo(X, Y); }); g.closePath();
-    }
-    /* the sockets: a dark seam all round each piece */
-    pieces.forEach(function (p) { path(p, 1.06); g.fillStyle = 'rgba(25,14,6,0.6)'; g.fill(); });
     pieces.forEach(function (p) {
-      g.save(); g.translate(R * 0.012, R * 0.012); path(p, 1); g.restore();
-      if (p.i === lost) { g.fillStyle = 'rgba(45,26,10,0.85)'; g.fill(); return; }
-      var c = rgb(p.col), v = (r() - 0.5) * 0.16 - a * 0.14, k = 1 + v;
-      c = mix(c.map(function (x) { return Math.min(255, x * k); }), [140, 110, 72], a * 0.32);
-      g.fillStyle = 'rgb(' + c.map(Math.round).join(',') + ')'; g.fill();
+      poly(p.pts, p.ang);
+      if (p.k === lost) { g.fillStyle = cross ? 'rgba(70,45,22,0.8)' : 'rgba(60,40,22,0.9)'; g.fill(); return; }
+      g.fillStyle = tone(p.col); g.fill(); g.strokeStyle = 'rgba(20,12,6,0.45)'; g.lineWidth = Math.max(0.4, R * 0.012); g.stroke();
     });
-    /* worn: fine scuffs across the pieces, the bone gone a little yellow */
-    g.save(); g.beginPath(); g.arc(0, 0, rr, 0, 6.283); g.clip();
-    for (var s = 0; s < 6 + a * 34; s++) { var x0 = (r() - 0.5) * rr * 2, y0 = (r() - 0.5) * rr * 2, an = r() * 6.283, ln = rr * (0.1 + r() * 0.4); g.strokeStyle = 'rgba(255,245,225,' + (0.08 + r() * 0.16).toFixed(2) + ')'; g.lineWidth = Math.max(0.4, R * 0.008); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + Math.cos(an) * ln, y0 + Math.sin(an) * ln); g.stroke(); }
+    if (!cross) for (i = 0; i < 4; i++) { poly([[0, 0], [rd * 0.13, -rd * 0.22], [0, -rd * 0.5], [-rd * 0.13, -rd * 0.22]], Math.PI / 4 + i * Math.PI / 2); g.fillStyle = tone('#D2483A'); g.fill(); }
+    /* scuffs and a little grime in the seams */
+    for (var s2 = 0; s2 < 5 + a * 30; s2++) { var x0 = (r() - 0.5) * rd * 2, y0 = (r() - 0.5) * rd * 2, an = r() * 6.283, ln = rd * (0.1 + r() * 0.5); g.strokeStyle = 'rgba(255,245,225,' + (0.06 + r() * 0.14).toFixed(2) + ')'; g.lineWidth = Math.max(0.4, R * 0.008); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + Math.cos(an) * ln, y0 + Math.sin(an) * ln); g.stroke(); }
+    var gr = g.createRadialGradient(0, 0, rd * 0.6, 0, 0, rd); gr.addColorStop(0, 'rgba(60,40,20,0)'); gr.addColorStop(1, 'rgba(60,40,20,' + (0.15 + a * 0.3).toFixed(2) + ')'); g.fillStyle = gr; g.fillRect(-rd, -rd, 2 * rd, 2 * rd);
     g.restore();
-    /* the centre where the points meet */
-    g.beginPath(); g.arc(0, 0, R * 0.035, 0, 6.283); g.fillStyle = '#1C140E'; g.fill();
+    g.lineWidth = Math.max(0.6, R * 0.022);
+    g.strokeStyle = 'rgba(10,6,3,0.6)'; g.beginPath(); g.arc(0, 0, rd + g.lineWidth * 0.3, Math.PI * 0.8, Math.PI * 1.95); g.stroke();
+    g.strokeStyle = 'rgba(255,238,210,0.3)'; g.beginPath(); g.arc(0, 0, rd + g.lineWidth * 0.3, -0.2, Math.PI * 0.75); g.stroke();
+    g.restore();
   }
   function drawTop(g, o, R, opts) {
     opts = opts || {};
@@ -351,7 +355,7 @@ h2 { font-size: 18px; margin: 30px 0 4px; }
         g.beginPath(); for (var q = 0; q < 2; q++) { var a0 = q * Math.PI / 4; for (var i = 0; i < 4; i++) { var a = a0 + i * Math.PI / 2 + Math.PI / 4; var x = Math.cos(a) * r8, y = Math.sin(a) * r8; if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.closePath(); }
       }, lw, dark);
       incised(g, R, function () { circle(g, R * 0.2); }, lw * 0.8, dark);
-    } else if (o.f === 'star8' || o.f === 'pinwheel') {
+    } else if (o.f === 'cross4' || o.f === 'star8' || o.f === 'pinwheel') {
       inlaidStar(g, o, R);
     } else if (o.f === 'rosette') {
       var rr = R * 0.27;
@@ -466,13 +470,13 @@ h2 { font-size: 18px; margin: 30px 0 4px; }
     });
   }
   function buttons() {
-    opt($('oMat'), Object.keys(MAT).filter(function (k) { return k !== 'case'; }).map(function (k) { return [k, MAT[k].n]; }), 'm', true);
+    opt($('oMat'), Object.keys(MAT).map(function (k) { return [k, MAT[k].n]; }), 'm', true);
     opt($('oTone'), MAT[S.m].tones.map(function (t, i) { return [i, t[0]]; }), 't', true);
     opt($('oFace'), FACES, 'f', true);
     opt($('oInlay'), INLAYS, 'i', true);
   }
   function shelf() {
-    var el = $('shelf'); el.innerHTML = ''; var ks = Object.keys(MAT).filter(function (k) { return k !== 'case'; });
+    var el = $('shelf'); el.innerHTML = ''; var ks = Object.keys(MAT);
     for (var n = 0; n < 8; n++) {
       var o = randomChecker();
       var it = document.createElement('div'); it.className = 'item'; var c = document.createElement('canvas'); it.appendChild(c);
@@ -481,7 +485,7 @@ h2 { font-size: 18px; margin: 30px 0 4px; }
       (function (o, c) { requestAnimationFrame(function () { var p = prep(c); p.g.translate(p.w / 2, p.h * 0.4); drawTilt(p.g, o, p.w * 0.3); }); it.onclick = function () { S = Object.assign({}, o); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }; })(o, c);
     }
   }
-  function randomChecker() { var ks = Object.keys(MAT).filter(function (k) { return k !== 'classic' && k !== 'case'; }), m = ks[Math.random() * ks.length | 0]; return { m: m, t: Math.random() * MAT[m].tones.length | 0, f: FACES[Math.random() * 5 | 0][0], i: Math.random() < 0.7 ? 'none' : INLAYS[1 + (Math.random() * 2 | 0)][0], a: Math.round(Math.pow(Math.random(), 1.4) * 100) / 100, s: 1 + (Math.random() * 99999 | 0) }; }
+  function randomChecker() { var ks = Object.keys(MAT).filter(function (k) { return k !== 'classic'; }), m = ks[Math.random() * ks.length | 0]; return { m: m, t: Math.random() * MAT[m].tones.length | 0, f: FACES[Math.random() * 5 | 0][0], i: Math.random() < 0.7 ? 'none' : INLAYS[1 + (Math.random() * 2 | 0)][0], a: Math.round(Math.pow(Math.random(), 1.4) * 100) / 100, s: 1 + (Math.random() * 99999 | 0) }; }
   $('age').addEventListener('input', function (e) { S.a = +e.target.value; stage(); });
   $('age').addEventListener('change', buttons);
   $('rewear').onclick = function () { S.s = 1 + (Math.random() * 99999 | 0); stage(); buttons(); };
