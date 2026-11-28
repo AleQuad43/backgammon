@@ -694,7 +694,9 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     var r = L.r;
     if (typeof loc === 'number') {
       var co = colOf(loc), cx = colX(co[0]) + L.pw / 2, maxLen = L.fh / 2 - L.ds / 2 - 6; /* tall stacks stop short of the dice strip down the middle */
-      var sp = n <= 1 ? 0 : Math.min(2 * r, (maxLen - 2 * r) / (n - 1));
+      /* a checker shows its turned side below its face, so neighbours sit a touch more than a diameter apart and
+         never overlap; only a stack too tall for the point closes up */
+      var sp = n <= 1 ? 0 : Math.min(2.2 * r, (maxLen - 2 * r) / (n - 1));
       return [cx, co[1] ? L.y0 + r + i * sp : L.y0 + L.fh - r - i * sp];
     }
     var bx0 = L.barX + L.bw / 2, sp2 = Math.min(2 * r - 4, (L.fh / 2 - 2 * r - 10) / Math.max(1, n - 1));
@@ -1125,7 +1127,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     g.restore();
   }
   function ckSprite(side, id) {
-    var R = L.r, t = tone(side), v = ((id || 0) * 7 + 3) % CKV, key = t + ':' + v + ':' + Math.round(R * DPR);
+    var R = L.r, t = tone(side), v = ((id || 0) * 7 + 3) % CKV, key = t + ':' + (id || 0) + ':' + Math.round(R * DPR);
     if (CKS[key]) return CKS[key];
     var n = Math.ceil(R * 2.5 * DPR), cv2 = document.createElement('canvas'); cv2.width = cv2.height = n;
     var g = cv2.getContext('2d'); g.translate(n / 2, n / 2); g.scale(DPR, DPR);
@@ -1133,11 +1135,13 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     if (C && C.MAT.wood.tones[6]) { /* the old case's set from the checker library (honey wood, cross; black wood, star),
                               a little worn, each a touch different; seen from above and a little in front, so the turned
                               side shows as a thin crescent below the top */
-      var T = R * 0.16, side = t ? ['#3A3835', '#1A1918'] : ['#C99A68', '#8C6440'];
+      var T = R * 0.16, side = t ? ['#3A3835', '#1A1918'] : ['#D9AE7A', '#9C744C'];
       var sg = g.createLinearGradient(-R, 0, R, 0); sg.addColorStop(0, side[1]); sg.addColorStop(0.35, side[0]); sg.addColorStop(1, side[1]);
       g.fillStyle = sg; g.beginPath(); g.arc(0, T * 0.5, R, 0, Math.PI); g.lineTo(-R, -T * 0.5); g.arc(0, -T * 0.5, R, Math.PI, 0, true); g.closePath(); g.fill();
       g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 0.6; g.stroke();
-      g.save(); g.translate(0, -T * 0.5); C.top(g, { m: 'wood', t: t ? 6 : 5, f: t ? 'star8' : 'cross4', i: 'none', a: 0.45 + v * 0.07, s: 11 + v * 37 }, R, { noShadow: true }); g.restore();
+      g.save(); g.translate(0, -T * 0.5); /* every checker of the set worn its own way, all of them well used: age 0.6 to 0.95, its own scars */
+      var hid = Math.abs(Math.sin(((id || 0) + 1) * 12.9898) * 43758.5453) % 1;
+      C.top(g, { m: 'wood', t: t ? 6 : 5, f: t ? 'star8' : 'cross4', i: 'none', a: 0.6 + hid * 0.35, s: 11 + (id || 0) * 37 }, R, { noShadow: true }); g.restore();
     } else ckDraw(g, t, R, v);
     return (CKS[key] = cv2);
   }
@@ -1159,7 +1163,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     ctx.restore();
   }
   function drawSlice(c, x, y) {
-    ctx.fillStyle = tone(c.side) === 0 ? '#DDB27E' : '#34322F';
+    ctx.fillStyle = tone(c.side) === 0 ? '#EECB98' : '#34322F';
     rrect(ctx, x - L.tw / 2 + 4, y - 3, L.tw - 8, 6, 2); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 0.6; ctx.stroke();
   }
@@ -2440,7 +2444,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
      sees this note first: who is asking, the match length, and the two checkers of the board's set turning on the paper.
      They may tap the other checker to swap colours, once, before they accept; after that the colours stay for the whole
      match. Accepting is the only way on (no "no" button: a match nobody plays just waits). */
-  var CLASSIC = [{ m: 'wood', t: 5, f: 'cross4', i: 'none', a: 0.55, s: 7 }, { m: 'wood', t: 6, f: 'star8', i: 'none', a: 0.55, s: 7 }];
+  var CLASSIC = [{ m: 'wood', t: 5, f: 'cross4', i: 'none', a: 0.75, s: 7 }, { m: 'wood', t: 6, f: 'star8', i: 'none', a: 0.75, s: 7 }];
   function showInvite(d) {
     var o = $('over'), c = CULT[(d.t0 || 0) % CULT.length], mine = coloursOf(d)[DUO.seat], pick = mine;
     o.hidden = false;

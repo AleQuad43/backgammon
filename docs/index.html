@@ -526,7 +526,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       ['Maple', '#E2C28D', '#B98F57'], ['Olive', '#C9AE7C', '#6E5434'], ['Cherry', '#A65F3D', '#6D3520'],
       ['Walnut', '#6A4529', '#3A2414'], ['Ebony', '#2E2420', '#120D0B'],
       /* the old case's two: honey-brown wood, and wood stained black with the grain showing grey through */
-      ['Honey', '#DDB27E', '#A8784A'], ['Black', '#34322F', '#141312'] ] },
+      ['Honey', '#EECB98', '#BF905C'], ['Black', '#34322F', '#141312'] ] },
     marble: { n: 'Marble', gloss: 1, tones: [
       ['Carrara', '#ECEBE6', '#8F949A'], ['Travertine', '#E3D3B8', '#A88A62'], ['Verde', '#2F5848', '#C9D8CC'],
       ['Rosso', '#8C3A30', '#E2B8A4'], ['Nero', '#232325', '#D9D6D0'] ] },
@@ -1192,6 +1192,11 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     g.restore();
   }
   var MPIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+  /* the board's pieces for the small boards; when they arrive, the card is drawn again */
+  var MINIP = { n: 0 };
+  ['points', 'rosette', 'band'].forEach(function (k) {
+    var im = new Image(); im.onload = function () { MINIP[k] = im; if (++MINIP.n === 3 && $('cardIn')) try { paintCard(); } catch (e) {} }; im.src = 'board/' + k + '.webp';
+  });
   function drawMini(cv, gm) {
     var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W || !H || !gm.board) return;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -1199,21 +1204,35 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     /* same proportions and wood as the big board: two fields, the bar between, the tray for borne-off checkers on the right */
     var f = Math.max(5, Math.round(W * 0.018)), bw = Math.round(W * 0.05), tw = Math.round(W * 0.056), gap = 3, pw = (W - 2 * f - bw - gap - tw) / 12;
     var lx = f, barX = f + 6 * pw, rx = barX + bw, trayX = rx + 6 * pw + gap, y0 = f, fh = H - 2 * f, th = fh * 0.41, mid = H / 2, r = Math.min(pw * 0.45, fh / 13.5);
-    g.fillStyle = '#6B4A2E'; g.fillRect(0, 0, W, H); miniGrain(g, 0, 0, W, H, '#2E1C0E', 50, 0.12);
-    [lx, rx].forEach(function (x) { g.fillStyle = '#DCC198'; g.fillRect(x, y0, 6 * pw, fh); miniGrain(g, x, y0, 6 * pw, fh, '#9C7445', 34, 0.1); });
     function colX(c) { return c < 6 ? lx + c * pw : rx + (c - 6) * pw; }
-    for (var c = 0; c < 12; c++) [true, false].forEach(function (top) {
-      var x = colX(c), y = top ? y0 : y0 + fh, ap = top ? y0 + th : y0 + fh - th;
-      g.beginPath(); g.moveTo(x + 0.6, y); g.lineTo(x + pw - 0.6, y); g.lineTo(x + pw / 2, ap); g.closePath();
-      g.fillStyle = ((c + (top ? 0 : 1)) % 2) ? '#C58E6A' : '#7FA394'; g.fill();
-    });
-    g.fillStyle = '#5B3D25'; g.fillRect(barX, 0, bw, H); miniGrain(g, barX, 0, bw, H, '#24150A', 8, 0.15);
-    g.fillStyle = '#4C321E'; g.fillRect(trayX, y0, tw, fh);
-    g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 1.2; g.strokeRect(lx, y0, 6 * pw, fh); g.strokeRect(rx, y0, 6 * pw, fh); g.strokeRect(trayX, y0, tw, fh);
+    /* the frame: the case's ebonised wood and pinstripes */
+    g.fillStyle = '#2A2019'; g.fillRect(0, 0, W, H); miniGrain(g, 0, 0, W, H, '#5A4636', 40, 0.14);
+    ['#E6D3A6', '#B9503A', '#E6D3A6'].forEach(function (c2, i) { var d = f * 0.25 + i * 1.3; g.strokeStyle = c2; g.globalAlpha = 0.8; g.lineWidth = 0.7; g.strokeRect(d, d, W - 2 * d, H - 2 * d); });
+    g.globalAlpha = 1;
+    var bh = fh - 2 * th;
+    if (MINIP.n === 3) {
+      /* the fields from the board's own pieces (board/): the points one per cell, the band, the rosette */
+      [lx, rx].forEach(function (fx, half) {
+        var bi = MINIP.band, k = bh / bi.height, tw2 = bi.width * k;
+        g.save(); g.beginPath(); g.rect(fx, y0 + th, 6 * pw, bh); g.clip();
+        for (var x = fx - (half ? tw2 * 0.37 : 0); x < fx + 6 * pw; x += tw2) g.drawImage(bi, x, y0 + th, tw2 + 0.5, bh);
+        g.restore();
+        g.drawImage(MINIP.rosette, fx + 3 * pw - bh / 2, y0 + th, bh, bh);
+        for (var c = 0; c < 6; c++) [true, false].forEach(function (top) {
+          var col = half * 6 + c, idx = (col * 7 + (top ? 3 : 11) + half * 5) % 20;
+          g.save(); if (top) g.translate(fx + c * pw, y0); else { g.translate(fx + c * pw, y0 + fh); g.scale(1, -1); }
+          g.drawImage(MINIP.points, idx * 70, 0, 70, 370, 0, 0, pw + 0.4, th + 1); g.restore();
+        });
+        g.fillStyle = 'rgba(232,215,172,0.9)'; g.fillRect(fx, y0 + th, 6 * pw, 0.7); g.fillRect(fx, y0 + th + bh - 0.7, 6 * pw, 0.7);
+      });
+    } else [lx, rx].forEach(function (x) { g.fillStyle = '#8A6038'; g.fillRect(x, y0, 6 * pw, fh); });
+    g.fillStyle = '#1C1511'; g.fillRect(barX, 0, bw, H); miniGrain(g, barX, 0, bw, H, '#5A4636', 8, 0.15);
+    g.fillStyle = '#261C16'; g.fillRect(trayX, y0, tw, fh);
+    g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1.2; g.strokeRect(lx, y0, 6 * pw, fh); g.strokeRect(rx, y0, 6 * pw, fh); g.strokeRect(trayX, y0, tw, fh);
     /* checkers, seen from your seat: moving to your home at the bottom right */
     var b = gm.board, sA = gm.seat !== 'B', oth = sA ? 'B' : 'A', seat = sA ? 'A' : 'B';
     /* each player's own colour (games from before colours were picked: seat A white) */
-    var mt = gm.col && (gm.col[seat] === 0 || gm.col[seat] === 1) ? gm.col[seat] : sA ? 0 : 1, WHITE = '#F3ECDF', BLACK = '#2F3B42';
+    var mt = gm.col && (gm.col[seat] === 0 || gm.col[seat] === 1) ? gm.col[seat] : sA ? 0 : 1, WHITE = '#EECB98', BLACK = '#34322F';
     function ck(t, x, y) {
       var sp = miniCk(t, r, dpr), w = sp.width / dpr;
       g.save(); g.shadowColor = 'rgba(25,12,4,0.34)'; g.shadowBlur = 3; g.shadowOffsetX = 0.6; g.shadowOffsetY = 1.6;
@@ -1222,7 +1241,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     for (var a = 1; a <= 24; a++) {
       var v = sA ? b.pts[a] : -b.pts[25 - a]; if (!v) continue;
       var top = a >= 13, col = top ? a - 13 : 12 - a, n = Math.abs(v), x = colX(col) + pw / 2;
-      var sp = n > 1 ? Math.min(2 * r, (fh / 2 - 2 * r - 3) / (n - 1)) : 0;
+      var sp = n > 1 ? Math.min(2.2 * r, (fh / 2 - 2 * r - 3) / (n - 1)) : 0;
       for (var k = 0; k < n; k++) ck(v > 0 ? mt : 1 - mt, x, top ? y0 + r + 1 + k * sp : y0 + fh - r - 1 - k * sp);
     }
     /* on the bar: theirs above the middle, yours below */
@@ -1239,9 +1258,11 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     slices((b.off && b.off[oth]) || 0, false); slices((b.off && b.off[seat]) || 0, true);
     /* thrown dice lie in the thrower's half: yours on the right, theirs on the left */
     var dl = gm.dice && gm.dice.list; if (!dl || !dl.length) return;
-    var mineD = gm.dice.by === seat, wD = true, s = Math.round(r * 1.5), x0 = (mineD ? rx : lx) + 3 * pw - (dl.length * (s + 6) - 6) / 2 + s / 2;
+    /* beside the rosette, never on it, as on the big board: half to its left, the rest to its right */
+    var mineD = gm.dice.by === seat, wD = true, s = Math.round(r * 1.5), cx = (mineD ? rx : lx) + 3 * pw, off = bh / 2 + (3 * pw - bh / 2) / 2, nl = dl.length > 1 ? Math.ceil(dl.length / 2) : 0;
     dl.forEach(function (d, i) {
-      g.save(); g.translate(x0 + i * (s + 6), mid); g.rotate((i ? 0.12 : -0.09)); g.globalAlpha = d.used ? 0.45 : 1;
+      var onL = i < nl, kk = onL ? nl : dl.length - nl, j = onL ? i : i - nl;
+      g.save(); g.translate(cx + (onL ? -off : off), mid + (j - (kk - 1) / 2) * (s + 3)); g.rotate((i ? 0.12 : -0.09)); g.globalAlpha = d.used ? 0.45 : 1;
       g.shadowColor = 'rgba(25,12,4,0.3)'; g.shadowBlur = 3; g.shadowOffsetY = 1.5;
       g.beginPath(); g.roundRect ? g.roundRect(-s / 2, -s / 2, s, s, s * 0.22) : g.rect(-s / 2, -s / 2, s, s); g.fillStyle = wD ? '#F6F0E4' : '#2D3940'; g.fill();
       g.shadowColor = 'transparent'; g.fillStyle = wD ? '#2B2A28' : '#F1EADC';
@@ -1261,7 +1282,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
      by side and turn like coins on a table: a nudge now and then, a finger across one spins it, and they always settle
      face up. They never leave their place. Tap one to take it: it comes forward with a little whirl. */
   /* the board's own set, the old case's checkers: honey wood with the inlaid cross, black wood with the inlaid star */
-  var CSET = [{ m: 'wood', t: 5, f: 'cross4', i: 'none', a: 0.55, s: 7 }, { m: 'wood', t: 6, f: 'star8', i: 'none', a: 0.55, s: 7 }];
+  var CSET = [{ m: 'wood', t: 5, f: 'cross4', i: 'none', a: 0.75, s: 7 }, { m: 'wood', t: 6, f: 'star8', i: 'none', a: 0.75, s: 7 }];
   var CST = [{ a: 0, w: 1.1, next: 0 }, { a: 0.5, w: -0.9, next: 0 }], CGEN = 0;   /* kept across redraws of the card */
   function colourHint(nm) { return 'You play ' + (ng.col ? 'black' : 'honey wood') + ', ' + nm + ' plays ' + (ng.col ? 'honey wood' : 'black'); }
   function colourRow(name) {
@@ -2378,7 +2399,9 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     var r = L.r;
     if (typeof loc === 'number') {
       var co = colOf(loc), cx = colX(co[0]) + L.pw / 2, maxLen = L.fh / 2 - L.ds / 2 - 6; /* tall stacks stop short of the dice strip down the middle */
-      var sp = n <= 1 ? 0 : Math.min(2 * r, (maxLen - 2 * r) / (n - 1));
+      /* a checker shows its turned side below its face, so neighbours sit a touch more than a diameter apart and
+         never overlap; only a stack too tall for the point closes up */
+      var sp = n <= 1 ? 0 : Math.min(2.2 * r, (maxLen - 2 * r) / (n - 1));
       return [cx, co[1] ? L.y0 + r + i * sp : L.y0 + L.fh - r - i * sp];
     }
     var bx0 = L.barX + L.bw / 2, sp2 = Math.min(2 * r - 4, (L.fh / 2 - 2 * r - 10) / Math.max(1, n - 1));
@@ -2809,7 +2832,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     g.restore();
   }
   function ckSprite(side, id) {
-    var R = L.r, t = tone(side), v = ((id || 0) * 7 + 3) % CKV, key = t + ':' + v + ':' + Math.round(R * DPR);
+    var R = L.r, t = tone(side), v = ((id || 0) * 7 + 3) % CKV, key = t + ':' + (id || 0) + ':' + Math.round(R * DPR);
     if (CKS[key]) return CKS[key];
     var n = Math.ceil(R * 2.5 * DPR), cv2 = document.createElement('canvas'); cv2.width = cv2.height = n;
     var g = cv2.getContext('2d'); g.translate(n / 2, n / 2); g.scale(DPR, DPR);
@@ -2817,11 +2840,13 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (C && C.MAT.wood.tones[6]) { /* the old case's set from the checker library (honey wood, cross; black wood, star),
                               a little worn, each a touch different; seen from above and a little in front, so the turned
                               side shows as a thin crescent below the top */
-      var T = R * 0.16, side = t ? ['#3A3835', '#1A1918'] : ['#C99A68', '#8C6440'];
+      var T = R * 0.16, side = t ? ['#3A3835', '#1A1918'] : ['#D9AE7A', '#9C744C'];
       var sg = g.createLinearGradient(-R, 0, R, 0); sg.addColorStop(0, side[1]); sg.addColorStop(0.35, side[0]); sg.addColorStop(1, side[1]);
       g.fillStyle = sg; g.beginPath(); g.arc(0, T * 0.5, R, 0, Math.PI); g.lineTo(-R, -T * 0.5); g.arc(0, -T * 0.5, R, Math.PI, 0, true); g.closePath(); g.fill();
       g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 0.6; g.stroke();
-      g.save(); g.translate(0, -T * 0.5); C.top(g, { m: 'wood', t: t ? 6 : 5, f: t ? 'star8' : 'cross4', i: 'none', a: 0.45 + v * 0.07, s: 11 + v * 37 }, R, { noShadow: true }); g.restore();
+      g.save(); g.translate(0, -T * 0.5); /* every checker of the set worn its own way, all of them well used: age 0.6 to 0.95, its own scars */
+      var hid = Math.abs(Math.sin(((id || 0) + 1) * 12.9898) * 43758.5453) % 1;
+      C.top(g, { m: 'wood', t: t ? 6 : 5, f: t ? 'star8' : 'cross4', i: 'none', a: 0.6 + hid * 0.35, s: 11 + (id || 0) * 37 }, R, { noShadow: true }); g.restore();
     } else ckDraw(g, t, R, v);
     return (CKS[key] = cv2);
   }
@@ -2843,7 +2868,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     ctx.restore();
   }
   function drawSlice(c, x, y) {
-    ctx.fillStyle = tone(c.side) === 0 ? '#DDB27E' : '#34322F';
+    ctx.fillStyle = tone(c.side) === 0 ? '#EECB98' : '#34322F';
     rrect(ctx, x - L.tw / 2 + 4, y - 3, L.tw - 8, 6, 2); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 0.6; ctx.stroke();
   }
@@ -4121,7 +4146,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
      sees this note first: who is asking, the match length, and the two checkers of the board's set turning on the paper.
      They may tap the other checker to swap colours, once, before they accept; after that the colours stay for the whole
      match. Accepting is the only way on (no "no" button: a match nobody plays just waits). */
-  var CLASSIC = [{ m: 'wood', t: 5, f: 'cross4', i: 'none', a: 0.55, s: 7 }, { m: 'wood', t: 6, f: 'star8', i: 'none', a: 0.55, s: 7 }];
+  var CLASSIC = [{ m: 'wood', t: 5, f: 'cross4', i: 'none', a: 0.75, s: 7 }, { m: 'wood', t: 6, f: 'star8', i: 'none', a: 0.75, s: 7 }];
   function showInvite(d) {
     var o = $('over'), c = CULT[(d.t0 || 0) % CULT.length], mine = coloursOf(d)[DUO.seat], pick = mine;
     o.hidden = false;
