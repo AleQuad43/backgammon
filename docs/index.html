@@ -195,6 +195,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 .rec small { margin-top: 7px; font-size: 12px; font-weight: 600; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rec i { flex: 0 0 1px; align-self: stretch; margin: 2px 0; background: var(--line); }
 .quiet { margin: 0 4px; color: var(--muted); font-size: 14px; }
+.quiet.credit { margin-top: 10px; font-size: 12px; text-align: center; } .credit a { color: inherit; }
 .sec .label { margin: 0 4px 8px; }
 /* the board lies on the card like the real thing on a table: tap it to sit down and play */
 .live { display: flex; flex-direction: column; gap: 9px; }
@@ -1097,7 +1098,9 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
           LEVELS.map(function (l, i) { return '<button data-act="clv" data-n="' + i + '" aria-pressed="' + (ng.lv === i) + '" aria-label="' + l[1] + '">' + (i + 1) + '</button>'; }).join('') + '</div>' +
           '<p class="hint" id="lvHint">' + lvHint(ng.lv) + '</p>' : '') + colourRow(p.n) +
         '<button class="sw" role="switch" data-act="pips" aria-checked="' + ng.pips + '"><span class="t"><b>Pip counts</b><small>How far each of you still has to go, shown beside your names</small></span><span class="k"></span></button>' +
-        '</div><button class="big" data-act="board" data-p="' + id + '">Play with ' + nm + '</button></div>';
+        '</div><button class="big" data-act="board" data-p="' + id + '">Play with ' + nm + '</button>' +
+        /* the Computer's engine is free software (GPL), and says where it comes from */
+        (p.bot ? '<p class="quiet credit">Its moves come from <a href="https://github.com/AleQuad43/backgammon/blob/main/NOTICE.md" target="_blank" rel="noopener">GNU Backgammon</a>, free software under the GPL.</p>' : '') + '</div>';
     /* every finished match, newest first */
     var me = ME ? ME.id : UID, ms = shownMatches().filter(function (m) { return (m.winner === me && m.loser === id) || (m.winner === id && m.loser === me); })
       .sort(function (a, b) { return (b.t || 0) - (a.t || 0); });
