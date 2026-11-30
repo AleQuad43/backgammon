@@ -28,7 +28,10 @@ window.fbDb = function () {
     update: function (d) { return fs.runTransaction(function (tx) { return tx.get(r).then(function (s) {
       var v = val(s); if (!v) throw { code: 'invalid_argument' }; tx.set(r, { j: JSON.stringify(merge(v, d)), t: Date.now() }); }); }); },
     onSnapshot: function (fn) { return r.onSnapshot(function (s) { var v = val(s); fn({ exists: !!v, data: function () { return v; }, metadata: s.metadata }); }); }
-  }; } };
+  }; },
+    /* several records read and written in one step (fn gets what is there and returns what to write, or null) */
+    swap: function (paths, fn) { var refs = paths.map(function (p) { return fs.doc(p); }); return fs.runTransaction(function (tx) {
+      return Promise.all(refs.map(function (r) { return tx.get(r); })).then(function (ss) { var w = fn(ss.map(val)); if (w) w.forEach(function (d, i) { if (d) tx.set(refs[i], { j: JSON.stringify(d), t: Date.now() }); }); return w; }); }); } };
 };
 if ('serviceWorker' in navigator) addEventListener('load', function () { navigator.serviceWorker.register('sw.js'); });
 </script>
@@ -343,6 +346,10 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 #gv .note .ask button:active { background: rgba(255,255,255,0.25); }
 #gv .cubeFloat { position: absolute; left: 0; top: 0; width: 50px; height: 50px; z-index: 5; pointer-events: none; perspective: 400px; }
 #gv .cubeFloat.home { transition: left .35s cubic-bezier(.2,.8,.2,1), top .35s cubic-bezier(.2,.8,.2,1); }
+/* your own double lying on the board (waiting for your turn, or for their answer): you can take it back */
+#gv .cubeFloat.mine { pointer-events: auto; cursor: grab; touch-action: none; }
+#gv .cubeFloat.mine::before { content: ""; position: absolute; inset: -9px; }
+#gv .cubeFloat.away { visibility: hidden; }
 #gv .cf-in { position: absolute; inset: 0; transform-style: preserve-3d; }
 #gv .cf { position: absolute; inset: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 10px 22px rgba(30,10,5,0.35); }
 #gv .cf.front { background: #B8352F; color: #FFFFFF; }
@@ -979,7 +986,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   var P = [ME, { id: 'no', n: 'Nolf', i: 'NO', elo: 1500, d: 0, ck: { m: 'marble', t: 2, f: 'star', i: 'pearl', a: 0.45, s: 7719 } },
     { id: 'ra', n: 'Rafi', i: 'RA', elo: 1545, d: 0, ck: { m: 'wood', t: 4, f: 'rings', i: 'none', a: 0.6, s: 3301 } }];
   /* A computer opponent for trying the app alone: it plays on this device, nothing is saved. */
-  var BOT = { id: 'bot', n: 'Computer', i: 'bot', elo: 1500, d: 0, bot: true, ck: { m: 'bakelite', t: 0, f: 'flat', i: 'none', a: 0, s: 1 } };
+  var BOT = { id: 'bot', n: 'Computer', i: 'bot', elo: 1500, d: 0, bot: true, ck: { m: 'marble', t: 1, f: 'star8', i: 'none', a: 0, s: 28756 } };
   if (CLOUD) { ME = null; P = []; }
   else P.push(BOT);
   if (CLOUD) {}
@@ -2020,7 +2027,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (typeof NOTE !== 'undefined' && NOTE.on) placeNote();
     /* their double waiting on the board: the cube is placed in screen pixels, so it moves with the board (the double
        may have arrived while the phone was upright, with the board laid out for that) */
-    if (G && G.phase === 'offered' && !$('cubeFloat').hidden && !cdrag) parkOffer();
+    if (G && G.phase === 'offered' && !$('cubeFloat').hidden && !cdrag) parkOffer(); else if (CUBE.at && !cdrag) placeCube(true);
   }
   function colX(c) { return c < 6 ? L.lx + c * L.pw : L.rx + (c - 6) * L.pw; }
   function colOf(a) {
@@ -2351,7 +2358,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       if (ms < T[3]) { requestAnimationFrame(st); return; }
       cv.style.visibility = ''; lh.remove(); leaf.remove();
       /* The empty case layer stays on top, catching taps, until every checker is in place. */
-      setTimeout(function () { el.remove(); if (CASE.a === a) CASE.a = null; }, Math.max(0, CASE.until - performance.now()));
+      setTimeout(function () { el.remove(); if (CASE.a === a) CASE.a = null; if (G && G.score) syncCube(); }, Math.max(0, CASE.until - performance.now()));
     })(t0);
   }
   function setup(pos) {
@@ -2388,7 +2395,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     CASE.until = Math.max(CASE.until, t + 260);
   }
   function tryBearOff() {
-    $('over').hidden = true; $('cubeFloat').hidden = true; $('cube').classList.remove('dragging');
+    $('over').hidden = true; cubeAway();
     var keep = G ? G.score : { me: 3, them: 2 }, sky = G && G.skySide;
     G = { turn: ME, phase: 'roll', hist: [], cube: { v: 1, owner: null }, score: keep, rolling: false, skySide: sky };
     setup(BEAROFF); D = []; pips(); setTurn(ME); cubeUI();
@@ -3036,6 +3043,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (canThrow()) {
       flick = { hist: [{ x: x, y: y, t: performance.now() }], x0: x, y0: y }; return;
     }
+    if (G.turn === ME && G.phase === 'roll' && myQueued()) { say('Your double is going in. Drag it back if you’d rather throw.'); armCheck(); return; }
     if (G.phase === 'offered') {
       var op = offerPos(); if (Math.hypot(x - op[0], y - op[1]) < L.ds * 1.4) { takeDouble(); return; }
       hold = { x: x, y: y, t0: performance.now(), slide: false, k: 0 }; return;
@@ -3224,16 +3232,17 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   /* While a double waits for an answer the day turns 12 hours over; once it's answered it turns back. */
   var DAYF = 0;
   function dayFlip() {
-    var want = G && (G.phase === 'offered' || G.phase === 'wait') ? 12 : 0;
+    var ph = G && (G.phase === 'rewind' && RW ? RW.phase : G.phase), want = ph === 'offered' || ph === 'wait' ? 12 : 0;
     if (want !== DAYF) { DAYF = want; if (window.skyShift) window.skyShift(want); }
   }
   function cubeUI() {
     if (G && G.phase !== 'demo') dayFlip();
-    var c = $('cube'), live = G.turn === ME && G.phase === 'roll' && G.cube.owner !== TH && canDouble();
+    syncCube();
+    var c = $('cube'), now = canOfferNow(), live = !CUBE.at && (now || canQueue());
     c.classList.toggle('live', live);
     $('railDie').style.transform = oriStr(dori(G.cube.v));
     var mp = !canDouble() && G.score && (G.score.me === MATCH - 1 || G.score.them === MATCH - 1);
-    var lab = live ? 'Drag onto the board to double to ' + G.cube.v * 2 : mp ? 'No doubling at match point' : G.cube.owner === TH ? NAME.them + ' holds the cube at ' + G.cube.v : G.cube.owner === ME ? 'You hold the cube at ' + G.cube.v : 'No double yet';
+    var lab = live ? 'Drag onto the board to double to ' + G.cube.v * 2 + (now ? '' : ' when your turn comes') : CUBE.at ? 'Your double is on the board. Drag it back to take it back.' : mp ? 'No doubling at match point' : G.cube.owner === TH ? NAME.them + ' holds the cube at ' + G.cube.v : G.cube.owner === ME ? 'You hold the cube at ' + G.cube.v : 'No double yet';
     $('cubeLabel').textContent = ''; c.setAttribute('aria-label', lab); c.title = lab;
     c.classList.toggle('fresh', !G.cube.owner); c.classList.toggle('off', !!mp || G.phase === 'rollout');
     turnHooks();
@@ -3324,25 +3333,41 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     say(yes ? NAME.them + ' will be asked on their turn. Throw your dice.' : 'Throw your dice.');
     if (DUO) save({ phase: 'roll', turn: DUO.seat, dice: null });
   });
+  /* A roll-out plays at the pace of "See their move again" (REW): the dice, a second, then the checkers one at a time,
+     half a second apart, each gliding to its place, and a rest before the other side throws. A tap jumps to the end.
+     alive: the roll-out is still the thing on the board; done: what follows a turn's last move. */
+  function roPacer() {
+    var P = { fast: false, tm: null, fn: null };
+    P.later = function (fn, ms) {
+      if (P.fast) { fn(); return; }
+      P.fn = fn; P.tm = setTimeout(function () { P.fn = null; fn(); }, ms);
+    };
+    P.skip = function () { P.fast = true; G.skipRoll = null; var fn = P.fn; P.fn = null; clearTimeout(P.tm); if (fn) fn(); };
+    return P;
+  }
+  function roTurn(P, side, path, alive, done) {
+    var i = 0;
+    P.later(function step() {
+      if (!alive()) return;
+      if (i < path.length) {
+        var m = path[i++];
+        glideMove(side, m, P.fast);
+        /* the rest of the turn: the last checker lands, then a moment to look */
+        P.later(step, i < path.length ? REW.gap : REW.step * 1.8 + REW.rest); return;
+      }
+      done();
+    }, REW.first);
+  }
   function rollout(side) {
     G.phase = 'rollout'; hideNote(); clearDice(); cubeUI(); say('Rolling out the race. Tap to skip.');
-    /* every turn is kept in the shared game, so a player who wasn't there can watch it later */
-    if (DUO) G.ro = { pre: boardToShared(), t: [] };
-    var fast = false; G.skipRoll = function () { fast = true; G.skipRoll = null; say('Rolling out the race…'); };
-    function later(fn, ms) { if (fast) fn(); else setTimeout(fn, ms); }
+    var g = G, P = roPacer(); G.skipRoll = function () { say('Rolling out the race…'); P.skip(); };
+    function alive() { return G === g && G.phase === 'rollout'; }
     (function turn(side) {
-      if (G.phase !== 'rollout') return;
+      if (!alive()) return;
       clearDice(); setTurn(side);
       var a = rnd6(), b = rnd6(), vals = a === b ? [a, a, a, a] : [Math.max(a, b), Math.min(a, b)];
       vals.forEach(function (v) { placeDie(side, v); });
-      var path = racePlay(state(), side, vals), i = 0;
-      if (DUO) G.ro.t.push({ s: seatOf(side), d: [a, b], m: path.map(function (m) { return m.from + '.' + m.to + '.' + m.d; }).join(' ') });
-      if (DUO) save({ phase: 'rollout', turn: seatOf(side) });
-      later(function step() {
-        if (G.phase !== 'rollout') return;
-        if (i < path.length) { var m = path[i++]; moveOne(side, m.from, m.to, m.d); if (DUO && G.phase === 'rollout') save({ phase: 'rollout', turn: seatOf(side) }); later(step, 230); return; }
-        later(function () { turn(other(side)); }, 600);
-      }, 380);
+      roTurn(P, side, racePlay(state(), side, vals), alive, function () { if (stacks['off-' + side].length === 15) gameOver(side, false); else turn(other(side)); });
     })(side);
   }
   /* Against a friend the whole roll-out is thrown and played at once, and its end saved in one go, so nothing is left
@@ -3372,33 +3397,29 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     G.phase = 'rollout'; G.asking = false; hideNote(); clearDice(); cubeUI();
     var sc = { me: G.score.me, them: G.score.them }; sc[win] -= res.pts; $('scMe').textContent = sc.me; $('scThem').textContent = sc.them;
     say('Your race was rolled out. Here’s how it went. Tap to skip.');
-    var fast = false, k = 0; G.skipRoll = function () { fast = true; G.skipRoll = null; };
-    function later(fn, ms) { if (fast) fn(); else setTimeout(fn, ms); }
+    var P = roPacer(), k = 0; G.skipRoll = function () { P.skip(); };
+    function alive() { return DUO && DUO.lastDoc === d && G.phase === 'rollout'; }
     function end() {
-      if (DUO.lastDoc !== d) return;
+      if (!DUO || DUO.lastDoc !== d) return;
       clearDice(); applyBoard(d.board); G.phase = 'over'; cubeUI(); say('');
       $('scMe').textContent = G.score.me; $('scThem').textContent = G.score.them;
       showOver(win, res.pts, false, res.gammon, res.bg);
     }
-    later(function turn() {
-      if (DUO.lastDoc !== d || G.phase !== 'rollout') return;
-      var tt = d.ro.t[k++]; if (!tt) { later(end, 500); return; }
+    P.later(function turn() {
+      if (!alive()) return;
+      var tt = d.ro.t[k++]; if (!tt) { P.later(end, 500); return; }
       var side = sideOf(tt.s); clearDice(); setTurn(side);
       var vals = tt.d[0] === tt.d[1] ? [tt.d[0], tt.d[0], tt.d[0], tt.d[0]] : tt.d;
       vals.forEach(function (v) { placeDie(side, v); });
-      var ms = tt.m ? tt.m.split(' ').map(function (x) { var q = x.split('.'); return { from: +q[0], to: +q[1], d: +q[2] }; }) : [], i = 0;
-      later(function step() {
-        if (DUO.lastDoc !== d || G.phase !== 'rollout') return;
-        if (i < ms.length) { var m = ms[i++]; moveOne(side, m.from, m.to, m.d, true); later(step, 230); return; }
-        later(turn, 600);
-      }, 380);
+      roTurn(P, side, movesOf(tt.m), alive, turn);
     }, 900);
   }
   /* Run after every change of turn or phase: the closed-out throw and the race question. */
   function turnHooks() {
     if (!G || !stacks || G.phase === 'demo') return;
     var mine = G.turn === ME && G.phase === 'roll' && !G.rolling;
-    var ask = mine && raceOpen();
+    var ask = mine && !myQueued() && raceOpen();
+    armCheck();
     if (ask && !G.asking) askRace(); else if (!ask && G.asking) { G.asking = false; hideNote(); }
   }
   function finishTurn() {
@@ -3461,6 +3482,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     wrap.style.transition = 'transform ' + dur + 's ' + EASE; wrap.style.transform = '';
     setTimeout(function () { rail.style.transition = 'opacity .45s ease, transform .45s ' + EASE; rail.style.opacity = ''; rail.style.transform = ''; }, 120);
     if (W !== $('wrap').clientWidth) layout();
+    setTimeout(function () { if (CUBE.at && !cdrag) placeCube(); }, 700);
   }
   try { if (localStorage.getItem('railSide') === 'left') $('game').classList.add('flip'); } catch (e) {}
 
@@ -3597,7 +3619,10 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   function forfeitCost() { return { them: MATCH, me: G.score.me }; }
   function costText(c) { return NAME.them + ' wins the match, ' + c.them + '–' + c.me + '. Not just this game: the whole match.'; }
   function forfeit() {
-    if (G.phase === 'offered') { offerGone(); $('cubeFloat').hidden = true; $('cube').classList.remove('dragging'); spinSky(); clearDice(); gameOver(TH, false, true); return; }
+    if (G.phase === 'offered') {
+      answerDouble(function () { return { pts: matchPts(TH), forfeit: true }; }, function (od) { cubeAway(); spinSky(); clearDice(); gameOver(TH, false, true, od); });
+      return;
+    }
     if (lastTap) { clearTimeout(lastTap.tm); lastTap = null; }
     /* moves made in this unfinished turn don't count */
     if (G.hist && G.hist.length) {
@@ -3677,25 +3702,281 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     $('floatDie').style.transform = oriStr([a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e]);
   }
   $('cube').addEventListener('pointerdown', function (e) {
+    /* a touch on the die ends a replay, like a tap on the board */
+    if (REPL && REPL.skip) REPL.skip();
+    if (RW) stopRewind();
     if (!$('cube').classList.contains('live')) return;
     e.preventDefault(); try { $('cube').setPointerCapture(e.pointerId); } catch (er) {}
     cdrag = { k: 0, vx: 0, lx: null }; $('floatDie').style.transform = oriStr(dori(G.cube.v));
-    var fl = $('cubeFloat'); fl.classList.remove('home'); fl.hidden = false; $('cube').classList.add('dragging');
+    var fl = $('cubeFloat'); clearTimeout(floatHome.tm); fl.classList.remove('home', 'mine', 'away'); fl.hidden = false; $('cube').classList.add('dragging');
+    $('cfIn').style.transition = ''; $('floatDie').style.transition = '';
     placeFloat(e.clientX, e.clientY);
   });
   $('cube').addEventListener('pointermove', function (e) { if (cdrag) placeFloat(e.clientX, e.clientY); });
-  function cubeUp() {
-    if (!cdrag) return;
+  function cubeUp(e) {
+    if (!cdrag || cdrag.back) return;
     var k = cdrag.k, vx = cdrag.vx; cdrag = null;
-    if (k > 0.995) { rollDown(vx, offerMine); return; }
-    floatHome($('cube'), function () { $('cube').classList.remove('dragging'); });
+    if (k > 0.995 && !(e && e.type === 'pointercancel') && (canOfferNow() || canQueue())) { var g = G; rollDown(vx, function () { if (G === g) cubeDropped(); }); return; }
+    floatHome($('cube'), function () { $('cube').classList.remove('dragging'); cubeUI(); });
   }
   $('cube').addEventListener('pointerup', cubeUp);
   $('cube').addEventListener('pointercancel', cubeUp);
+  /* On the board: your turn and not thrown yet, the double is offered. Otherwise it waits there for your next turn. */
+  function cubeDropped() {
+    if (canOfferNow()) { offerMine(); return; }
+    if (canQueue()) { queueDouble(); return; }
+    /* things changed while it was rolling (their double arrived, the game ended) */
+    if (G.phase !== 'offered') floatHome($('cube'), function () { $('cube').classList.remove('dragging'); cubeUI(); });
+  }
+  function canOfferNow() { return !!G && G.turn === ME && G.phase === 'roll' && !G.rolling && G.cube.owner !== TH && canDouble(); }
+  /* ---------- Your double, put in ahead of your turn ----------
+     The die can go onto the board at any time (while they play, or after your own throw). It waits on your side and goes
+     to them by itself when your turn comes. Against a friend it is kept in a small record of its own beside the game
+     (games/<id>_dblA or B), so it still goes in when your phone is closed: whichever phone sees the turn arrive makes
+     the offer, in one step that only happens if the die is still waiting. It counts for this game and this value of the
+     cube only. Until the other player has answered, it can always be taken back. */
+  var QPH = ['opening', 'openWait', 'reroll', 'roll', 'rolling', 'move', 'remote', 'watch', 'ai', 'auto'];
+  function canQueue() { return !!G && !!G.score && QPH.indexOf(G.phase) >= 0 && !canOfferNow() && !(DUO && !DUO.lastDoc) && G.cube.owner !== TH && canDouble() && !myQueued(); }
+  function armPath(me, seat) { return me.path + '_dbl' + seat; }
+  /* is `seat`'s waiting die good for the game as the record d has it? */
+  function armFits(d, f, seat) {
+    if (!d || !f || !f.on || !d.cube || f.game !== d.game || f.v !== d.cube.v) return false;
+    var to = d.to || MATCH, sc = d.score || {};
+    return d.cube.owner !== (seat === 'A' ? 'B' : 'A') && (sc.A || 0) < to - 1 && (sc.B || 0) < to - 1 && d.cube.v < 64;
+  }
+  function myQueued() {
+    if (!G || !G.score || G.cube.owner === TH || !canDouble()) return false;
+    if (!DUO) return G.queued === G.cube.v;
+    var f = DUO.arm && DUO.arm[DUO.seat];
+    return !!(f && f.on && f.game === DUO.game && f.v === G.cube.v);
+  }
+  function watchArms(me) {
+    var un = me.unsub;
+    me.unsub = function () { if (un) un(); unwatchArms(me); };
+    me.arm = {}; me.armUn = [];
+    ['A', 'B'].forEach(function (seat) {
+      me.armUn.push(DB.doc(armPath(me, seat)).onSnapshot(function (snap) {
+        if (DUO !== me) return;
+        var f = snap.exists ? snap.data() : null, had = me.arm[seat];
+        /* this phone's own latest word on its die wins over an older one coming back */
+        if (seat === me.seat && had && f && (f.t || 0) < (had.t || 0)) return;
+        me.arm[seat] = f;
+        if (G && !me.away) { cubeUI(); takenBackCheck(); } else armCheck();
+      }, function () {}));
+    });
+  }
+  function unwatchArms(me) { if (!me) return; clearTimeout(me.armT); (me.armUn || []).forEach(function (u) { u(); }); me.armUn = []; }
+  function setArm(f) {
+    var me = DUO; f.t = Date.now(); me.arm[me.seat] = f;
+    Promise.resolve(DB.doc(armPath(me, me.seat)).set(f)).catch(function (e) { console.warn('save failed', e); if (DUO === me) say('Couldn’t save to the shared game' + (e && e.code ? ' (' + e.code + ')' : '') + '.'); });
+  }
+  function queueDouble() {
+    if (DUO) setArm({ game: DUO.game, v: G.cube.v, on: true, n: nonce() }); else G.queued = G.cube.v;
+    CUBE.at = 'queued'; $('cubeFloat').classList.add('mine'); placeCube();
+    say('Your double goes in when your turn comes. Drag it back to take it back.');
+    cubeUI();
+  }
+  /* Is a waiting double due? Yours (against the Computer too), or the other player's as the turn passes to them. */
+  function armCheck() {
+    if (!G || !stacks) return;
+    if (!DUO) {
+      if (G.queued && canOfferNow() && myQueued() && !G.armT) {
+        var g = G; g.armT = setTimeout(function () { g.armT = null; if (G !== g || !canOfferNow() || !myQueued()) return; g.queued = null; offerMine(); }, 900);
+      }
+      return;
+    }
+    var me = DUO, d = me.server;
+    if (!d || d.phase !== 'roll' || !d.turn || !armFits(d, me.arm && me.arm[d.turn], d.turn) || me.armT || me.firing) return;
+    var seat = d.turn;
+    /* yours waits for your board to show the turn (after anything you missed has played) */
+    if (seat === me.seat && !me.away && !(G.phase === 'roll' && G.turn === ME)) return;
+    /* theirs goes once your own turn is over on this board */
+    if (seat !== me.seat && !me.away && G.phase !== 'remote') return;
+    me.armT = setTimeout(function () { me.armT = null; if (DUO === me) fireDouble(seat); }, seat === me.seat ? 900 : 700);
+  }
+  /* A change made only if the record is still as expected (see DB.swap). Where there are no transactions (the page
+     inside Claude), the latest copy this phone has stands in for the server. */
+  function swapDocs(me, paths, fn) {
+    return Promise.resolve(me.sent).then(function () {
+      if (DB.swap) return DB.swap(paths, fn);
+      var w = fn(paths.map(function (p) { return p === armPath(me, 'A') ? me.arm.A : p === armPath(me, 'B') ? me.arm.B : me.server; }));
+      if (!w) return w;
+      return Promise.all(w.map(function (d, i) { return d ? DB.doc(paths[i]).set(d) : null; })).then(function () { return w; });
+    });
+  }
+  function copyDoc(d) { return JSON.parse(JSON.stringify(d)); }
+  /* this phone changed the shared game itself, and shows it (its own writes are not heard back) */
+  function took(me, doc) { me.V = Math.max(me.V, doc.v); me.server = doc; }
+  function fireDouble(seat) {
+    var me = DUO, game = me.game;
+    if (me.firing) return;
+    me.firing = true;
+    swapDocs(me, [me.path, armPath(me, seat)], function (v) {
+      var d = v[0], f = v[1];
+      if (!d || d.game !== game || d.phase !== 'roll' || d.turn !== seat || !armFits(d, f, seat)) return null;
+      var o = copyDoc(d); o.v = (d.v || 0) + 1; o.by = me.seat; o.phase = 'offered'; o.turn = seat; o.offerBy = seat; o.offerN = f.n; o.dice = null;
+      me.V = Math.max(me.V, o.v);
+      return [o, null];
+    }).then(function (w) {
+      me.firing = false;
+      if (!w || DUO !== me || me.V > w[0].v) return;
+      took(me, w[0]);
+      if (me.away) { me.pending = w[0]; return; }
+      applyShared(w[0], false);
+    }, function (e) {
+      me.firing = false; console.warn('double not sent', e);
+      if (DUO === me && seat === me.seat && !me.away) say('Couldn’t send your double yet. Drag it back if you’d rather throw.');
+    });
+  }
+  /* A die taken back a moment before the other phone sent it in: the offer is withdrawn as soon as it shows. */
+  function takenBackCheck() {
+    if (!DUO || !G || G.phase !== 'wait' || !G.offerN) return;
+    var f = DUO.arm && DUO.arm[DUO.seat];
+    if (f && !f.on && f.back && f.n === G.offerN) withdrawOffer();
+  }
+  /* Taking your double back: always possible until they have answered. */
+  function takeBack() {
+    if (G.phase === 'wait') { withdrawOffer(); return; }
+    if (!myQueued()) { cubeUI(); return; }
+    if (DUO) { var f = DUO.arm[DUO.seat]; setArm({ game: f.game, v: f.v, on: false, back: true, n: f.n }); } else G.queued = null;
+    sendHome(); say(G.turn === ME && G.phase === 'roll' ? 'Double taken back. Throw your dice.' : 'Double taken back.');
+    cubeUI();
+  }
+  function withdrawOffer() {
+    if (!DUO) {
+      if (G.phase !== 'wait') return;
+      G.offerN = null; G.phase = 'roll'; backFromOffer(); return;
+    }
+    var me = DUO, game = me.game;
+    if (me.busy) return;
+    me.busy = true;
+    var slow = setTimeout(function () { if (DUO === me && me.busy) say('Taking it back…'); }, 700);
+    swapDocs(me, [me.path, armPath(me, me.seat)], function (v) {
+      var d = v[0], f = v[1];
+      if (!d || d.game !== game || d.phase !== 'offered' || d.offerBy !== me.seat) return null;
+      var o = copyDoc(d); o.v = (d.v || 0) + 1; o.by = me.seat; o.phase = 'roll'; o.turn = me.seat; o.offerBy = null; o.offerN = null; o.dice = null;
+      me.V = Math.max(me.V, o.v);
+      return [o, f && f.on ? { game: f.game, v: f.v, on: false, back: true, n: f.n, t: Date.now() } : null];
+    }).then(function (w) {
+      clearTimeout(slow); me.busy = false;
+      if (DUO !== me) return;
+      if (!w) { if (G.phase === 'wait') say('Too late: ' + NAME.them + ' has already answered.'); return; }
+      if (me.V > w[0].v) return;
+      took(me, w[0]); me.lastDoc = w[0]; if (w[1]) me.arm[me.seat] = w[1];
+      if (me.away) { me.pending = w[0]; return; }
+      stopRewind(); G.offerN = null; G.phase = 'roll'; backFromOffer();
+    }, function (e) {
+      clearTimeout(slow); me.busy = false; console.warn('take back failed', e);
+      if (DUO === me) say('Couldn’t reach the shared game. Try again.');
+    });
+  }
+  function backFromOffer() {
+    spinSky(); sendHome(); setTurn(ME); say('You took the double back. Throw your dice.'); cubeUI();
+  }
+  /* Taking or refusing their double counts only if it is still there (they may have just taken it back).
+     result: for a refusal or giving up, what the game then ends as; then: what this board does once it counts. */
+  function answerDouble(result, then, take) {
+    if (!DUO) { then(null); return; }
+    var me = DUO, game = me.game, n = me.lastDoc && me.lastDoc.offerN;
+    if (me.busy) return;
+    me.busy = true;
+    var slow = setTimeout(function () { if (DUO === me && me.busy) say('Sending your answer…'); }, 700);
+    swapDocs(me, [me.path], function (v) {
+      var d = v[0];
+      if (!d || d.game !== game || d.phase !== 'offered' || d.offerBy !== me.other || (n && d.offerN !== n)) return null;
+      var o = copyDoc(d); o.v = (d.v || 0) + 1; o.by = me.seat; o.offerBy = null; o.offerN = null; o.dice = null;
+      if (take) { o.phase = 'roll'; o.turn = me.other; o.cube = { v: d.cube.v * 2, owner: me.seat }; }
+      else {
+        var r = result(); o.phase = 'over'; o.turn = null; o.score = copyDoc(d.score || {}); o.score[me.other] = (o.score[me.other] || 0) + r.pts;
+        o.result = { winner: me.other, pts: r.pts, dropped: !r.forfeit, gammon: false, bg: false, forfeit: !!r.forfeit };
+      }
+      me.V = Math.max(me.V, o.v);
+      return [o];
+    }).then(function (w) {
+      clearTimeout(slow); me.busy = false;
+      if (DUO !== me) return;
+      if (!w) { if (G.phase === 'offered') say(NAME.them + ' took the double back.'); return; }
+      if (me.V > w[0].v) return;
+      took(me, w[0]); me.lastDoc = w[0];
+      if (me.away) { me.pending = w[0]; return; }
+      stopRewind(); then(w[0]);
+    }, function (e) {
+      clearTimeout(slow); me.busy = false; console.warn('answer failed', e);
+      if (DUO === me) { say('Couldn’t reach the shared game. Try again.'); if (G.phase === 'offered') paintSky(skyA); }
+    });
+  }
+
+  /* ---------- Where your die lies ----------
+     CUBE.at: 'queued' (on your side, waiting for your turn), 'wait' (across, waiting for their answer) or null. Their
+     double has its own landing (arriveOffer). */
+  var CUBE = { at: null, tap: 0 };
+  function cubeSpot(at) { var R = region(at === 'wait' ? TH : ME); return [(R.x0 + R.x1) / 2, L.mid]; } /* on the rosette */
+  function placeCube(still) {
+    var fl = $('cubeFloat'); if (!CUBE.at || !L || !cv.getBoundingClientRect().width) return;
+    var p = cubeSpot(CUBE.at), c = cvClient(p[0], p[1]), b = devPos(c[0], c[1]);
+    if (!isFinite(b[0]) || !isFinite(b[1])) return;
+    clearTimeout(floatHome.tm); fl.getAnimations().forEach(function (x) { x.cancel(); }); $('cfIn').getAnimations().forEach(function (x) { x.cancel(); }); $('floatDie').getAnimations().forEach(function (x) { x.cancel(); });
+    fl.classList.toggle('home', !still && !fl.hidden && !reduce); fl.hidden = false; $('cube').classList.add('dragging');
+    fl.style.left = (b[0] - 25) + 'px'; fl.style.top = (b[1] - 25) + 'px';
+    $('cfIn').style.transition = 'transform .35s ease'; $('floatDie').style.transition = 'transform .35s ease';
+    $('floatDie').style.transform = oriStr(dori(G.cube.v * 2)); $('cfIn').style.transform = CUBE.at === 'wait' ? 'scale(1.3)' : 'scale(1.05)';
+  }
+  /* the die on the board follows the state of the game: put there, moved across, or sent back to the rail */
+  function syncCube() {
+    if (!G || G.phase === 'demo' || cdrag) return;
+    var fl = $('cubeFloat');
+    /* out of the way of the captions while a turn plays again, and not floating over the case while it opens */
+    if (G.phase === 'replay' || G.phase === 'rewind' || CASE.a) { fl.classList.toggle('away', !!CUBE.at); return; }
+    fl.classList.remove('away');
+    if (G.phase === 'offered') { CUBE.at = null; fl.classList.remove('mine'); return; }
+    var want = G.phase === 'wait' ? 'wait' : QPH.indexOf(G.phase) >= 0 && myQueued() ? 'queued' : null;
+    if (want === CUBE.at) { if (want && fl.hidden) placeCube(true); return; }
+    if (!want) { sendHome(); return; }
+    CUBE.at = want; fl.classList.add('mine'); placeCube();
+  }
+  function sendHome() {
+    CUBE.at = null; $('cubeFloat').classList.remove('mine', 'away');
+    if ($('cubeFloat').hidden) { $('cube').classList.remove('dragging'); return; }
+    floatHome($('cube'), function () { $('cube').classList.remove('dragging'); cubeUI(); });
+  }
+  /* the die stops being yours on the board: gone at once, or (keep) left for another animation to carry off */
+  function cubeAway(keep) {
+    var fl = $('cubeFloat'); CUBE.at = null; if (cdrag) cdrag = null; fl.classList.remove('mine', 'away');
+    if (!keep) { clearTimeout(floatHome.tm); fl.hidden = true; $('cube').classList.remove('dragging'); }
+  }
+  /* Your die on the board: drag it off the playing area (back to the rail), or tap it twice, to take it back. */
+  $('cubeFloat').addEventListener('pointerdown', function (e) {
+    if (!CUBE.at || cdrag) return;
+    if (REPL && REPL.skip) { REPL.skip(); return; }
+    if (RW) { stopRewind(); return; }
+    e.preventDefault(); e.stopPropagation(); var fl = $('cubeFloat'); try { fl.setPointerCapture(e.pointerId); } catch (er) {}
+    cdrag = { back: true, k: 1, vx: 0, lx: null, x0: e.clientX, y0: e.clientY, moved: false };
+  });
+  $('cubeFloat').addEventListener('pointermove', function (e) {
+    if (!cdrag || !cdrag.back) return;
+    if (!cdrag.moved && Math.hypot(e.clientX - cdrag.x0, e.clientY - cdrag.y0) < 8) return;
+    cdrag.moved = true; $('cubeFloat').classList.remove('home'); $('cfIn').style.transition = ''; $('floatDie').style.transition = '';
+    placeFloat(e.clientX, e.clientY);
+  });
+  function dieUp(e) {
+    if (!cdrag || !cdrag.back) return;
+    var c = cdrag, lost = e.type === 'pointercancel'; cdrag = null;
+    if (!CUBE.at) { cubeUI(); return; }
+    if (!c.moved && !lost) {
+      var now = performance.now();
+      if (now - CUBE.tap < 600) { CUBE.tap = 0; takeBack(); return; }
+      CUBE.tap = now; say('Tap again, or drag it back, to take your double back.'); return;
+    }
+    if (!lost && c.k < 0.995) { placeCube(); takeBack(); return; }
+    placeCube(); cubeUI();
+  }
+  $('cubeFloat').addEventListener('pointerup', dieUp);
+  $('cubeFloat').addEventListener('pointercancel', dieUp);
   function floatHome(el, done) {
     var r = el.getBoundingClientRect(), fl = $('cubeFloat'), p = devPos(r.left + r.width / 2, r.top + Math.min(r.height, 60) / 2);
     fl.classList.add('home'); fl.style.left = (p[0] - 25) + 'px'; fl.style.top = (p[1] - 25) + 'px'; $('cfIn').style.transition = 'transform .35s ease'; $('cfIn').style.transform = ''; $('floatDie').style.transition = 'transform .35s ease'; $('floatDie').style.transform = oriStr(dori(G.cube.v));
-    setTimeout(function () { fl.hidden = true; fl.classList.remove('home'); $('cfIn').style.transition = ''; $('floatDie').style.transition = ''; if (done) done(); }, 380);
+    clearTimeout(floatHome.tm);
+    floatHome.tm = setTimeout(function () { fl.hidden = true; fl.classList.remove('home'); $('cfIn').style.transition = ''; $('floatDie').style.transition = ''; if (done) done(); }, 380);
   }
   /* Let go on the table: the die drops, rolls over once in the direction you were moving, and settles on the doubled face. */
   function rollDown(vx, done) {
@@ -3725,7 +4006,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   function arriveOffer() {
     var fl = $('cubeFloat'), die = $('floatDie'), sh = $('cfShadow'), o = dori(G.cube.v * 2);
     var cr = $('cube').getBoundingClientRect(), a = devPos(cr.left + cr.width / 2, cr.top + 27), op = offerPos(), bpt = cvClient(op[0], op[1]), b = devPos(bpt[0], bpt[1]);
-    $('cube').classList.add('dragging'); fl.classList.remove('home'); fl.hidden = false;
+    cubeAway(true); clearTimeout(floatHome.tm); $('cube').classList.add('dragging'); fl.classList.remove('home'); fl.hidden = false; $('cfIn').style.transition = ''; $('floatDie').style.transition = '';
     fl.getAnimations().forEach(function (x) { x.cancel(); }); $('cfIn').getAnimations().forEach(function (x) { x.cancel(); });
     fl.style.left = (b[0] - 25) + 'px'; fl.style.top = (b[1] - 25) + 'px'; die.style.transform = oriStr(o); $('cfIn').style.transform = '';
     if (reduce || !die.animate) { $('cfIn').style.transform = 'scale(1.45)'; return; }
@@ -3789,20 +4070,23 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     G.phase = 'demo';
     (function next() { var c = cases[i++ % cases.length]; G.score = { me: c[5][0], them: c[5][1] }; G.cube.v = c[2] ? 2 : 1; showOver2(c[0], c[1], c[2], c[3], c[4], G.score[c[0]] >= MATCH); setTimeout(next, 3500); })();
   };
+  function WAITING() { return NAME.them + ' is thinking about your double… Drag it back to take it back.'; }
   function offerMine() {
-    G.phase = 'wait'; cubeUI(); spinSky(); say(NAME.them + ' is thinking about your double…');
-    if (DUO) { save({ phase: 'offered', turn: DUO.seat, offerBy: DUO.seat }); return; }
+    G.offerN = nonce(); G.phase = 'wait'; cubeUI(); spinSky(); say(WAITING());
+    if (DUO) { save({ phase: 'offered', turn: DUO.seat, offerBy: DUO.seat, offerN: G.offerN }); return; }
     /* gnubg answers for the Computer; it takes its time like a person would (at least 1.4 s) */
-    var g = G, t0 = Date.now();
+    var g = G, n = G.offerN, t0 = Date.now();
+    function still() { return G === g && g.offerN === n && (g.phase === 'wait' || (g.phase === 'rewind' && RW && RW.phase === 'wait')); }
     gnuTake().then(function (take) {
       if (take === null) take = Math.random() < 0.85;
       setTimeout(function () {
-        if (G !== g || G.phase !== 'wait') return;
+        if (!still()) return;
+        stopRewind();
         if (take) {
-          G.cube.v *= 2; G.cube.owner = TH; G.phase = 'roll'; spinSky();
+          G.offerN = null; G.cube.v *= 2; G.cube.owner = TH; G.phase = 'roll'; spinSky(); cubeAway(true);
           floatHome($('whoThem'), function () { $('cube').classList.remove('dragging'); cubeUI(); });
-          say(NAME.them + ' took it. Playing for ' + G.cube.v + '. Throw your dice.');
-        } else { $('cubeFloat').hidden = true; $('cube').classList.remove('dragging'); gameOver(ME, true); }
+          say(NAME.them + ' took it. Playing for ' + G.cube.v + '. Throw your dice.'); cubeUI();
+        } else { cubeAway(); gameOver(ME, true); }
       }, Math.max(0, 1400 - (Date.now() - t0)));
     });
   }
@@ -3827,13 +4111,17 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     return th < me - 12 && Math.random() < 0.3;
   }
   function aiOffer() { G.phase = 'offered'; spinSky(); cubeUI(); arriveOffer(); say(NAME.them + ' doubles to ×' + G.cube.v * 2 + '. Tap it to take, or hold and slide to give up.'); }
-  function dropDouble() { offerGone(); $('cubeFloat').hidden = true; $('cube').classList.remove('dragging'); gameOver(TH, true); }
+  function dropDouble() {
+    answerDouble(function () { return { pts: G.cube.v }; }, function (od) { offerGone(); cubeAway(); gameOver(TH, true, false, od); });
+  }
   function takeDouble() {
     var toMe = function () { offerGone(); $('cfIn').style.transition = 'transform .35s ease'; $('cfIn').style.transform = ''; floatHome($('whoMe'), function () { $('cube').classList.remove('dragging'); cubeUI(); }); };
     if (DUO) {
-      G.cube.v *= 2; G.cube.owner = ME; G.phase = 'remote'; spinSky(); cubeUI(); toMe();
-      say('You took it. Playing for ' + G.cube.v + '. ' + NAME.them + '’s turn to throw.');
-      save({ phase: 'roll', turn: DUO.other }); return;
+      answerDouble(null, function (od) {
+        G.cube = { v: od.cube.v, owner: ME }; G.phase = 'remote'; spinSky(); cubeUI(); toMe();
+        say('You took it. Playing for ' + G.cube.v + '. ' + NAME.them + '’s turn to throw.');
+      }, true);
+      return;
     }
     G.cube.v *= 2; G.cube.owner = ME; G.phase = 'ai'; spinSky(); cubeUI(); toMe();
     say('You took it. Playing for ' + G.cube.v + '. ' + NAME.them + ' is playing.');
@@ -3842,7 +4130,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   /* You can throw only on your own turn, before a throw of yours is out: never a second die in the opening. */
   function canThrow() {
     if (!G || G.turn !== ME || G.rolling) return false;
-    if (G.phase === 'roll') return true;
+    if (G.phase === 'roll') return !myQueued();
     return G.phase === 'opening' && !D.some(function (d) { return d.live && d.side === ME; });
   }
   function myThrow(from) {
@@ -4051,7 +4339,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   }
   /* House rule: the first game of a match starts with the opening roll; after that the last game's winner starts. */
   var LASTW = null, NEWM = null; /* NEWM: a new match asked for from home, started once the finished one is on screen */
-  function gameOver(winner, dropped, resign) {
+  /* saved: the finished record, when it has already been written (an answer to a double) */
+  function gameOver(winner, dropped, resign, saved) {
     LASTW = winner;
     /* the winning turn goes into the log like any other, so the other phone can watch it before it is told the result */
     if (DUO && !dropped && !resign && winner === ME && G.phase === 'move' && G.hist && G.hist.length) pushLog(turnEntry());
@@ -4063,7 +4352,11 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (dropped) spinSky();
     /* this phone ignores the echo of its own saves, so the finished game is also kept here as the last one known:
        coming back to the board, or starting the next match, then starts from the end, not from before the last move */
-    if (DUO) { DUO.overShown = true; var od = buildDoc({ phase: 'over', result: { winner: seatOf(winner), pts: pts, dropped: !!dropped, gammon: gam, bg: bg, forfeit: !!resign } }); DUO.lastDoc = od; put(DUO, { doc: od }); }
+    cubeAway();
+    if (DUO) {
+      DUO.overShown = true;
+      if (!saved) { var od = buildDoc({ phase: 'over', result: { winner: seatOf(winner), pts: pts, dropped: !!dropped, gammon: gam, bg: bg, forfeit: !!resign } }); DUO.lastDoc = od; DUO.server = od; put(DUO, { doc: od }); }
+    }
     showOver(winner, pts, dropped, gam, bg, !!resign);
   }
   /* Proposal: the end of a game as a note on a café table. The words come from one of five backgammon cultures, picked
@@ -4166,7 +4459,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     }
     paint();
     startSpins(o, function (sp) {
-      var t = sp.ck.t; if (t === pick) return;
+      var t = +sp.cv.parentNode.dataset.t; if (t === pick) return;   /* the colour (0 or 1), not the checker's wood tone */
       pick = t; paint(); if (!reduce) sp.w = (sp.w < 0 ? -1 : 1) * 5.5;
     });
     $('again').addEventListener('click', function () {
@@ -4272,7 +4565,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
      3 s, "saving…" shows beside the match length, so nobody closes the app thinking their move has gone. */
   function put(me, job) {
     me.out = (me.out || 0) + 1; savingMark(me);
-    Promise.resolve().then(function () { return job.doc ? me.ref.set(job.doc) : me.ref.update(job.up); }).then(function () {
+    me.sent = Promise.resolve().then(function () { return job.doc ? me.ref.set(job.doc) : me.ref.update(job.up); }).then(function () {
       me.out--; savingMark(me);
     }, function (e) {
       me.out--; savingMark(me); console.warn('save failed', e);
@@ -4283,7 +4576,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (!me.out) { clearTimeout(me.markT); me.markT = null; if (DUO === me) $('scTo').classList.remove('saving'); return; }
     if (!me.markT) me.markT = setTimeout(function () { me.markT = null; if (DUO === me && me.out) $('scTo').classList.add('saving'); }, 3000);
   }
-  function save(o) { put(DUO, { doc: buildDoc(o) }); }
+  function save(o) { var doc = buildDoc(o); DUO.server = doc; put(DUO, { doc: doc }); }
   function boardToShared(S) {
     S = S || state(); var sA = DUO.seat === 'A', pts = [], bar = {}, off = {};
     for (var i = 0; i <= 24; i++) pts.push(0);
@@ -4299,7 +4592,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     var sc = {}, ld = DUO.lastDoc || {}; sc[DUO.seat] = G.score.me; sc[DUO.other] = G.score.them;
     return { v: ++DUO.V, by: DUO.seat, game: DUO.game, round: ld.round || 0, phase: o.phase, turn: o.turn || null, open: { A: null, B: null },
       board: boardToShared(), dice: o.dice !== undefined ? o.dice : diceToShared(), cube: { v: G.cube.v, owner: G.cube.owner ? seatOf(G.cube.owner) : null },
-      offerBy: o.offerBy || null, score: sc, result: o.result || null, to: MATCH, log: DUO.log || [], race: raceToShared(), ro: G.ro || ld.ro || null, t0: ld.t0 || null, pips: SHOWPIPS, prev: ld.prev || null, col: coloursOf(ld) };
+      offerBy: o.offerBy || null, offerN: o.offerN || null, score: sc, result: o.result || null, to: MATCH, log: DUO.log || [], race: raceToShared(), ro: G.ro || ld.ro || null, t0: ld.t0 || null, pips: SHOWPIPS, prev: ld.prev || null, col: coloursOf(ld) };
   }
   function raceToShared() {
     if (!G.race) return null; var o = { A: null, B: null };
@@ -4336,7 +4629,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     put(DUO, { doc: doc });
   }
   function resetLocal(d) {
-    $('over').hidden = true; hideNote(); DUO.log = []; $('cubeFloat').hidden = true; $('cube').classList.remove('dragging');
+    $('over').hidden = true; hideNote(); DUO.log = []; cubeAway(); DUO.later = null;
     DUO.game = d.game; DUO.openN = {}; DUO.resolved = null; DUO.diceN = null; DUO.diceT = null; DUO.myOpen = null; DUO.overShown = false;
     if (!spin) { skyA = Math.round(skyA / (2 * Math.PI)) * 2 * Math.PI; paintSky(skyA); }
     G = { turn: ME, phase: 'sync', hist: [], cube: { v: 1, owner: null }, score: { me: 0, them: 0 }, rolling: false };
@@ -4387,6 +4680,11 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     D = ordered.concat(rest);
   }
   function applyShared(d, fresh) {
+    DUO.later = null;
+    /* a double that goes in right after their dead throw waits for the throw to have been watched */
+    if (d.phase === 'offered' && !fresh && d.game === DUO.game && (G.phase === 'watch' || G.rolling)) {
+      var me0 = DUO; me0.later = d; setTimeout(function () { if (DUO === me0 && me0.later === d) applyShared(d, false); }, 250); return;
+    }
     stopRewind();
     if (!d.board) { DUO.lastDoc = d; DUO.game = d.game; newGame(true); return; }
     G.deadSaved = false;
@@ -4429,7 +4727,9 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (REPL) REPL.stop();
     /* the summary afterwards only tells what this phone hasn't shown you yet */
     var unseen = fresh ? (DUO.repKey === lkey && DUO.repUnseen ? DUO.repUnseen : toReplay(lg, true)) : null;
-    var repOk = d.phase === 'roll' || d.phase === 'move' || (d.phase === 'over' && !DUO.overShown && !(d.ro && d.ro.pre));
+    /* your own double going in as your turn came: what they played before it is still shown first */
+    var myOffer = d.phase === 'offered' && d.offerBy === DUO.seat;
+    var repOk = d.phase === 'roll' || d.phase === 'move' || myOffer || (d.phase === 'over' && !DUO.overShown && !(d.ro && d.ro.pre));
     if (fresh && repOk && DUO.repKey !== lkey) {
       DUO.repKey = lkey; DUO.repUnseen = unseen; var rep = toReplay(lg);
       if (rep.length && W && !reduce) { replayLog(d, rep); return; }
@@ -4440,14 +4740,14 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     var prev = G.phase;
     if (roReplay) { DUO.overShown = true; replayRollout(d); return; }
     if (d.phase === 'rollout') { G.asking = false; hideNote(); setTurn(sideOf(d.turn)); G.phase = 'rollout'; applyDice(d.dice, false); say('Rolling out the race…'); cubeUI(); return; }
-    if (fresh && (d.phase === 'roll' || d.phase === 'move')) {
+    if (fresh && (d.phase === 'roll' || d.phase === 'move' || myOffer)) {
       setTimeout(function () { if (DUO.lastDoc === d) info(noteFor(unseen)); }, 900);
     }
     if (d.phase === 'opening') { applyOpening(d, fresh); cubeUI(); return; }
     if (d.phase === 'over') {
       G.phase = 'over'; cubeUI(); say('');
       if (!DUO.overShown && d.result) {
-        DUO.overShown = true; $('cubeFloat').hidden = true; $('cube').classList.remove('dragging');
+        DUO.overShown = true; cubeAway();
         if ((d.result.dropped || d.result.forfeit) && prev === 'wait') spinSky();
         var showEnd = function () {
           if (DUO.lastDoc !== d) return;
@@ -4467,19 +4767,33 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
         clearDice(); setTurn(TH);
         if (prev !== 'offered') { G.phase = 'offered'; spinSky(); arriveOffer(); }
         say(NAME.them + ' doubles to ×' + G.cube.v * 2 + '. Tap it to take, or hold and slide to give up.');
-      } else { setTurn(ME); if (prev !== 'wait') { G.phase = 'wait'; if (fresh) spinSky(); } say(NAME.them + ' is thinking about your double…'); }
-      cubeUI(); return;
+      } else {
+        /* it can go in without this phone doing it: the other phone saw your die waiting as it passed the turn */
+        G.offerN = d.offerN || null; setTurn(ME);
+        if (prev !== 'wait') { G.phase = 'wait'; spinSky(); }
+        say(WAITING());
+      }
+      cubeUI(); takenBackCheck(); return;
     }
     var t = sideOf(d.turn);
+    /* their double leaving the board without this phone answering it: they took it back */
+    var backed = false;
+    if (prev === 'offered' && d.phase === 'roll') {
+      backed = d.by === DUO.other; offerGone(); cubeAway(true); hold = null; $('slide').hidden = true; spinSky();
+      floatHome($('cube'), function () { $('cube').classList.remove('dragging'); cubeUI(); });
+    }
     if (t === ME) {
       if (d.phase === 'roll' && d.dice && d.dice.dead && prev === 'remote' && !fresh && d.dice.n !== DUO.diceN) { watchDead(d); cubeUI(); return; }
       if (d.phase === 'roll') {
         if (prev === 'remote' && !fresh) handIn(); else clearDice();
         G.phase = 'roll'; setTurn(ME);
         if (prev === 'wait' && G.cube.owner === TH) {
-          spinSky(); floatHome($('whoThem'), function () { $('cube').classList.remove('dragging'); cubeUI(); });
+          spinSky(); cubeAway(true); floatHome($('whoThem'), function () { $('cube').classList.remove('dragging'); cubeUI(); });
           say(NAME.them + ' took it. Playing for ' + G.cube.v + '. Throw your dice.');
-        } else say(fresh && !lg.length ? 'You won the last game, so you start. Throw your dice.' : 'Your turn. Throw your dice.');
+        } else {
+          if (prev === 'wait') spinSky();
+          say(myQueued() ? 'Your turn. Your double goes in.' : fresh && !lg.length ? 'You won the last game, so you start. Throw your dice.' : 'Your turn. Throw your dice.');
+        }
       } else {
         setTurn(ME); applyDice(d.dice, false); G.phase = 'move'; G.hist = []; afterMyMove(true);
         /* a throw of yours that can't be played at all passes when you open the game; anything else waits for you */
@@ -4491,7 +4805,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       }
     } else {
       setTurn(TH); G.phase = 'remote';
-      if (d.phase === 'roll') { clearDice(); say(fresh && !lg.length ? NAME.them + ' won the last game, so they start.' : NAME.them + '’s turn to throw.'); }
+      if (d.phase === 'roll') { clearDice(); say(backed ? NAME.them + ' took the double back.' : fresh && !lg.length ? NAME.them + ' won the last game, so they start.' : NAME.them + '’s turn to throw.'); }
       else { applyDice(d.dice, !fresh); say(NAME.them + ' is playing.'); }
     }
     cubeUI();
@@ -4568,7 +4882,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     var lg = DUO.log || [], e = lg[lg.length - 1];
     return e && e.s === DUO.other && e.pre && e.m ? e : null;
   }
-  function rewindOffered() { return !!theirTurn() && G.turn === ME && (G.phase === 'roll' || G.phase === 'rolling' || G.phase === 'move' || G.phase === 'rewind') && $('over').hidden; }
+  function rewindOffered() { return !!theirTurn() && G.turn === ME && (G.phase === 'roll' || G.phase === 'rolling' || G.phase === 'move' || G.phase === 'wait' || G.phase === 'rewind') && $('over').hidden; }
   function canRewind() { return !RW && rewindOffered() && !G.rolling && !G.auto && !pass && !FOLD && !CASE.a && !REPL && !drag && !cdrag; }
   var rwShown = '';
   function rewindUI() {
@@ -4581,6 +4895,19 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (reduce) return;
     var t0 = performance.now() + (wait || 0);
     ids.forEach(function (id) { var c = ck[id]; c.place = { t0: t0, dur: ms, fx: c.x, fy: c.y }; });
+  }
+  function movesOf(m) { return m ? m.split(' ').map(function (x) { var q = x.split('.'); return { from: +q[0], to: +q[1], d: +q[2] }; }) : []; }
+  /* one checker moved at the pace you can follow (at once if `quick`); false if there is no checker to move */
+  function glideMove(side, m, quick) {
+    var fk = m.from === 25 ? 'bar-' + side : absOf(side, m.from), id = stacks[fk][stacks[fk].length - 1];
+    if (id === undefined) return false;
+    var to = m.to === 0 ? null : stacks[absOf(side, m.to)], hit = to && to.length === 1 && ck[to[0]].side !== side ? to[0] : null;
+    moveOne(side, m.from, m.to, m.d, true);
+    if (quick) { ck[id].place = null; ck[id].fly = false; if (hit !== null) { ck[hit].place = null; ck[hit].fly = false; } return true; }
+    slowGlide([id], REW.step);
+    /* a hit checker leaves for the bar as the other one lands on it */
+    if (hit !== null) slowGlide([hit], REW.step, REW.step * 0.8);
+    return true;
   }
   function whereAll() { var w = {}; Object.keys(stacks).forEach(function (k) { stacks[k].forEach(function (id) { w[id] = k; }); }); return w; }
   function startRewind() {
@@ -4600,20 +4927,14 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     var is = whereAll();
     slowGlide(Object.keys(is).filter(function (id) { return is[id] !== was[id]; }), REW.back);
     (e.d[0] === e.d[1] ? [e.d[0], e.d[0], e.d[0], e.d[0]] : e.d).forEach(function (v) { placeDie(TH, v); });
-    var ms = typeof e.m === 'string' ? e.m.split(' ').map(function (x) { var q = x.split('.'); return { from: +q[0], to: +q[1], d: +q[2] }; }) : e.m;
+    var ms = typeof e.m === 'string' ? movesOf(e.m) : e.m;
     var bar0 = state().bar.me, bar1 = state().bar.them;
     function cap() { showNote(esc(capFor({ d: e.d }, TH, state().bar.me - bar0, bar1, false)), ME); }
     cap(); say('Watching it again. Tap the board to skip.'); cubeUI();
     function at(t, fn) { R.tm.push(setTimeout(function () { if (RW === R) fn(); }, t)); }
     ms.forEach(function (m, i) {
       at(REW.back + REW.first + REW.gap * i, function () {
-        var fk = m.from === 25 ? 'bar-them' : absOf(TH, m.from), id = stacks[fk][stacks[fk].length - 1];
-        if (id === undefined) { stopRewind(); return; }
-        var to = m.to === 0 ? null : stacks[absOf(TH, m.to)], hit = to && to.length === 1 && ck[to[0]].side === ME ? to[0] : null;
-        moveOne(TH, m.from, m.to, m.d, true);
-        slowGlide([id], REW.step);
-        /* a hit checker leaves for the bar as the other one lands on it */
-        if (hit !== null) slowGlide([hit], REW.step, REW.step * 0.8);
+        if (!glideMove(TH, m)) { stopRewind(); return; }
         cap();
       });
     });
@@ -4746,7 +5067,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   }
   function joinDuo(seat) {
     if (DUO && DUO.unsub) DUO.unsub();
-    DUO = { seat: seat, other: seat === 'A' ? 'B' : 'A', ref: DB.doc('games/' + (window.GAMEID || 'duo')), V: 0, out: 0, game: null, openN: {}, first: true, lastDoc: null };
+    DUO = { seat: seat, other: seat === 'A' ? 'B' : 'A', ref: DB.doc('games/' + (window.GAMEID || 'duo')), path: 'games/' + (window.GAMEID || 'duo'), V: 0, out: 0, game: null, openN: {}, first: true, lastDoc: null };
     setNames(); resetLocal({ game: null }); say('Joining the shared game…'); $('scTo').classList.remove('saving');
     var me = DUO, timer = setTimeout(function () { if (DUO === me) say('Can’t reach the shared game yet.'); }, 10000);
     me.unsub = me.ref.onSnapshot(function (snap) {
@@ -4757,6 +5078,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       if (!snap.exists) { if (snap.metadata && snap.metadata.fromCache) return; if (me.first) { me.first = false; newGame(true); } return; }
       var d = snap.data(), fresh = me.first; me.first = false;
       if (!d) return;
+      me.server = d;
       /* an invitation turned down: no match on the table. Opened from home, the board starts a new one; if it was
          open here waiting, it closes (home tells you). */
       if (!d.board) {
@@ -4772,9 +5094,10 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       me.V = Math.max(me.V, d.v || 0);
       /* the board is put away (the app's home is showing): keep the news until it is opened again, so what the other
          player did plays there as missed turns, and the end of a game is never counted as seen behind your back */
-      if (me.away) { me.pending = d; return; }
+      if (me.away) { me.pending = d; armCheck(); return; }
       applyShared(d, fresh);
     }, function (e) { clearTimeout(timer); if (DUO === me) say('Lost the shared game' + (e && e.code ? ' (' + e.code + ')' : '') + '. Reload to try again.'); });
+    watchArms(me);
   }
   function leaveDuo() {
     if (DUO && DUO.unsub) DUO.unsub();
@@ -4809,7 +5132,15 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       },
       update: function (d) { return new Promise(function (r, j) { setTimeout(function () { var v = read(p); if (!v) { j({ code: 'invalid_argument' }); return; } localStorage.setItem('mock:' + p, JSON.stringify(merge(v, d))); emit(p); r(); }, 120); }); },
       onSnapshot: function (fn) { var s = { p: p, fn: fn }; subs.push(s); setTimeout(function () { fn(snap(p)); }, 60); return function () { subs = subs.filter(function (x) { return x !== s; }); }; }
-    }; } };
+    }; },
+      /* like a Firebase transaction: read what the server holds now, and write in the same breath */
+      swap: function (paths, fn) {
+        return new Promise(function (r) { setTimeout(function () {
+          var w = fn(paths.map(function (p) { try { return JSON.parse(localStorage.getItem('mock:' + p)); } catch (e) { return null; } }));
+          if (w) w.forEach(function (d, i) { if (!d) return; localStorage.setItem('mock:' + paths[i], JSON.stringify(d)); emit(paths[i]); });
+          r(w);
+        }, ECHO ? 150 + Math.random() * 450 : 120); });
+      } };
   }
   function connect() {
     var q = location.search, use = window.claude && window.claude.use ? window.claude.use('db') : Promise.resolve(/[?&]mock/.test(q) ? mockDb() : (window.fbDb ? window.fbDb() : null));
@@ -4885,7 +5216,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 
   /* ---------- start ---------- */
   function start() {
-    $('over').hidden = true; hideNote();
+    $('over').hidden = true; hideNote(); cubeAway();
     if (!spin) { skyA = Math.round(skyA / (2 * Math.PI)) * 2 * Math.PI; paintSky(skyA); }
     var lw = G && G.phase === 'over' ? LASTW : null;
     var keep = G ? G.score : (OPP.score || { me: 0, them: 0 }); $('scTo').textContent = 'match to ' + MATCH;

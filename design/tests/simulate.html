@@ -208,7 +208,7 @@
       (T.DUO ? ' V' + T.DUO.V + ' out' + (T.DUO.out || 0) + (T.DUO.away ? ' away' : '') + ' last v' + (T.DUO.lastDoc && T.DUO.lastDoc.v) : '') + ' “' + $$(w, 'status').textContent + '”';
   }
   /* ---------- one phone's decisions ---------- */
-  var acted = 0, stats = { throws: 0, steps: 0, undos: 0, doubles: 0, takes: 0, drops: 0, giveups: 0, races: 0, reloads: 0, reopens: 0, games: 0, matches: 0 };
+  var acted = 0, stats = { throws: 0, steps: 0, undos: 0, doubles: 0, takes: 0, drops: 0, giveups: 0, races: 0, takebacks: 0, queued: 0, reloads: 0, reopens: 0, games: 0, matches: 0 };
   function act(w) {
     var T = w.__T; if (!T || !T.G || !T.stacks || $$(w, 'gv').hidden) return false;
     var G = T.G, now = Date.now();
@@ -226,9 +226,12 @@
     if (G.phase === 'invite') { var inv = w.document.querySelector('#over .card3.inv'); if (!inv) return false; if (Math.random() < 0.5) { var off = inv.querySelector('.pc:not(.on) canvas'); off.dispatchEvent(new w.PointerEvent('pointerdown', { bubbles: true, pointerId: 9, clientX: 1 })); off.dispatchEvent(new w.PointerEvent('pointerup', { bubbles: true, pointerId: 9, clientX: 1 })); } stats.invites = (stats.invites || 0) + 1; w.document.getElementById('again').click(); return true; }
     if (G.asking) { var btn = w.document.querySelector('#note button[data-a="' + (Math.random() < 0.6 ? 1 : 0) + '"]'); if (btn) { stats.races++; btn.click(); return true; } return false; }
     if (T.REPL && Math.random() < 0.3) { T.REPL.skip && T.REPL.skip(); return true; }
+    /* the doubling die at any time: put in ahead of a turn, or taken back before it is answered */
+    if (T.CUBE && T.CUBE.at && Math.random() < 0.04) { stats.takebacks++; T.takeBack(); return true; }
+    if (T.canQueue && T.canQueue() && Math.random() < 0.025) { stats.queued++; T.cubeDropped(); return true; }
     if (G.auto || G.rolling) return false;
     if (T.canForfeit() && Math.random() < 0.0015) { stats.giveups++; T.forfeit(); return true; }
-    if (G.phase === 'offered' && G.turn === T.TH) { if (Math.random() < 0.8) { stats.takes++; T.takeDouble(); } else { stats.drops++; T.dropDouble(); } return true; }
+    if (G.phase === 'offered' && G.turn === T.TH) { if (Math.random() < 0.5) return false; if (Math.random() < 0.8) { stats.takes++; T.takeDouble(); } else { stats.drops++; T.dropDouble(); } return true; }
     if (T.canThrow()) {
       if (G.phase === 'roll' && $$(w, 'cube').classList.contains('live') && Math.random() < 0.08) { stats.doubles++; T.offerMine(); return true; }
       stats.throws++; T.myThrow(null); return true;

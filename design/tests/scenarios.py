@@ -362,6 +362,232 @@ def invite_old_friend(r):
         for p in (a, b): p.ws.call('Page.close')
 
 
+# ---------- the doubling die: put in at any time, taken back until it is answered ----------
+def centre(p, sel):
+    return p.js("(function(){var r=document.querySelector(%s).getBoundingClientRect();return [r.left+r.width/2,r.top+Math.min(r.height,56)/2];})()" % json.dumps(sel))
+
+
+def half(p, mine=True):
+    """a spot well inside one half of the playing area (yours is the right one)"""
+    return p.js("(function(){var r=document.getElementById('board').getBoundingClientRect();return [r.left+r.width*%s,r.top+r.height*0.4];})()" % ('0.72' if mine else '0.28'))
+
+
+def drag(p, a, b, steps=10):
+    p.ws.call('Input.dispatchTouchEvent', type='touchStart', touchPoints=[{'x': a[0], 'y': a[1]}])
+    for i in range(1, steps + 1):
+        p.ws.call('Input.dispatchTouchEvent', type='touchMove', touchPoints=[{'x': a[0] + (b[0] - a[0]) * i / steps, 'y': a[1] + (b[1] - a[1]) * i / steps}])
+        time.sleep(0.03)
+    p.ws.call('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
+
+
+def drop_die(p): drag(p, centre(p, '#cube'), half(p))
+def drag_back(p): drag(p, centre(p, '#cubeFloat'), centre(p, '#cube'))
+def double_tap_die(p):
+    c = centre(p, '#cubeFloat'); p.tap(*c); time.sleep(0.12); p.tap(*c)
+
+
+def fields(r, p):
+    d = r.doc(p); return (d['phase'], d['turn'], d.get('offerBy'), d['cube']['v'], d['cube']['owner'])
+
+
+def both(r, **kw):
+    a, b = r.phone('A'), r.phone('B')
+    r.seed(a, gdoc(**kw)); r.open(a); r.open(b); time.sleep(4)
+    return a, b
+
+
+def close(*ps):
+    for p in ps: p.ws.call('Page.close')
+
+
+def double_take_back(r):
+    """Quad doubles and takes it back, by dragging the die off the board and by tapping it twice; Nolf sees it go."""
+    for how, undo in (('dragged back', drag_back), ('tapped twice', double_tap_die)):
+        a, b = both(r, phase='roll', turn='A', by='B')
+        drop_die(a)
+        r.check(r.until(b, "__T.G.phase === 'offered'", 8), how + ': Nolf is doubled (%s)' % [fields(r, a)], b)
+        time.sleep(2)
+        r.screen(a, how + ', double waiting for an answer')
+        undo(a)
+        r.check(r.until(a, "__T.G.phase === 'roll' && __T.canThrow()", 5), how + ': Quad has it back and can throw (%s, “%s”)' % (a.js('__T.G.phase'), r.status(a)), a)
+        r.check(r.until(b, "__T.G.phase === 'remote'", 5) and 'took the double back' in r.status(b), how + ': Nolf is told (%s, “%s”)' % (b.js('__T.G.phase'), r.status(b)), b)
+        r.check(fields(r, a) == ('roll', 'A', None, 1, None), how + ': the shared game is Quad to throw, cube at 1 (%s)' % [fields(r, a)])
+        time.sleep(1.5); r.screen(a, how + ', after'); r.screen(b, how + ', after')
+        drop_die(a)
+        r.check(r.until(b, "__T.G.phase === 'offered'", 8), how + ': he can double again', b)
+        time.sleep(2); b.js('__T.takeDouble()')
+        r.check(r.until(a, "__T.G.phase === 'roll' && __T.G.cube.v === 2", 8), how + ': Nolf takes it, for 2 (%s)' % [fields(r, a)], a)
+        time.sleep(1.5); r.screen(a, how + ', taken'); r.screen(b, how + ', taken')
+        close(a, b)
+
+
+def double_too_late(r):
+    """The two answers cross: whoever reaches the shared game first counts."""
+    a, b = both(r, phase='roll', turn='A', by='B')
+    drop_die(a); r.until(b, "__T.G.phase === 'offered'", 8); time.sleep(2)
+    a.background(); b.js('__T.takeDouble()'); time.sleep(1.5); a.foreground()
+    a.js('__T.takeBack()'); time.sleep(2.5)
+    r.check(fields(r, a) == ('roll', 'A', None, 2, 'B'), 'taken first: taking it back changes nothing (%s)' % [fields(r, a)], a)
+    r.check(a.js('__T.G.cube.v') == 2 and b.js('__T.G.cube.v') == 2, 'both phones play for 2', a)
+    r.screen(a, 'after being too late'); close(a, b)
+    a, b = both(r, phase='roll', turn='A', by='B')
+    drop_die(a); r.until(b, "__T.G.phase === 'offered'", 8); time.sleep(2)
+    b.background(); drag_back(a); time.sleep(1.5); b.foreground(); b.js('__T.takeDouble()'); time.sleep(3)
+    r.check(fields(r, a) == ('roll', 'A', None, 1, None), 'taken back first: Nolf’s Take changes nothing (%s)' % [fields(r, a)], b)
+    r.check(b.js("__T.G.phase === 'remote' && __T.G.cube.v === 1"), 'Nolf’s board is back to waiting, cube at 1 (%s, “%s”)' % (b.js('__T.G.phase'), r.status(b)), b)
+    r.screen(b, 'after a Take that came too late'); close(a, b)
+
+
+def double_reload(r):
+    """A phone reloaded while its double waits shows the die on the board, and can still take it back."""
+    a = r.phone('A'); r.seed(a, gdoc(phase='offered', turn='A', offerBy='A', offerN='x1', by='A')); r.open(a)
+    r.check(r.until(a, "__T.G.phase === 'wait' && __T.CUBE.at === 'wait'", 8), 'the die is on the board', a)
+    time.sleep(2); r.screen(a, 'opened while the double waits')
+    a.size(True); time.sleep(0.8); a.size(False); time.sleep(1.5); r.screen(a, 'turned upright and back')
+    drag_back(a)
+    r.check(r.until(a, "__T.G.phase === 'roll'", 5), 'and it can be taken back', a)
+    close(a)
+
+
+def double_ahead(r):
+    """Quad puts his double in during Nolf's turn: it waits on his side, and goes in when Nolf passes."""
+    for what in ('watching', 'board closed', 'app gone'):
+        a, b = both(r, phase='move', turn='B', by='B', board=board(MID), dice={'by': 'B', 'n': 'n1', 't': None, 'list': [{'v': 5, 'used': False}, {'v': 1, 'used': False}]})
+        drop_die(a)
+        r.check(r.until(a, "__T.CUBE.at === 'queued'", 5), what + ': the die waits on Quad’s side (%s, “%s”)' % (a.js('__T.G.phase'), r.status(a)), a)
+        time.sleep(1.5); r.screen(a, what + ', die waiting for the turn')
+        r.check(fields(r, a)[0] == 'move' and b.js("__T.G.phase === 'move' && !__T.CUBE.at"), what + ': Nolf plays on, none the wiser')
+        if what == 'board closed': a.js('BG.close()')
+        if what == 'app gone': a.go('about:blank') if False else a.ws.call('Page.navigate', url='about:blank')
+        b.js("var S=__T.state(), p=__T.plays(S, __T.ME, [5,1], 1)[0].path; p.forEach(function(m){__T.stepMove(m.from,m.to,m.d)}); __T.afterMyMove(); __T.handOver(null)")
+        r.check(r.until(b, "__T.G.phase === 'offered'", 10), what + ': as Nolf passes, he is doubled (%s)' % [fields(r, b)], b)
+        r.check(fields(r, b) == ('offered', 'A', 'A', 1, None), what + ': the shared game says so (%s)' % [fields(r, b)])
+        if what == 'board closed': r.open(a)
+        if what == 'app gone': a.go(APP + '?mock&t=%d' % (time.time() * 1000)); r.open(a)
+        r.check(r.until(a, "__T.G && __T.G.phase === 'wait' && __T.CUBE.at === 'wait'", 25), what + ': Quad sees his double with Nolf (%s, “%s”)' % (a.js('__T.G && __T.G.phase'), r.status(a)), a)
+        time.sleep(2.5); r.screen(a, what + ', double gone in'); r.screen(b, what + ', doubled')
+        drag_back(a)
+        r.check(r.until(a, "__T.G.phase === 'roll' && __T.canThrow()", 5), what + ': he can still take it back', a)
+        time.sleep(2)
+        r.check(fields(r, a) == ('roll', 'A', None, 1, None), what + ': and it does not go in again (%s)' % [fields(r, a)], a)
+        r.screen(b, what + ', taken back')
+        close(a, b)
+
+
+def double_ahead_taken_back(r):
+    """A die put in ahead and taken back before the turn does not go in."""
+    a, b = both(r, phase='move', turn='B', by='B', board=board(MID), dice={'by': 'B', 'n': 'n1', 't': None, 'list': [{'v': 5, 'used': False}, {'v': 1, 'used': False}]})
+    drop_die(a); r.until(a, "__T.CUBE.at === 'queued'", 5); time.sleep(1); drag_back(a)
+    r.check(r.until(a, "!__T.CUBE.at && __T.canQueue()", 5), 'back on the rail', a)
+    time.sleep(1.5); r.screen(a, 'taken back before the turn')
+    b.js("var S=__T.state(), p=__T.plays(S, __T.ME, [5,1], 1)[0].path; p.forEach(function(m){__T.stepMove(m.from,m.to,m.d)}); __T.afterMyMove(); __T.handOver(null)")
+    time.sleep(4)
+    r.check(fields(r, a) == ('roll', 'A', None, 1, None) and a.js('__T.canThrow()'), 'Quad simply throws (%s)' % [fields(r, a)], a)
+    close(a, b)
+
+
+def double_after_own_throw(r):
+    """Put in after your own throw: it waits for the turn after theirs; the dead-throw pass sends it too."""
+    a, b = both(r, phase='move', turn='A', by='A', board=board(MID), dice={'by': 'A', 'n': 'n1', 't': None, 'list': [{'v': 6, 'used': False}, {'v': 5, 'used': False}]})
+    drop_die(a)
+    r.check(r.until(a, "__T.CUBE.at === 'queued' && __T.G.phase === 'move'", 5), 'it waits while Quad moves (%s)' % a.js('__T.G.phase'), a)
+    time.sleep(1); r.screen(a, 'die waiting during his own move')
+    a.js("var S=__T.state(), p=__T.plays(S, __T.ME, [6,5], 1)[0].path; p.forEach(function(m){__T.stepMove(m.from,m.to,m.d)}); __T.afterMyMove(); __T.handOver(null)")
+    time.sleep(2.5)
+    r.check(fields(r, a)[:2] == ('roll', 'B'), 'it stays through his own pass: Nolf to throw (%s)' % [fields(r, a)], a)
+    b.js('__T.myThrow(null)')
+    r.until(b, "__T.G.phase === 'move' && !__T.G.rolling || __T.G.phase === 'remote'", 12)
+    b.js("if (__T.G.phase === 'move' && !__T.G.auto) { var S=__T.state(), v=__T.remaining().map(function(d){return d.v}), p=__T.plays(S, __T.ME, v, 1)[0].path; p.forEach(function(m){__T.stepMove(m.from,m.to,m.d)}); __T.afterMyMove(); __T.handOver(null) }")
+    r.check(r.until(b, "__T.G.phase === 'offered'", 15), 'after Nolf’s turn it goes in (%s)' % [fields(r, b)], b)
+    time.sleep(2); b.js('__T.dropDouble()')
+    r.check(r.until(a, OVER, 10), 'Nolf passes: Quad wins a point (%s)' % [fields(r, a)], a)
+    time.sleep(1); r.screen(a, 'end after a pass'); r.screen(b, 'end after a pass')
+    close(a, b)
+
+
+def double_own_phone(r):
+    """A die still waiting when its owner opens the game on their turn (the other phone never sent it) goes in then."""
+    a = r.phone('A'); r.seed(a, gdoc(phase='roll', turn='A', by='B'))
+    a.js("localStorage.setItem('mock:games/%s_dblA', JSON.stringify({game: 1, v: 1, on: true, n: 'q1', t: 1}))" % GID)
+    r.open(a)
+    r.check(r.until(a, "__T.G.phase === 'wait' && __T.CUBE.at === 'wait'", 12), 'it goes in (%s, “%s”)' % (a.js('__T.G.phase'), r.status(a)), a)
+    r.check(fields(r, a) == ('offered', 'A', 'A', 1, None), 'the shared game says so (%s)' % [fields(r, a)])
+    time.sleep(2.5); r.screen(a, 'sent in on opening')
+    close(a)
+
+
+def double_computer(r):
+    """Against the Computer: a die put in during its turn goes to it when yours comes."""
+    a = r.phone('A')
+    a.js("BG.open({id: 'bot', name: 'Computer', ini: 'bot', to: 5, level: 'beginner'})"); time.sleep(4)
+    # the opening roll (again after a tie), until someone is playing
+    for _ in range(40):
+        if a.js("__T.G.phase === 'move' || __T.G.phase === 'ai'"): break
+        a.js("if (__T.canThrow()) __T.myThrow(null)"); time.sleep(1)
+    if a.js("__T.G.phase === 'move'"):
+        r.until(a, "!__T.G.rolling && __T.remaining().length > 0", 5)
+        a.js("var S=__T.state(), v=__T.remaining().map(function(d){return d.v}), p=__T.plays(S, __T.ME, v, 1)[0].path; p.forEach(function(m){__T.stepMove(m.from,m.to,m.d)}); __T.afterMyMove(); __T.handOver(null)")
+    r.check(r.until(a, "__T.G.phase === 'ai' && __T.canQueue()", 12), 'the Computer is playing (%s)' % a.js('__T.G.phase'), a)
+    drop_die(a)
+    r.check(r.until(a, "__T.CUBE.at === 'queued' || __T.G.phase === 'wait'", 3), 'the die waits', a)
+    ok = r.until(a, "__T.G.phase === 'wait' || __T.G.phase === 'offered' || __T.G.cube.v === 2 || __T.G.phase === 'over'", 40)
+    r.check(ok, 'it goes in when the turn comes (%s, “%s”)' % (a.js('__T.G.phase'), r.status(a)), a)
+    r.check(r.until(a, "__T.G.cube.v === 2 || __T.G.phase === 'over'", 30), 'and the Computer answers (%s)' % r.status(a), a)
+    time.sleep(1.5); r.screen(a, 'after the Computer’s answer')
+    close(a)
+
+
+def double_accounts(r):
+    """With accounts (the deployed page on a fake Firebase): the die put in ahead, sent in, taken back and taken, through
+    the real adapter's one-step writes."""
+    ck = {'m': 'bone', 't': 2, 'f': 'rosette', 'i': 'brass', 'a': 0.2, 's': 4242}
+    start = gdoc(phase='move', turn='B', by='B', board=board(MID), dice={'by': 'B', 'n': 'n1', 't': None, 'list': [{'v': 5, 'used': False}, {'v': 1, 'used': False}]})
+    seed = {'players/ua': {'name': 'Quad', 'ck': ck, 'elo': 1500, 't': 1}, 'players/ub': {'name': 'Nolf', 'ck': ck, 'elo': 1500, 't': 2},
+            'games/ua_ub': {'j': json.dumps(start), 't': 1}}
+    a = cloud_phone(r, 'ua')
+    a.js("Object.keys(localStorage).forEach(function(k){ if (/^fb:|^bgEnd:|^bgSeen:|^newMatch/.test(k)) localStorage.removeItem(k); });" +
+         ''.join("localStorage.setItem('fb:%s', %s);" % (k, json.dumps(json.dumps(v))) for k, v in seed.items()) + "location.reload()")
+    time.sleep(1); r.until(a, "!!window.BG && document.querySelectorAll('.star').length >= 2", 10)
+    b = cloud_phone(r, 'ub'); r.until(b, "document.querySelectorAll('.star').length >= 2", 10)
+    op = "BG.open({id: '%s', gid: 'ua_ub', seat: '%s', seats: {A: {name: 'Quad', ini: 'ua'}, B: {name: 'Nolf', ini: 'ub'}}, name: '%s', ini: '%s', to: 5, pips: true, newMatch: false})"
+    a.seat, b.seat = 'A', 'B'
+    a.size(False); b.size(False); a.js(op % ('ub', 'A', 'Nolf', 'ub')); b.js(op % ('ua', 'B', 'Quad', 'ua')); time.sleep(4.5)
+    game = lambda: json.loads(json.loads(a.js("localStorage.getItem('fb:games/ua_ub')"))['j'])
+    state = lambda: (lambda d: (d['phase'], d['turn'], d.get('offerBy'), d['cube']['v'], d['cube']['owner']))(game())
+    drop_die(a)
+    r.check(r.until(a, "!!localStorage.getItem('fb:games/ua_ub_dblA')", 5), 'the waiting die is kept beside the game (games/ua_ub_dblA)', a)
+    b.js("var S=__T.state(), p=__T.plays(S, __T.ME, [5,1], 1)[0].path; p.forEach(function(m){__T.stepMove(m.from,m.to,m.d)}); __T.afterMyMove(); __T.handOver(null)")
+    r.check(r.until(b, "__T.G.phase === 'offered'", 10), 'as Nolf passes, he is doubled (%s)' % [state()], b)
+    r.check(r.until(a, "__T.G.phase === 'wait'", 8), 'Quad sees it with Nolf (%s)' % a.js('__T.G.phase'), a)
+    time.sleep(2); r.screen(a, 'double gone in'); r.screen(b, 'doubled')
+    drag_back(a)
+    r.check(r.until(a, "__T.G.phase === 'roll'", 5) and r.until(b, "__T.G.phase === 'remote'", 5), 'taken back (%s)' % [state()], a)
+    time.sleep(2)
+    r.check(state() == ('roll', 'A', None, 1, None), 'and it stays back (%s)' % [state()])
+    drop_die(a); r.check(r.until(b, "__T.G.phase === 'offered'", 8), 'offered again', b)
+    time.sleep(2); b.js('__T.takeDouble()')
+    r.check(r.until(a, "__T.G.phase === 'roll' && __T.G.cube.v === 2", 8), 'Nolf takes it (%s)' % [state()], a)
+    time.sleep(1.5); r.screen(a, 'taken'); r.screen(b, 'taken')
+    for p in (a, b): p.ws.call('Page.close')
+
+
+def rollout_pace(r):
+    """A rolled-out race moves at the pace of watching their move again: about half a second between checkers, and a
+    second between the dice and the first of them."""
+    a, b = r.phone('A'), r.phone('B')
+    r.seed(a, gdoc(phase='roll', turn='A', by='B', board=board(RACE), race={'A': None, 'B': True}, score={'A': 1, 'B': 1}))
+    r.open(a); r.until(a, "__T.G.asking && !!document.querySelector('#note button[data-a=\"1\"]')", 8)
+    a.js("var last=null,t0=performance.now();window.__trace=[];setInterval(function(){if(__T.G.phase!=='rollout')return;var s=%s;if(s!==last){last=s;__trace.push(performance.now()-t0)}},10);document.querySelector('#note button[data-a=\"1\"]').click()" % COUNTS)
+    time.sleep(9)
+    t = a.js('__trace'); gaps = [t[i + 1] - t[i] for i in range(len(t) - 1)]
+    r.check(len(gaps) >= 4 and min(gaps) > 420, 'no two moves closer than half a second (%s)' % [round(g) for g in gaps[:10]], a)
+    r.check(any(2200 < g < 2800 for g in gaps), 'the next side’s first move comes after the rest and its dice')
+    a.tap(300, 200)
+    r.check(r.until(a, OVER, 5), 'a tap still jumps to the end', a)
+    time.sleep(0.8); r.screen(a, 'after skipping')
+    close(a, b)
+
+
 # ---------- watching their move again ----------
 def their_turn_doc(double=False, **kw):
     """Quad to throw; Nolf's last turn is in the log. 6-5 with a hit on Quad's blot, or double 2s."""
@@ -536,7 +762,8 @@ def pinch_variants(r):
     go('a drag with a thumb resting', drag_with_thumb, False)
 
 
-SCENARIOS = [invite_new_match, invite_old_friend, elo_after_match,offer_upright, offer_rotate_twice, open_variants, reopen_variants, wiped_pictures, rollout_variants, pinch_variants, rewind_move, rewind_mid_turn, rewind_computer]
+SCENARIOS = [invite_new_match, invite_old_friend, elo_after_match,offer_upright, offer_rotate_twice, open_variants, reopen_variants, wiped_pictures, rollout_variants, pinch_variants, rewind_move, rewind_mid_turn, rewind_computer,
+             double_take_back, double_too_late, double_reload, double_ahead, double_ahead_taken_back, double_after_own_throw, double_own_phone, double_computer, double_accounts, rollout_pace]
 
 if __name__ == '__main__':
     want = sys.argv[1:]
@@ -548,6 +775,7 @@ if __name__ == '__main__':
             r = Run(c, f.__name__)
             try: f(r)
             except Exception: r.fails.append('crashed'); traceback.print_exc()
+            c.close_tabs()
             results.append((f.__name__, r.n, r.fails))
     finally:
         c.close()

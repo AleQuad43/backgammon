@@ -185,7 +185,10 @@ window.fbDb = function () {
     update: function (d) { return fs.runTransaction(function (tx) { return tx.get(r).then(function (s) {
       var v = val(s); if (!v) throw { code: 'invalid_argument' }; tx.set(r, { j: JSON.stringify(merge(v, d)), t: Date.now() }); }); }); },
     onSnapshot: function (fn) { return r.onSnapshot(function (s) { var v = val(s); fn({ exists: !!v, data: function () { return v; }, metadata: s.metadata }); }); }
-  }; } };
+  }; },
+    /* several records read and written in one step (fn gets what is there and returns what to write, or null) */
+    swap: function (paths, fn) { var refs = paths.map(function (p) { return fs.doc(p); }); return fs.runTransaction(function (tx) {
+      return Promise.all(refs.map(function (r) { return tx.get(r); })).then(function (ss) { var w = fn(ss.map(val)); if (w) w.forEach(function (d, i) { if (d) tx.set(refs[i], { j: JSON.stringify(d), t: Date.now() }); }); return w; }); }); } };
 };
 if ('serviceWorker' in navigator) addEventListener('load', function () { navigator.serviceWorker.register('sw.js'); });
 </script>

@@ -52,11 +52,15 @@ rewrite starts.
   player throws their own dice, also from the bar or shut out, and moves their own checkers. A throw with no move at
   all just says so and the turn passes (no checker moves). Turns alternate one for one; the race roll-out, agreed by
   both, is the only exception.
-- Race roll-out: when it's a pure race, both may agree to roll it out automatically; the other phone replays it.
+- Race roll-out: when it's a pure race, both may agree to roll it out automatically; the other phone replays it. It
+  plays at the same pace as watching their move again (about half a second between checkers).
 - Missed turns replay move by move with a short caption, then a summary. Tap to skip.
 
 ## Doubling and giving up
 - Drag the red cube from the rail onto the board to offer (it turns over, ×2).
+- The cube can go onto the board at any time, also during their turn or after your own throw: it waits on your side and
+  goes in by itself when your turn comes, even if your phone is closed.
+- Until the other player has answered, you can always take your double back: drag it off the board, or tap it twice.
 - Receiving: sky turns to you, big ×2; tap = take, hold and slide = give up.
 - Give up the match: pinch the board shut with two fingers; only then it asks "Give up the match?".
 

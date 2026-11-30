@@ -27,7 +27,7 @@ hook = """
   window.__T = { get G() { return G; }, get D() { return D; }, get DUO() { return DUO; }, get stacks() { return stacks; }, get REPL() { return REPL; }, get FOLD() { return FOLD; }, get RW() { return RW; }, canRewind: canRewind, get TONE() { return typeof TONE === 'undefined' ? null : TONE; },
     ME: ME, TH: TH, state: state, plays: plays, legal: legal, remaining: remaining, anyMove: anyMove, canThrow: canThrow, canPass: canPass, canForfeit: canForfeit,
     myThrow: myThrow, stepMove: stepMove, afterMyMove: afterMyMove, handOver: handOver, takeDouble: takeDouble, dropDouble: dropDouble, offerMine: offerMine,
-    undoFrom: undoFrom, stepsOf: stepsOf, forfeit: forfeit, canDouble: canDouble, isRace: isRace, closedOut: closedOut, tapMove: tapMove,
+    undoFrom: undoFrom, stepsOf: stepsOf, takeBack: takeBack, canQueue: canQueue, canOfferNow: canOfferNow, myQueued: myQueued, cubeDropped: cubeDropped, get CUBE() { return CUBE; }, forfeit: forfeit, canDouble: canDouble, isRace: isRace, closedOut: closedOut, tapMove: tapMove,
     get ck() { return ck; }, get L() { return L; }, get W() { return W; }, get H() { return H; }, get CASE() { return CASE; }, posOf: posOf, offerPos: offerPos, cvClient: cvClient,
     /* (older builds have no cachesOk: the same test, done here) */
     cachesOk: typeof cachesOk === 'function' ? cachesOk : function () {
@@ -80,6 +80,14 @@ hook = """
           if (cf.style.visibility === 'hidden' || r.width < 5) out.push('their double: the cube to tap is invisible');
           else if (x < cr.left || x > cr.right || y < cr.top || y > cr.bottom) out.push('their double: the cube to tap is off the board, at ' + Math.round(x) + ',' + Math.round(y) + ' (board ' + Math.round(cr.left) + '–' + Math.round(cr.right) + ' × ' + Math.round(cr.top) + '–' + Math.round(cr.bottom) + ')');
           else { var op = offerPos(), oc = cvClient(op[0], op[1]); if (Math.hypot(oc[0] - x, oc[1] - y) > 40) out.push('their double: the cube shows at ' + Math.round(x) + ',' + Math.round(y) + ' but a tap counts at ' + Math.round(oc[0]) + ',' + Math.round(oc[1])); }
+        }
+      } else if (typeof CUBE !== 'undefined' && CUBE.at && !cdrag) {
+        /* your own die lying on the board (waiting for your turn, or for their answer) */
+        if (!cf.getAnimations().length) {
+          var q = cf.getBoundingClientRect(), qx = q.left + q.width / 2, qy = q.top + q.height / 2;
+          if (cf.hidden || cf.classList.contains('away') || cf.style.visibility === 'hidden' || q.width < 5) out.push('your double on the board is invisible (' + CUBE.at + ', phase ' + G.phase + ')');
+          else if (qx < cr.left || qx > cr.right || qy < cr.top || qy > cr.bottom) out.push('your double is off the board, at ' + Math.round(qx) + ',' + Math.round(qy));
+          else if (!document.elementFromPoint(qx, qy) || !cf.contains(document.elementFromPoint(qx, qy))) out.push('your double on the board cannot be touched (' + CUBE.at + ')');
         }
       } else if (G.phase !== 'wait' && !cdrag) {
         if (!cf.hidden) out.push('a floating cube is left on screen (phase ' + G.phase + ')');

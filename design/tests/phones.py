@@ -60,6 +60,7 @@ class WS:
 class Chrome:
     def __init__(self, port=9344):
         self.port = port
+        self.open = []
         self.prof = tempfile.mkdtemp(prefix='bgphones')
         self.proc = subprocess.Popen([CHROME, '--headless=new', '--remote-debugging-port=%d' % port, '--user-data-dir=' + self.prof,
                                       '--no-first-run', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] + (['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-gpu-rasterization'] if os.environ.get('GPU') else []) + ['about:blank'],
@@ -74,7 +75,17 @@ class Chrome:
         tid = self.browser().call('Target.createTarget', url=url, newWindow=True)['targetId']
         t = [x for x in json.loads(urllib.request.urlopen('http://127.0.0.1:%d/json' % self.port).read()) if x['id'] == tid][0]
         ph = Phone(WS(t['webSocketDebuggerUrl'])); ph.tid = tid; ph.chrome = self
+        self.open.append(ph)
         return ph
+
+    def close_tabs(self):
+        """Closes every phone opened so far: windows left behind slow the browser down until timings stop meaning anything."""
+        for ph in self.open:
+            try: self.browser().call('Target.closeTarget', targetId=ph.tid)
+            except Exception: pass
+            try: ph.ws.s.close()
+            except Exception: pass
+        self.open = []
 
     def browser(self):
         if not getattr(self, 'bws', None):
