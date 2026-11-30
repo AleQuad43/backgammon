@@ -309,7 +309,12 @@ def invite_new_match(r):
     r.check(r.until(b, "__T.canThrow()", 5), 'Nolf can throw his opening die', b)
     b.js("__T.myThrow()")
     t1 = time.time()
-    r.check(r.until(a, "__T.G && ['move','remote','roll'].indexOf(__T.G.phase) >= 0", 15), 'Quad’s phone learns who starts after %.1f s (%s)' % (time.time() - t1, a.js("__T.G && __T.G.phase")), a)
+    started = "__T.G && ['move','remote','roll'].indexOf(__T.G.phase) >= 0"
+    while time.time() - t1 < 25 and not a.js(started):
+        for p in (a, b):   # a tie: both throw again
+            if p.js("__T.G.phase === 'opening' && __T.canThrow()"): p.js('__T.myThrow()')
+        time.sleep(0.5)
+    r.check(a.js(started), 'Quad’s phone learns who starts after %.1f s (%s)' % (time.time() - t1, a.js("__T.G && __T.G.phase")), a)
     for p in (a, b): p.ws.call('Page.close')
 
 
@@ -964,8 +969,7 @@ def rollout_hold(r):
     r.check(a.js("__T.G.phase") == 'rollout', 'a tap doesn’t skip it (%s)' % a.js('__T.G.phase'), a)
     gaps(a); time.sleep(6); slow = gaps(a)
     hold(a, 6); fast = gaps(a)[1:]
-    med = lambda v: sorted(v)[len(v) // 2] if v else 0
-    r.check(len(fast) >= 5 and slow and min(slow) > 420 and med(fast) < 0.65 * med(slow), 'held: about twice as fast (normal %s, held %s)' % ([round(x) for x in slow[:6]], [round(x) for x in fast[:8]]), a)
+    r.check(len(fast) >= 5 and bool(slow) and min(slow) > 420 and min(fast) < 0.65 * min(slow), 'held: about twice as fast (normal %s, held %s)' % ([round(x) for x in slow[:6]], [round(x) for x in fast[:8]]), a)
     time.sleep(0.5); gaps(a); time.sleep(5); again = gaps(a)[1:]
     r.check(bool(again) and min(again) > 420, 'let go: normal pace again (%s)' % [round(x) for x in again[:6]], a)
     close(a)

@@ -3,20 +3,19 @@
 Last updated 30 November 2026, after the review of FEATURES.md. Gathered from past chats, the notes, FEATURES.md and a search of the code.
 
 ## Fixes from the FEATURES.md review
-- [ ] Invitation: a challenge (rematches too) must not start before it is accepted. Seen on a real phone; first
-      reproduce it with a two-phone test (reading the code, every new match is sent as an invitation).
-- [ ] Double tap takes back one die, not every move of that checker (it undoes them all now).
-- [ ] Closed out on the bar: skip the turn without a throw. A cube already waiting must still be offered.
-- [ ] Doubling during a roll-out, for whoever is watching it live (the whole roll-out is now decided and saved at once,
-      and the cube is switched off).
-- [ ] Roll-out: touch and hold = double speed, and a tap no longer skips it.
-- [ ] Missed-turn replays: touch and hold = double speed too.
-- [ ] No spoilers after a roll-out: if the next game or match was already started, the roll-out is not replayed, and a
-      new invitation skips the old ending altogether.
-- [ ] Everyone always sees the end of a game before an invitation.
-- [ ] New match from the end card: very much like the regular invitation (points, Pip counts, colour). The invitation
-      problem was seen starting from the end card.
-- [ ] A roll-out double pauses the roll-out until it is answered, then it goes on.
+Built and tested on simulated phones (30 November), in pull request 2:
+- [x] Double tap takes back one die.
+- [x] Closed out on the bar: the turn passes without a throw; a cube already waiting is still offered.
+- [x] Doubling during a roll-out; the roll-out pauses until the answer.
+- [x] Touch and hold = double speed on roll-outs and missed turns; a tap no longer skips a roll-out.
+- [x] A missed roll-out is replayed in full before its result shows.
+- [x] The end of a game is always seen before an invitation.
+- [x] New match from the end card: a set-up card, then the usual invitation.
+
+Still to do:
+- [ ] Merge and publish.
+- [ ] Try them on two real phones.
+- [ ] The invitation problem seen from the end card was not reproduced exactly: check that it is gone.
 
 ## Sound effects
 - [ ] Set up the recording together: phone or computer microphone (guided).
