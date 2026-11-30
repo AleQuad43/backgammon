@@ -39,7 +39,8 @@
     if (!G) return false;
     var now = Date.now(); if (w.__busy && now < w.__busy) return false; w.__busy = now + 100 + rnd(200);
     var over = $$('over'); if (!over.hidden && over.style.visibility !== 'hidden') {
-      var again = $$('again'), lens = w.document.querySelectorAll('#over [data-to]');
+      var again = $$('again'), send = $$('send');
+      if (send) { var short = w.document.querySelector('#over [data-len="3"]'); if (short) short.click(); send.click(); return true; }
       if (again) { again.click(); return true; }
       if (lens.length) { pick([].filter.call(lens, function (x) { return +x.dataset.to <= 3; })).click(); return true; }
       return false;

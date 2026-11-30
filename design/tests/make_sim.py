@@ -95,7 +95,7 @@ hook = """
       }
     }
     var ov = $('over'), on = !ov.hidden && ov.style.visibility !== 'hidden';
-    if (settled && !busy && G.phase !== 'over' && G.phase !== 'replay' && on && !(DUO && DUO.prevShow)) out.push('an end card is up in phase ' + G.phase);
+    if (settled && !busy && G.phase !== 'over' && G.phase !== 'replay' && on && !(DUO && DUO.prevShow) && !(G.phase === 'invite' && ov.querySelector('.card3.inv'))) out.push('an end card is up in phase ' + G.phase);
     if (settled && G.phase === 'over' && !on && DUO && !DUO.away) out.push('the game is over but no end card is shown');
     return out;
   };

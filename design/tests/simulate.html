@@ -217,9 +217,9 @@
     /* the end card: next game, or a new match (short ones) */
     if (overOn(w)) {
       if (Math.random() < 0.5) return false;
-      var again = $$(w, 'again'), lens = w.document.querySelectorAll('#over [data-to]');
+      var again = $$(w, 'again'), send = $$(w, 'send');
+      if (send) { var b = [].filter.call(w.document.querySelectorAll('#over [data-len]'), function (x) { return +x.dataset.len <= 3; }); pick(b).click(); send.click(); stats.matches++; return true; }
       if (again) { again.click(); return true; }
-      if (lens.length) { var b = [].filter.call(lens, function (x) { return +x.dataset.to <= 3; }); pick(b).click(); stats.matches++; return true; }
       return false;
     }
     /* an invitation: sometimes swap the colours, then accept */

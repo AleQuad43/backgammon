@@ -90,22 +90,24 @@
     check(!errs(B).length, 'no script errors ' + errs(B).join(' / '));
 
     /* ---------- 3 ---------- */
-    log('3. The race roll-out is decided and saved at once', 'h');
+    log('3. The race roll-out is decided at the start, and both phones watch it to its end', 'h');
     await blank(); clean();
     put(base({ to: 5, board: { pts: pts({ 1: 3, 2: 3, 3: 3, 4: 2, 5: 2, 6: 2, 19: -3, 20: -3, 21: -3, 22: -2, 23: -2, 24: -2 }), bar: { A: 0, B: 0 }, off: { A: 0, B: 0 } }, race: { A: null, B: true } }));
     A = await frame('fA', 'A'); B = await frame('fB', 'B'); open(B); await wait(800); open(A);
     var phases = {}; var watch = setInterval(function () { var d = doc(); if (d) phases[d.phase] = 1; }, 50);
     check(await until(function () { return !!A.document.querySelector('#note button[data-a="1"]'); }, 6000), 'Quad is asked to roll it out');
     A.document.querySelector('#note button[data-a="1"]').click();
-    check(await until(function () { var d = doc(); return d && d.phase === 'over'; }, 3000), 'the finished race is in the shared game within moments');
-    var d3 = doc();
-    check(d3 && d3.ro && d3.ro.t.length > 3 && d3.result && (d3.board.off.A === 15 || d3.board.off.B === 15), 'with every turn of it and the result (' + (d3 && d3.ro && d3.ro.t.length) + ' turns)');
+    check(await until(function () { var d = doc(); return d && d.phase === 'rollout' && d.ro; }, 3000), 'the roll-out is in the shared game within moments');
+    var d0 = doc();
+    check(d0 && d0.ro && d0.ro.t.length > 3 && d0.ro.res, 'with every turn of it already decided (' + (d0 && d0.ro && d0.ro.t.length) + ' turns)');
     check(await until(function () { return A.__T.G.phase === 'rollout'; }, 3000), 'Quad’s phone plays it turn by turn');
     check(await until(function () { return B.__T.G.phase === 'rollout'; }, 3000), 'and so does Nolf’s');
-    tap(A, 0.5, 0.5); tap(B, 0.5, 0.5);
-    check(await until(function () { return overOn(A) && overOn(B); }, 15000), 'both end on the card');
+    tap(A, 0.5, 0.5); await wait(400);
+    check(A.__T.G.phase === 'rollout', 'a tap does not skip it');
+    check(await until(function () { return overOn(A) && overOn(B); }, 120000), 'both end on the card');
     clearInterval(watch);
-    check(!phases.rollout, 'the shared game never sat in a half-played roll-out');
+    var d3 = doc();
+    check(d3 && d3.phase === 'over' && d3.result && (d3.board.off.A === 15 || d3.board.off.B === 15), 'the shared game ends with the result');
     var w = d3 && d3.result ? d3.result.winner : 'A', sA = $$(A, w === 'A' ? 'scMe' : 'scThem').textContent, sB = $$(B, w === 'B' ? 'scMe' : 'scThem').textContent;
     check(+sA === d3.result.pts && +sB === d3.result.pts, 'both rails show the winner’s points (' + sA + ', ' + sB + ')');
     check(!errs(A).length && !errs(B).length, 'no script errors ' + errs(A).concat(errs(B)).join(' / '));
