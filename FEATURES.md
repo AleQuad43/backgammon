@@ -38,26 +38,33 @@ rewrite starts.
 - Starting the match throws your opening die.
 - The friend gets an invitation card (café note, a greeting from one of five backgammon cultures): who, how long, the two
   checkers. They may swap the colours once, then accept. After that the colours stay for the whole match.
+- Every new match goes through the invitation, rematches too: no game starts until the friend accepts. *(To fix.)*
 - Both phones show each player in their own colour.
 
 ## The board
 - Landscape. Wooden board, rail on one side (switchable), score on the sky, names and avatars, match length.
-- Board sky fixed at sunset per time of day; turn change = the pools rotate half a turn.
+- Board sky follows the real time of day; turn change = the pools rotate half a turn.
 - Dice: tap or flick to throw, real physics, result obvious.
 - Moves: tap a checker = higher die first (tap the dice to swap order); drag lights up only reachable points; next-door
   points warn and snap to the good one. Highlights in sky colours, lifted above the board.
-- Undo: drag a moved checker back (or double tap it). No Undo/Done buttons.
+- Undo: drag a moved checker back, or double tap it. A double tap takes back one die at a time, also when one checker
+  used both. *(To fix.)* No Undo/Done buttons.
 - End your turn: flick the dice toward the other player.
-- Nothing ever plays for a player: no automatic moves (even with only one way to play) and no automatic throws. Each
-  player throws their own dice, also from the bar or shut out, and moves their own checkers. A throw with no move at
-  all just says so and the turn passes (no checker moves). Turns alternate one for one; the race roll-out, agreed by
-  both, is the only exception.
-- Race roll-out: when it's a pure race, both may agree to roll it out automatically; the other phone replays it. It
-  plays at the same pace as watching their move again (about half a second between checkers).
-- Missed turns replay move by move with a short caption, then a summary. Tap to skip.
+- Nothing ever plays for a player: no automatic moves (even with only one way to play), and each player throws their
+  own dice and moves their own checkers. A throw with no move says so and the turn passes. Turns alternate one for one.
+- Two exceptions. Closed out (on the bar with all six entry points held by two or more checkers): no throw, the turn
+  passes. *(To build.)* And the race roll-out, agreed by both.
+- Race roll-out: when it's a pure race, both may agree to roll it out automatically.
+  - Whoever is watching it as it happens may put the cube in at any moment; it is offered when their turn comes. The
+    roll-out pauses until the other answers, then goes on. *(To build.)*
+  - Whoever wasn't watching sees the complete roll-out later, as a replay, with no doubling.
+  - Pace: the dice, one second, checkers half a second apart, about a second and a half before the next throw. Touch and
+    hold the screen to play it at double speed. A tap does not skip it. *(To build.)*
+- Missed turns replay move by move with a short caption, then a summary. Tap to skip; touch and hold for double speed.
+  *(Hold: to build.)*
 
 ## Doubling and giving up
-- Drag the red cube from the rail onto the board to offer (it turns over, ×2).
+- Drag the cube from the rail onto the board to offer (it turns over, ×2).
 - The cube can go onto the board at any time, also during their turn or after your own throw: it waits on your side and
   goes in by itself when your turn comes, even if your phone is closed.
 - Until the other player has answered, you can always take your double back: drag it off the board, or tap it twice.
@@ -73,7 +80,11 @@ rewrite starts.
 - Café-note card with a phrase from one of five cultures (Turkish, Levantine Arabic, Persian, Greek, Hebrew), both
   players' checkers spinning on the paper.
 - A finished game stays finished; a phone that missed the end sees it before the next game. No spoilers: home and Elo
-  hold the result back until you've seen it.
+  hold the result back until you've seen it. After a roll-out, you see the whole roll-out before anything shows how it
+  ended, even if the next game or match has already been started. *(To fix.)*
+- Everyone always sees the end of a game before anything new, an invitation included. *(To fix.)*
+- Setting up the next match from the end card works very much like the regular invitation (points, Pip counts, your
+  colour), and the friend gets the same invitation card. *(To build.)*
 - Match end: saved once; Elo (FIBS-style, weighs match length) updates for everyone.
 
 ## Later (agreed, not built)
@@ -81,6 +92,11 @@ rewrite starts.
 - Pace of play: gentle nudges at day 1 and 3, claim the game at day 7. Notifications (gentle).
 - One-tap chat / reactions. Dice calls after a roll (shesh besh, dubara…).
 - Replay speed slider for roll-outs. Stats and move grading.
+- Sound effects, recorded by us.
+- Showing who is online.
+- Open to everybody, not only friends (not for now).
+- Way later: photograph or film your own physical board and upload it into the app.
+- Low priority: music (a Spotify playlist can only be linked, not built in).
 
 ## Test kit (stays)
 - design/tests: two-phone scenarios, whole-match simulator, end-of-game and fixes pages, static check. Run before
