@@ -157,16 +157,26 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 .over .card3 .sc3 em:first-child { justify-self: end; } .over .card3 .sc3 em:nth-of-type(2) { justify-self: start; }
 .over .card3 .sc3 small { width: 12px; height: 3px; border-radius: 2px; background: #9A7A58; font-size: 0; transform: rotate(-4deg); }
 .over .card3 .sc3 span { grid-column: 1 / -1; justify-self: center; font-size: 10px; color: #8A6A48; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; max-width: none; }
-.over .card3 #again { margin-top: 4px; background: #3B2A1E; color: #F8EEDB; border-radius: 24px; height: auto; padding: 4px 22px 6px; font-size: 26px; display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
-.over .card3 #again small { font-family: 'Figtree', sans-serif; font-size: 11px; font-weight: 600; opacity: .75; }
-.over .card3.inv .duo3 { gap: 30px; margin: 4px 0 0; }
-.over .card3.inv .pc canvas.sp { transform: scale(.74); transition: transform .6s cubic-bezier(.2,.8,.2,1); }
-.over .card3.inv .pc.on canvas.sp { transform: none; }
-.over .card3.inv .pc span { color: #8A6A48; font-weight: 600; transition: color .4s ease; }
-.over .card3.inv .pc.on span { color: #2E1F14; font-weight: 700; }
+.over .card3 #again, .over .card3 #send { margin-top: 4px; background: #3B2A1E; color: #F8EEDB; border-radius: 24px; height: auto; padding: 4px 22px 6px; font-size: 26px; display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+.over .card3 #again small, .over .card3 #send small { font-family: 'Figtree', sans-serif; font-size: 11px; font-weight: 600; opacity: .75; }
+.over .card3.inv .duo3, .over .card3.setup3 .duo3 { gap: 30px; margin: 4px 0 0; }
+.over .card3.inv .pc canvas.sp, .over .card3.setup3 .pc canvas.sp { transform: scale(.74); transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.over .card3.inv .pc.on canvas.sp, .over .card3.setup3 .pc.on canvas.sp { transform: none; }
+.over .card3.inv .pc span, .over .card3.setup3 .pc span { color: #8A6A48; font-weight: 600; transition: color .4s ease; }
+.over .card3.inv .pc.on span, .over .card3.setup3 .pc.on span { color: #2E1F14; font-weight: 700; }
 .over .card3.inv .no3 { background: none; color: #8A6A48; height: auto; padding: 4px 10px 0; font-size: 12px; font-weight: 600; border-radius: 8px; }
-.over .card3.inv .hint3 { font-size: 11px; font-weight: 600; color: #8A6A48; margin: 2px 0 4px; }
-.over .card3 .lens { margin-top: 4px; } .over .card3 .lens button { background: #3B2A1E; color: #F8EEDB; border-radius: 18px; min-width: 40px; height: 36px; padding: 0 10px; }
+.over .card3.inv .hint3, .over .card3.setup3 .hint3 { font-size: 11px; font-weight: 600; color: #8A6A48; margin: 2px 0 4px; }
+.over .card3.setup3 { padding-top: 10px; padding-bottom: 10px; }
+.over .card3.setup3 b.hand { font-size: 32px; }
+.over .card3.setup3 .duo3 { margin: -4px 0 0; }
+.over .card3.setup3 canvas.sp { width: 84px; height: 84px; }
+.over .card3.setup3 .pc::before { top: 42px; width: 52px; height: 52px; margin: -26px 0 0 -26px; }
+.over .card3.setup3 #pipSw { background: none; color: #5C4330; height: auto; padding: 4px 10px; font-size: 12px; font-weight: 700; border-radius: 8px; }
+.over .card3.setup3 #pipSw[aria-checked="false"] { color: #8A6A48; font-weight: 600; }
+.over .card3.setup3 .lens button { min-width: 36px; height: 30px; padding: 0 8px; }
+.over .card3 .lens { margin-top: 4px; }
+.over .card3 .lens button { background: rgba(60,35,15,0.09); color: #5C4330; border-radius: 18px; font-weight: 700; }
+.over .card3 .lens button.on { background: #3B2A1E; color: #F8EEDB; outline: none; }
 .over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .over div { pointer-events: auto; background: var(--glass-strong); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: 18px 24px; border-radius: 22px; text-align: center; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 16px 40px rgba(8,12,22,0.25); }
 .over b { font-size: 22px; }
@@ -1323,13 +1333,13 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     var p = pt(e), x = p[0], y = p[1], id = String(e.pointerId);
     try { cv.setPointerCapture(e.pointerId); } catch (er) {}
     if (FOLD || !G || !stacks || npts() > 2) return;
-    if (REPL && REPL.skip) { REPL.skip(); return; } /* a tap while catching up jumps to the end */
+    if (REPL && REPL.skip) { holdFast(id, 250, REPL.skip); return; } /* catching up: a tap jumps to the end, a hold speeds it up */
     if (RW) { stopRewind(); return; } /* the same while watching their move again */
     PRIM = id;
     if (pass) dropDice(true);
     hold = null; drag = null; flick = null; hover = null; $('slide').hidden = true;
     BH = (x >= L.barX - 4 && x <= L.barX + L.bw + 4) ? { x: x, y: y, cx: e.clientX, t0: performance.now(), on: false } : null;
-    if (G.phase === 'rollout') { if (G.skipRoll) G.skipRoll(); return; }
+    if (G.phase === 'rollout') { if (!BH) holdFast(id, 150, null); return; }
     if (G.auto || G.asking || G.phase === 'auto') return;
     if (NOTE.on) hideNote();
     if (canThrow()) {
@@ -1410,10 +1420,10 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     if (!drag) return;
     var dg = drag; drag = null; hover = null;
     if (!dg.moved) {
-      /* A moved checker waits a moment on a tap: a second tap sends it back where it started this turn. */
+      /* A moved checker waits a moment on a tap: a second tap takes back its last die. */
       var mv = stepsOf(dg.id), now = performance.now();
       if (mv.length) {
-        if (lastTap && lastTap.id === dg.id && now - lastTap.t < 320) { clearTimeout(lastTap.tm); lastTap = null; undoFrom(dg.id, mv[0]); return; }
+        if (lastTap && lastTap.id === dg.id && now - lastTap.t < 320) { clearTimeout(lastTap.tm); lastTap = null; undoFrom(dg.id, mv[mv.length - 1]); return; }
         if (lastTap) clearTimeout(lastTap.tm);
         var fr = dg.from, tid = dg.id;
         lastTap = { id: tid, t: now, tm: setTimeout(function () { lastTap = null; if (G.phase === 'move' && fr !== 0) tapMove(fr); }, 320) };
@@ -1438,6 +1448,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
   function liftFinger(e, cancelled) {
     var id = String(e.pointerId); if (!(id in PTS)) return;
     delete PTS[id];
+    if (SPEED && SPEED.id === id) { endHold(cancelled); return; }
     if (FOLD) { if (FOLD.live && (id === FOLD.l || id === FOLD.r)) foldLetGo(); return; }
     if (id !== PRIM) return;
     PRIM = null;
@@ -1536,7 +1547,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     var mp = !canDouble() && G.score && (G.score.me === MATCH - 1 || G.score.them === MATCH - 1);
     var lab = live ? 'Drag onto the board to double to ' + G.cube.v * 2 + (now ? '' : ' when your turn comes') : CUBE.at ? 'Your double is on the board. Drag it back to take it back.' : mp ? 'No doubling at match point' : G.cube.owner === TH ? NAME.them + ' holds the cube at ' + G.cube.v : G.cube.owner === ME ? 'You hold the cube at ' + G.cube.v : 'No double yet';
     $('cubeLabel').textContent = ''; c.setAttribute('aria-label', lab); c.title = lab;
-    c.classList.toggle('fresh', !G.cube.owner); c.classList.toggle('off', !!mp || G.phase === 'rollout');
+    c.classList.toggle('fresh', !G.cube.owner); c.classList.toggle('off', !!mp || (G.phase === 'rollout' && !roLive()));
     turnHooks();
     /* the cube moves to whoever holds it; glide it there instead of jumping */
     var rm = c.parentNode, own = G.cube.owner === TH ? 'th' : G.cube.owner === ME ? 'me' : '';
@@ -1561,8 +1572,16 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
   function isDead(ps) { return ps && ps.length === 1 && !ps[0].path.length; }
   function liveVals(side) { return D.filter(function (d) { return d.live && d.side === side; }).slice(0, 2).map(function (d) { return d.v; }); }
   /* ---------- Passing the turn ----------
-     Turns alternate one for one: the other player always throws their own dice, even from the bar or shut out.
-     The one exception to alternating is the race roll-out. */
+     Turns alternate one for one, and the other player always throws their own dice, also from the bar. Two exceptions:
+     a player who is closed out (on the bar, all six entry points held) has nothing to throw for, so the turn passes
+     back without a throw (see passShut); and the race roll-out. A die already put in goes first, as on any turn. */
+  /* closed out, read from a saved board: seat A comes in on points 19–24 (its numbering), seat B on 1–6 */
+  function shutOn(b, seat) {
+    if (!b || !b.bar || !b.bar[seat]) return false;
+    for (var d = 1; d <= 6; d++) { var p = seat === 'A' ? 25 - d : d; if ((b.pts[p] || 0) * (seat === 'A' ? 1 : -1) > -2) return false; }
+    return true;
+  }
+  function shutSay(side) { return side === ME ? 'You’re closed out: no throw.' : NAME.them + ' is closed out: no throw.'; }
   function passShared(myDice) { save({ phase: 'roll', turn: DUO.other, dice: myDice || null }); }
   /* What happened in a turn, kept in the shared game (the last 8 turns) so the other player can catch up. */
   function turnEntry() {
@@ -1580,6 +1599,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
   function noteFor(log) {
     var out = [], nm = NAME.them, words = ['', 'you', 'two of yours', 'three of yours', 'four of yours'];
     (log || []).forEach(function (e) {
+      if (e.shut) { out.push(shutSay(sideOf(e.s))); return; }
       if (e.s === DUO.seat) return;
       var onBar = e.pre && e.pre.bar && e.pre.bar[e.s] > 0;
       if (e.z) out.push(nm + (onBar ? ' couldn’t come in with ' : ' couldn’t move with ') + dtx(e.d) + '.');
@@ -1609,7 +1629,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
   /* ---------- The pure race ----------
      Once nobody can hit any more, each player is asked once, on their own turn before they throw: roll it out to the
      end? Only if both say yes (against the Computer, just you) does the app throw for both and play the textbook move
-     each time, about a second a turn; a tap jumps to the end. One no and the question never comes back. */
+     each time. One no and the question never comes back. */
   function race() { if (!G.race) G.race = { me: null, them: DUO ? null : true }; return G.race; }
   function raceOpen() { var r = race(); return r.me == null && r.them !== false && isRace(state()); }
   function askRace() {
@@ -1625,86 +1645,263 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     say(yes ? NAME.them + ' will be asked on their turn. Throw your dice.' : 'Throw your dice.');
     if (DUO) save({ phase: 'roll', turn: DUO.seat, dice: null });
   });
-  /* A roll-out plays at the pace of "See their move again" (REW): the dice, a second, then the checkers one at a time,
-     half a second apart, each gliding to its place, and a rest before the other side throws. A tap jumps to the end.
-     alive: the roll-out is still the thing on the board; done: what follows a turn's last move. */
-  function roPacer() {
-    var P = { fast: false, tm: null, fn: null };
-    P.later = function (fn, ms) {
-      if (P.fast) { fn(); return; }
-      P.fn = fn; P.tm = setTimeout(function () { P.fn = null; fn(); }, ms);
-    };
-    P.skip = function () { P.fast = true; G.skipRoll = null; var fn = P.fn; P.fn = null; clearTimeout(P.tm); if (fn) fn(); };
-    return P;
+  /* ---------- The pace of replays and roll-outs ----------
+     Their waits run on this clock, so a held finger can play them at double speed. */
+  var PACE = { rate: 1, jobs: [] }, SPEED = null;
+  function paced(fn, ms) {
+    var j = { left: ms };
+    j.arm = function () { j.t0 = performance.now(); j.tm = setTimeout(function () { PACE.jobs.splice(PACE.jobs.indexOf(j), 1); fn(); }, j.left / PACE.rate); };
+    PACE.jobs.push(j); j.arm();
   }
-  function roTurn(P, side, path, alive, done) {
+  function setPace(r) {
+    if (r === PACE.rate) return;
+    var now = performance.now();
+    PACE.jobs.forEach(function (j) { clearTimeout(j.tm); j.left = Math.max(0, j.left - (now - j.t0) * PACE.rate); });
+    PACE.rate = r; PACE.jobs.forEach(function (j) { j.arm(); });
+  }
+  /* A finger put down on a replay: held for `after` ms it doubles the speed until it lifts; lifted sooner it is a tap
+     (tap: what a tap does, if anything). */
+  function holdFast(id, after, tap) {
+    endHold(true);
+    var h = SPEED = { id: id, tap: tap, on: false };
+    h.tm = setTimeout(function () { if (SPEED === h) { h.on = true; setPace(2); } }, after);
+  }
+  function endHold(cancelled) {
+    var h = SPEED; SPEED = null; if (!h) return;
+    clearTimeout(h.tm); if (h.on) setPace(1); else if (!cancelled && h.tap) h.tap();
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) endHold(true); });
+
+  /* ---------- Rolling out the race ----------
+     It plays at the pace of "See their move again" (REW): the dice, a second, then the checkers one at a time, half a
+     second apart, each gliding to its place, and a rest before the other side throws. A held finger doubles the speed.
+     Whoever is watching it as it happens may put the die in; it is offered when their turn comes, the roll-out waits
+     for the answer, and then goes on.
+     Against a friend every throw is decided at the start (ro.t) and one phone, the driver, shows it and writes how far
+     it has got (ro.at); the other phone, if its board is open, follows. If the driver goes quiet, a phone that is
+     following takes over; a phone that opens the game later settles the result and watches the whole thing as a replay.
+     So the game never hangs on one phone. */
+  var RO = null, RO_QUIET = 9000, RO_OLD = 12000;
+  function roTurn(side, path, alive, done) {
     var i = 0;
-    P.later(function step() {
+    paced(function step() {
       if (!alive()) return;
       if (i < path.length) {
         var m = path[i++];
-        glideMove(side, m, P.fast);
+        glideMove(side, m);
         /* the rest of the turn: the last checker lands, then a moment to look */
-        P.later(step, i < path.length ? REW.gap : REW.step * 1.8 + REW.rest); return;
+        paced(step, i < path.length ? REW.gap : REW.step * 1.8 + REW.rest); return;
       }
       done();
     }, REW.first);
   }
+  function roDice() { var a = rnd6(), b = rnd6(); return a === b ? [a, a, a, a] : [Math.max(a, b), Math.min(a, b)]; }
+  /* against the Computer: thrown and played turn by turn on this phone */
   function rollout(side) {
-    G.phase = 'rollout'; hideNote(); clearDice(); cubeUI(); say('Rolling out the race. Tap to skip.');
-    var g = G, P = roPacer(); G.skipRoll = function () { say('Rolling out the race…'); P.skip(); };
-    function alive() { return G === g && G.phase === 'rollout'; }
+    G.phase = 'rollout'; hideNote(); clearDice(); cubeUI(); say('Rolling out the race. Hold to speed up.');
+    var g = G;
+    function alive() { return G === g && g.phase === 'rollout'; }
     (function turn(side) {
       if (!alive()) return;
+      /* your die was waiting for this: offer it, and carry on from here once it is answered */
+      if (side === ME && myQueued()) { g.queued = null; g.roResume = true; clearDice(); g.phase = 'roll'; setTurn(ME); offerMine(); return; }
       clearDice(); setTurn(side);
-      var a = rnd6(), b = rnd6(), vals = a === b ? [a, a, a, a] : [Math.max(a, b), Math.min(a, b)];
+      var vals = roDice();
       vals.forEach(function (v) { placeDie(side, v); });
-      roTurn(P, side, racePlay(state(), side, vals), alive, function () { if (stacks['off-' + side].length === 15) gameOver(side, false); else turn(other(side)); });
+      roTurn(side, racePlay(state(), side, vals), alive, function () { if (stacks['off-' + side].length === 15) gameOver(side, false); else turn(other(side)); });
     })(side);
   }
-  /* Against a friend the whole roll-out is thrown and played at once, and its end saved in one go, so nothing is left
-     running on this phone (a phone locked half-way through would leave the game stuck for both). Then both phones
-     watch it turn by turn, the same way (see replayRollout). */
-  function rolloutShared(side) {
-    var pre = boardToShared(), S = state(), s = side, t = [], n = 0;
+  /* every turn from position S to the end, and how it ends */
+  function planRoll(S, side) {
+    var s = side, t = [], n = 0;
     while (S.off.me < 15 && S.off.them < 15 && n++ < 500) {
-      var a = rnd6(), b = rnd6(), vals = a === b ? [a, a, a, a] : [Math.max(a, b), Math.min(a, b)], path = racePlay(S, s, vals);
+      var vals = roDice(), path = racePlay(S, s, vals);
       path.forEach(function (m) { S = applyS(S, s, m.from, m.to); });
-      t.push({ s: seatOf(s), d: [a, b], m: path.map(function (m) { return m.from + '.' + m.to + '.' + m.d; }).join(' ') });
+      t.push({ s: seatOf(s), d: [vals[0], vals[1]], m: path.map(function (m) { return m.from + '.' + m.to + '.' + m.d; }).join(' ') });
       s = other(s);
     }
     var win = S.off.me === 15 ? ME : TH, lose = other(win), gam = S.off[lose] === 0, bg = false;
     if (gam) { bg = S.bar[lose] > 0; for (var r = 1; r <= 6 && !bg; r++) bg = own(S, lose, absOf(win, r)) > 0; }
-    var pts = G.cube.v * (bg ? 3 : gam ? 2 : 1);
-    LASTW = win; G.score[win] += pts; G.ro = { pre: pre, t: t };
-    var od = buildDoc({ phase: 'over', result: { winner: seatOf(win), pts: pts, dropped: false, gammon: gam, bg: bg, forfeit: false } });
-    od.board = boardToShared(S); od.dice = null;
-    DUO.lastDoc = od; put(DUO, { doc: od });
-    DUO.overShown = true; replayRollout(od);
+    return { t: t, res: { winner: seatOf(win), mult: bg ? 3 : gam ? 2 : 1, gammon: gam, bg: bg } };
   }
-  /* A roll-out you missed plays again when you open the game, at the same pace (a tap jumps to the end). The score
-     waits until the end card, so the result is a surprise, as it would have been live. */
-  function replayRollout(d) {
-    var res = d.result, win = sideOf(res.winner);
-    G.phase = 'rollout'; G.asking = false; hideNote(); clearDice(); cubeUI();
-    var sc = { me: G.score.me, them: G.score.them }; sc[win] -= res.pts; $('scMe').textContent = sc.me; $('scThem').textContent = sc.them;
-    say('Your race was rolled out. Here’s how it went. Tap to skip.');
-    var P = roPacer(), k = 0; G.skipRoll = function () { P.skip(); };
-    function alive() { return DUO && DUO.lastDoc === d && G.phase === 'rollout'; }
-    function end() {
-      if (!DUO || DUO.lastDoc !== d) return;
-      clearDice(); applyBoard(d.board); G.phase = 'over'; cubeUI(); say('');
-      $('scMe').textContent = G.score.me; $('scThem').textContent = G.score.them;
-      showOver(win, res.pts, false, res.gammon, res.bg);
+  /* a saved board as this phone's position */
+  function stateOf(b) {
+    var sA = DUO.seat === 'A', pts = [];
+    for (var i = 0; i <= 24; i++) pts.push(0);
+    for (var a = 1; a <= 24; a++) pts[a] = (b.pts[sA ? a : 25 - a] || 0) * (sA ? 1 : -1);
+    return { pts: pts, bar: { me: b.bar[DUO.seat] || 0, them: b.bar[DUO.other] || 0 }, off: { me: b.off[DUO.seat] || 0, them: b.off[DUO.other] || 0 } };
+  }
+  /* a saved board after these turns of a roll-out */
+  function roBoard(b, turns) {
+    var o = copyDoc(b);
+    (turns || []).forEach(function (tt) {
+      var s = tt.s, oth = s === 'A' ? 'B' : 'A', sg = s === 'A' ? 1 : -1, at = function (r) { return s === 'A' ? r : 25 - r; };
+      movesOf(tt.m).forEach(function (m) {
+        if (m.from === 25) o.bar[s]--; else o.pts[at(m.from)] -= sg;
+        if (m.to === 0) { o.off[s]++; return; }
+        var a = at(m.to); if (o.pts[a] === -sg) { o.pts[a] = 0; o.bar[oth]++; }
+        o.pts[a] += sg;
+      });
+    });
+    return o;
+  }
+  function rolloutShared(side) {
+    var pre = boardToShared(), p = planRoll(state(), side);
+    G.ro = { id: nonce(), pre: pre, cube0: { v: G.cube.v, owner: G.cube.owner ? seatOf(G.cube.owner) : null }, t: p.t, at: 0, drv: DUO.seat, hb: Date.now(), res: p.res, dbl: [] };
+    var doc = buildDoc({ phase: 'rollout', turn: seatOf(side), dice: null });
+    DUO.lastDoc = doc; DUO.server = doc; put(DUO, { doc: doc });
+    roShow(doc, true);
+  }
+  /* taken: the rest is thrown afresh from here, and the phone that took shows it */
+  function roGoOn(o, was, me) {
+    var at = was.ro.at, p = planRoll(stateOf(was.board), sideOf(was.offerBy));
+    o.phase = 'rollout';
+    o.ro = { id: nonce(), pre: was.ro.pre, cube0: was.ro.cube0, t: was.ro.t.slice(0, at).concat(p.t), at: at, drv: me.seat, hb: Date.now(), res: p.res,
+      dbl: (was.ro.dbl || []).concat([{ at: at, by: was.offerBy, v: o.cube.v }]) };
+  }
+  /* How far each phone has watched a roll-out is remembered (home keeps it hidden until then). */
+  function roKey(g) { return 'bgRo:' + (DUO.gid || window.GAMEID || 'duo') + '_' + g + ':' + DUO.seat; }
+  function roSeen(g) { try { return +localStorage.getItem(roKey(g)) || 0; } catch (e) { return 0; } }
+  function setRoSeen(g, n) { try { localStorage.setItem(roKey(g), n); } catch (e) {} if (window.onEndSeen) window.onEndSeen(); }
+  /* the number of turns there are to watch in record d */
+  function roUpTo(d) { var r = d.result; return d.phase === 'offered' || (r && (r.dropped || r.forfeit)) ? d.ro.at || 0 : d.ro.t.length; }
+  function roOld(ro) { return Date.now() - (ro.hb || 0) > RO_OLD; }
+  function roAlive(V) { return RO === V && G === V.g && G.phase === 'rollout' && !!DUO; }
+  function roDriving(V) { return V.live && V.d.phase === 'rollout' && V.d.ro.drv === DUO.seat; }
+  function roLive() { return !!G && G.phase === 'rollout' && (!DUO || !!(RO && RO.live && RO.d.phase === 'rollout')); }
+  /* Shows record d's roll-out on this board, from where this phone last got to. live: it is happening now. fin: what
+     follows instead of the end card (a finished game the other player has moved on from). */
+  function roShow(d, live, fin) {
+    var ro = d.ro, k = Math.min(roSeen(d.game), ro.at != null ? ro.at : ro.t.length);
+    if (G.phase === 'wait') { cubeAway(true); spinSky(); floatHome($('whoThem'), function () { $('cube').classList.remove('dragging'); cubeUI(); }); }
+    else if (G.phase === 'offered') { offerGone(); cubeAway(true); hold = null; $('slide').hidden = true; spinSky(); floatHome($('cube'), function () { $('cube').classList.remove('dragging'); cubeUI(); }); }
+    var V = RO = { game: d.game, d: d, k: k, live: live, fin: fin, g: G, heard: performance.now(), noted: -1 };
+    G.phase = 'rollout'; G.asking = false; hideNote(); clearDice(); $('over').hidden = true;
+    applyBoard(roBoard(ro.pre, ro.t.slice(0, k)));
+    /* the score waits for the end card */
+    var sc = d.score || {}, r = d.result;
+    G.score = { me: sc[DUO.seat] || 0, them: sc[DUO.other] || 0 };
+    if (r) G.score[sideOf(r.winner)] -= r.pts || 0;
+    $('scMe').textContent = G.score.me; $('scThem').textContent = G.score.them;
+    roCube(V, k, false); cubeUI();
+    say(live ? 'Rolling out the race. Hold to speed up.' : 'Your race was rolled out. Here’s how it went. Hold to speed up.');
+    paced(function () { roStep(V); }, 900);
+  }
+  /* the die as it was before turn k, with a line when it was doubled right there */
+  function roCube(V, k, tell) {
+    var ro = V.d.ro, c = ro.cube0 || V.d.cube || { v: 1, owner: null };
+    (ro.dbl || []).forEach(function (x) {
+      if (x.at > k) return;
+      c = { v: x.v, owner: x.by === 'A' ? 'B' : 'A' };
+      if (tell && x.at === k && V.noted !== k) { V.noted = k; showNote(esc((x.by === DUO.seat ? 'You' : NAME.them) + ' doubled to ' + x.v + '. Taken.'), sideOf(x.by) === ME ? TH : ME); }
+    });
+    G.cube = { v: c.v, owner: c.owner ? sideOf(c.owner) : null };
+  }
+  function roStep(V) {
+    if (!roAlive(V)) return;
+    var d = V.d, ro = d.ro, k = V.k, drive = roDriving(V);
+    var upTo = d.phase === 'rollout' ? (drive ? ro.t.length : ro.at) : roUpTo(d);
+    if (k < upTo) {
+      var tt = ro.t[k];
+      if (drive && k >= ro.at && roDie(V, tt.s)) { roFire(V, tt.s); return; }
+      var side = sideOf(tt.s);
+      roCube(V, k, true); clearDice(); setTurn(side);
+      (tt.d[0] === tt.d[1] ? [tt.d[0], tt.d[0], tt.d[0], tt.d[0]] : tt.d).forEach(function (v) { placeDie(side, v); });
+      roTurn(side, movesOf(tt.m), function () { return roAlive(V); }, function () {
+        V.k = k + 1; if (roDriving(V)) roPublish(V); roStep(V);
+      });
+      return;
     }
-    P.later(function turn() {
-      if (!alive()) return;
-      var tt = d.ro.t[k++]; if (!tt) { P.later(end, 500); return; }
-      var side = sideOf(tt.s); clearDice(); setTurn(side);
-      var vals = tt.d[0] === tt.d[1] ? [tt.d[0], tt.d[0], tt.d[0], tt.d[0]] : tt.d;
-      vals.forEach(function (v) { placeDie(side, v); });
-      roTurn(P, side, movesOf(tt.m), alive, turn);
-    }, 900);
+    if (d.phase !== 'rollout') { paced(function () { roEnd(V); }, 400); return; }
+    if (drive) { roFinish(V); return; }
+    if (V.live && performance.now() - V.heard > RO_QUIET) roClaim(V);
+    paced(function () { roStep(V); }, 300);
+  }
+  function roEnd(V) {
+    if (!roAlive(V)) return;
+    var d = V.d;
+    if (d.phase === 'rollout') { roStep(V); return; }
+    setRoSeen(d.game, roUpTo(d)); RO = null; clearDice(); hideNote();
+    if (V.fin) { V.fin(); return; }
+    G.phase = 'sync'; DUO.overShown = false; applyShared(DUO.lastDoc, false);
+  }
+  /* news about the roll-out on this board */
+  function roHear(d) { RO.d = d; RO.heard = performance.now(); cubeUI(); }
+  function roTook(V, o) { took(DUO, o); if (RO === V && (o.v || 0) >= (V.d.v || 0)) { V.d = o; V.heard = performance.now(); DUO.lastDoc = o; } }
+  /* One change to a roll-out in progress, made only if it is still in progress and still the same one (make: returns
+     the new record, or null). */
+  function roChange(V, paths, make) {
+    var me = DUO, id = V.d.ro.id;
+    return swapDocs(me, paths, function (v) {
+      var d = v[0]; if (!d || d.game !== V.game || d.phase !== 'rollout' || !d.ro || d.ro.id !== id) return null;
+      var o = make(copyDoc(d), v); if (!o) return null;
+      o.v = (d.v || 0) + 1; o.by = me.seat; me.V = Math.max(me.V, o.v);
+      return paths.map(function (p, i) { return i ? null : o; });
+    });
+  }
+  function roAt(o, k) { o.ro.at = k; o.board = roBoard(o.ro.pre, o.ro.t.slice(0, k)); if (o.ro.t[k]) o.turn = o.ro.t[k].s; }
+  function roPublish(V) {
+    var me = DUO, k = V.k;
+    roChange(V, [me.path], function (o) { if (o.ro.drv !== me.seat) return null; if (k > o.ro.at) roAt(o, k); o.ro.hb = Date.now(); return o; })
+      .then(function (w) { if (w && DUO === me) roTook(V, w[0]); }, function (e) { console.warn('roll-out not saved', e); });
+  }
+  function roClaim(V) {
+    var me = DUO; if (V.claiming) return; V.claiming = true;
+    roChange(V, [me.path], function (o) { if (Date.now() - (o.ro.hb || 0) < RO_QUIET) return null; o.ro.drv = me.seat; o.ro.hb = Date.now(); return o; })
+      .then(function (w) { V.claiming = false; if (w && DUO === me) roTook(V, w[0]); }, function () { V.claiming = false; });
+  }
+  /* is `seat`'s die waiting for this turn of the roll-out? */
+  function roDie(V, seat) { return armFits(V.d, DUO.arm && DUO.arm[seat], seat); }
+  function offered(o, seat, f) { o.phase = 'offered'; o.turn = seat; o.offerBy = seat; o.offerN = f.n; o.dice = null; return o; }
+  function roFire(V, seat) {
+    var me = DUO, k = V.k;
+    function again(ms) { paced(function () { roStep(V); }, ms); }
+    roChange(V, [me.path, armPath(me, seat)], function (o, v) { if (!armFits(o, v[1], seat)) return null; roAt(o, k); return offered(o, seat, v[1]); })
+      .then(function (w) { if (DUO !== me) return; if (w) roTook(V, w[0]); again(w ? 0 : 500); }, function (e) { console.warn('double not sent', e); again(1500); });
+  }
+  /* the end of a roll-out: the result, scored with the die as it is now */
+  function roFinal(o) {
+    var r = o.ro.res, pts = o.cube.v * r.mult;
+    roAt(o, o.ro.t.length); o.phase = 'over'; o.turn = null; o.dice = null; o.offerBy = null; o.offerN = null;
+    o.score = copyDoc(o.score || {}); o.score[r.winner] = (o.score[r.winner] || 0) + pts;
+    o.result = { winner: r.winner, pts: pts, dropped: false, gammon: r.gammon, bg: r.bg, forfeit: false };
+    return o;
+  }
+  function roFinish(V) {
+    var me = DUO;
+    function again(ms) { paced(function () { roStep(V); }, ms); }
+    roChange(V, [me.path], roFinal).then(function (w) { if (DUO !== me) return; if (w) roTook(V, w[0]); again(w ? 0 : 500); }, function (e) {
+      /* no connection: this phone shows the end now, and the result goes out when it can */
+      console.warn('roll-out end not sent yet', e); if (DUO !== me || !roAlive(V)) return;
+      var o = roFinal(copyDoc(V.d)); o.v = ++me.V; o.by = me.seat; put(me, { doc: o }); roTook(V, o); again(0);
+    });
+  }
+  /* Opening a roll-out nobody is showing any more: a die that was waiting for a later turn is offered there; otherwise
+     the result stands. Either way this phone then watches it, as a replay. */
+  function roSettle(d) {
+    var me = DUO;
+    G.phase = 'sync'; say('Opening the roll-out…'); cubeUI();
+    swapDocs(me, [me.path, armPath(me, 'A'), armPath(me, 'B')], function (v) {
+      var c = v[0], o = null;
+      if (!c || c.game !== d.game || c.phase !== 'rollout' || !c.ro || !roOld(c.ro)) return null;
+      for (var j = c.ro.at; j < c.ro.t.length && !o; j++) {
+        var s = c.ro.t[j].s, f = v[s === 'A' ? 1 : 2];
+        if (armFits(c, f, s)) { o = copyDoc(c); roAt(o, j); offered(o, s, f); }
+      }
+      o = o || roFinal(copyDoc(c)); o.v = (c.v || 0) + 1; o.by = me.seat; me.V = Math.max(me.V, o.v);
+      return [o, null, null];
+    }).then(function (w) {
+      if (DUO !== me || me.game !== d.game) return;
+      if (!w) { if (me.lastDoc === d && !me.away) roShow(d, true); return; }
+      took(me, w[0]); if (me.away) { me.pending = w[0]; return; }
+      applyShared(w[0], false);
+    }, function (e) { console.warn('roll-out not settled', e); if (DUO === me && me.lastDoc === d && !me.away) roShow(d, false); });
+  }
+  /* the board is being put away: a roll-out stops here and starts again when the board is back */
+  function roLeave() {
+    endHold(true);
+    if (!RO || !DUO) return;
+    RO = null; G.phase = 'sync'; DUO.overShown = false; DUO.prevShow = null; DUO.repKey = null; if (!DUO.pending) DUO.pending = DUO.lastDoc;
   }
   /* Run after every change of turn or phase: the closed-out throw and the race question. */
   function turnHooks() {
@@ -1723,7 +1920,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     if (DUO) {
       if (!saved) { pushLog(entry); passShared(null); }
       D = [];
-      G.phase = 'remote'; setTurn(TH); say(NAME.them + '’s turn.'); return;
+      G.phase = 'remote'; setTurn(TH); say(DUO.server && shutOn(DUO.server.board, DUO.other) ? shutSay(TH) : NAME.them + '’s turn.'); return;
     }
     D = []; G.phase = 'ai'; setTurn(TH); say('Luca is playing.');
     setTimeout(aiRoll, 1400);
@@ -2030,7 +2227,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
      the offer, in one step that only happens if the die is still waiting. It counts for this game and this value of the
      cube only. Until the other player has answered, it can always be taken back. */
   var QPH = ['opening', 'openWait', 'reroll', 'roll', 'rolling', 'move', 'remote', 'watch', 'ai', 'auto'];
-  function canQueue() { return !!G && !!G.score && QPH.indexOf(G.phase) >= 0 && !canOfferNow() && !(DUO && !DUO.lastDoc) && G.cube.owner !== TH && canDouble() && !myQueued(); }
+  function canQueue() { return !!G && !!G.score && (QPH.indexOf(G.phase) >= 0 || roLive()) && !canOfferNow() && !(DUO && !DUO.lastDoc) && G.cube.owner !== TH && canDouble() && !myQueued(); }
   function armPath(me, seat) { return me.path + '_dbl' + seat; }
   /* is `seat`'s waiting die good for the game as the record d has it? */
   function armFits(d, f, seat) {
@@ -2076,17 +2273,48 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     if (!DUO) {
       if (G.queued && canOfferNow() && myQueued() && !G.armT) {
         var g = G; g.armT = setTimeout(function () { g.armT = null; if (G !== g || !canOfferNow() || !myQueued()) return; g.queued = null; offerMine(); }, 900);
+      } else if (G.turn === ME && G.phase === 'roll' && !G.rolling && !G.shutT && !myQueued() && closedOut(state(), ME)) {
+        var g1 = G; say(shutSay(ME));
+        g1.shutT = setTimeout(function () {
+          g1.shutT = null; if (G !== g1 || g1.turn !== ME || g1.phase !== 'roll' || myQueued() || !closedOut(state(), ME)) return;
+          g1.theirs = null; g1.phase = 'ai'; setTurn(TH); say(shutSay(ME) + ' ' + NAME.them + ' is playing.'); setTimeout(aiRoll, 1400);
+        }, 1600);
       }
       return;
     }
     var me = DUO, d = me.server;
-    if (!d || d.phase !== 'roll' || !d.turn || !armFits(d, me.arm && me.arm[d.turn], d.turn) || me.armT || me.firing) return;
-    var seat = d.turn;
+    if (!d || d.phase !== 'roll' || !d.turn || me.armT || me.firing) return;
+    var seat = d.turn, armed = armFits(d, me.arm && me.arm[seat], seat);
+    if (!armed && !shutOn(d.board, seat)) return;
     /* yours waits for your board to show the turn (after anything you missed has played) */
     if (seat === me.seat && !me.away && !(G.phase === 'roll' && G.turn === ME)) return;
     /* theirs goes once your own turn is over on this board */
     if (seat !== me.seat && !me.away && G.phase !== 'remote') return;
-    me.armT = setTimeout(function () { me.armT = null; if (DUO === me) fireDouble(seat); }, seat === me.seat ? 900 : 700);
+    me.armT = setTimeout(function () {
+      me.armT = null; if (DUO !== me) return;
+      if (armFits(me.server, me.arm && me.arm[seat], seat)) fireDouble(seat); else if (shutOn(me.server.board, seat)) passShut(seat);
+    }, !armed ? 1600 : seat === me.seat ? 900 : 700);
+  }
+  /* `seat` is closed out and has no die waiting: the turn goes back without a throw, and the log says so. Whichever
+     phone sees it does it, in one step that only happens if the game is still there. */
+  function passShut(seat) {
+    var me = DUO, game = me.game, oth = seat === 'A' ? 'B' : 'A';
+    if (me.firing) return;
+    me.firing = true;
+    swapDocs(me, [me.path, armPath(me, seat)], function (v) {
+      var d = v[0], f = v[1];
+      if (!d || d.game !== game || d.phase !== 'roll' || d.turn !== seat || !shutOn(d.board, seat) || shutOn(d.board, oth) || armFits(d, f, seat)) return null;
+      var o = copyDoc(d); o.v = (d.v || 0) + 1; o.by = me.seat; o.turn = oth; o.dice = null;
+      o.log = (d.log || []).concat([{ s: seat, d: [], h: 0, z: true, shut: true, m: '', pre: d.board }]).slice(-8);
+      me.V = Math.max(me.V, o.v);
+      return [o, null];
+    }).then(function (w) {
+      me.firing = false;
+      if (!w || DUO !== me || me.V > w[0].v) return;
+      took(me, w[0]);
+      if (me.away) { me.pending = w[0]; return; }
+      applyShared(w[0], false);
+    }, function (e) { me.firing = false; console.warn('turn not passed', e); });
   }
   /* A change made only if the record is still as expected (see DB.swap). Where there are no transactions (the page
      inside Claude), the latest copy this phone has stands in for the server. */
@@ -2139,7 +2367,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
   function withdrawOffer() {
     if (!DUO) {
       if (G.phase !== 'wait') return;
-      G.offerN = null; G.phase = 'roll'; backFromOffer(); return;
+      G.offerN = null; G.phase = 'roll'; backFromOffer(); if (G.roResume) { G.roResume = false; rollout(ME); } return;
     }
     var me = DUO, game = me.game;
     if (me.busy) return;
@@ -2149,6 +2377,8 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
       var d = v[0], f = v[1];
       if (!d || d.game !== game || d.phase !== 'offered' || d.offerBy !== me.seat) return null;
       var o = copyDoc(d); o.v = (d.v || 0) + 1; o.by = me.seat; o.phase = 'roll'; o.turn = me.seat; o.offerBy = null; o.offerN = null; o.dice = null;
+      /* taken back in a roll-out: it simply goes on */
+      if (o.ro) { o.phase = 'rollout'; o.ro.drv = me.seat; o.ro.hb = Date.now(); }
       me.V = Math.max(me.V, o.v);
       return [o, f && f.on ? { game: f.game, v: f.v, on: false, back: true, n: f.n, t: Date.now() } : null];
     }).then(function (w) {
@@ -2159,6 +2389,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
       took(me, w[0]); me.lastDoc = w[0]; if (w[1]) me.arm[me.seat] = w[1];
       if (me.away) { me.pending = w[0]; return; }
       stopRewind(); G.offerN = null; G.phase = 'roll'; backFromOffer();
+      if (w[0].ro) { setRoSeen(w[0].game, w[0].ro.at); roShow(w[0], true); }
     }, function (e) {
       clearTimeout(slow); me.busy = false; console.warn('take back failed', e);
       if (DUO === me) say('Couldn’t reach the shared game. Try again.');
@@ -2179,7 +2410,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
       var d = v[0];
       if (!d || d.game !== game || d.phase !== 'offered' || d.offerBy !== me.other || (n && d.offerN !== n)) return null;
       var o = copyDoc(d); o.v = (d.v || 0) + 1; o.by = me.seat; o.offerBy = null; o.offerN = null; o.dice = null;
-      if (take) { o.phase = 'roll'; o.turn = me.other; o.cube = { v: d.cube.v * 2, owner: me.seat }; }
+      if (take) { o.phase = 'roll'; o.turn = me.other; o.cube = { v: d.cube.v * 2, owner: me.seat }; if (d.ro) roGoOn(o, d, me); }
       else {
         var r = result(); o.phase = 'over'; o.turn = null; o.score = copyDoc(d.score || {}); o.score[me.other] = (o.score[me.other] || 0) + r.pts;
         o.result = { winner: me.other, pts: r.pts, dropped: !r.forfeit, gammon: false, bg: false, forfeit: !!r.forfeit };
@@ -2380,6 +2611,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
           G.offerN = null; G.cube.v *= 2; G.cube.owner = TH; G.phase = 'roll'; spinSky(); cubeAway(true);
           floatHome($('whoThem'), function () { $('cube').classList.remove('dragging'); cubeUI(); });
           say(NAME.them + ' took it. Playing for ' + G.cube.v + '. Throw your dice.'); cubeUI();
+          if (G.roResume) { G.roResume = false; rollout(ME); }
         } else { cubeAway(); gameOver(ME, true); }
       }, Math.max(0, 1400 - (Date.now() - t0)));
     });
@@ -2414,18 +2646,19 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
       answerDouble(null, function (od) {
         G.cube = { v: od.cube.v, owner: ME }; G.phase = 'remote'; spinSky(); cubeUI(); toMe();
         say('You took it. Playing for ' + G.cube.v + '. ' + NAME.them + '’s turn to throw.');
+        if (od.ro) { setRoSeen(od.game, od.ro.at); roShow(od, true); }
       }, true);
       return;
     }
     G.cube.v *= 2; G.cube.owner = ME; G.phase = 'ai'; spinSky(); cubeUI(); toMe();
     say('You took it. Playing for ' + G.cube.v + '. ' + NAME.them + ' is playing.');
-    setTimeout(function () { if (G.phase === 'ai') throwDice(TH, 2, null, function () { rolled(TH); }); }, 900);
+    setTimeout(aiThrow, 900);
   }
   $('aiDbl').addEventListener('click', function () { if (G) { G.forceAiDouble = true; $('aiDbl').textContent = 'Luca will double on his next turn'; } });
   /* You can throw only on your own turn, before a throw of yours is out: never a second die in the opening. */
   function canThrow() {
     if (!G || G.turn !== ME || G.rolling) return false;
-    if (G.phase === 'roll') return !myQueued();
+    if (G.phase === 'roll') return !myQueued() && !(stacks && closedOut(state(), ME));
     return G.phase === 'opening' && !D.some(function (d) { return d.live && d.side === ME; });
   }
   function myThrow(from) {
@@ -2579,10 +2812,17 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     var g = G, go = function (dbl) {
       if (G !== g || G.phase !== 'ai') return;
       if (dbl) { aiOffer(); return; }
-      $('aiDbl').textContent = 'Let Luca double you on his next turn'; throwDice(TH, 2, null, function () { rolled(TH); });
+      $('aiDbl').textContent = 'Let Luca double you on his next turn'; aiThrow();
     };
     if (G.cube.owner === ME || !canDouble() || G.forceAiDouble) { go(aiWantsDouble()); return; }
     gnuDouble().then(function (d) { go(d === null ? aiWantsDouble() : d); });
+  }
+  /* its throw, unless it is closed out: then there is none, and the turn comes back to you */
+  function aiThrow() {
+    if (G.phase !== 'ai') return;
+    if (!closedOut(state(), TH)) { throwDice(TH, 2, null, function () { rolled(TH); }); return; }
+    var g = G; G.theirs = null; say(shutSay(TH));
+    setTimeout(function () { if (G === g && g.phase === 'ai') endAi(shutSay(TH) + ' '); }, 1600);
   }
   /* Its move: gnubg picks the whole play at the start of the turn, then the checkers go one by one, as before. If gnubg
      can't answer, the simple stand-in plays the turn. */
@@ -2626,11 +2866,11 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     if (G.phase === 'ai') setTimeout(aiStep, 750);
   }
   function aiMove(from, to, d) { if (G.theirs) G.theirs.m.push({ from: from, to: to, d: d }); moveOne(TH, from, to, d); }
-  function endAi() {
+  function endAi(lead) {
     if (G.phase !== 'ai') return;
     G.aiPath = undefined;
     handIn();
-    G.phase = 'roll'; setTurn(ME); say('Your turn. Throw your dice.');
+    G.phase = 'roll'; setTurn(ME); say(closedOut(state(), ME) && !myQueued() ? shutSay(ME) : (lead || '') + 'Your turn. Throw your dice.');
   }
   /* House rule: the first game of a match starts with the opening roll; after that the last game's winner starts. */
   var LASTW = null, NEWM = null; /* NEWM: a new match asked for from home, started once the finished one is on screen */
@@ -2674,7 +2914,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     return { c: c, head: head, what: what };
   }
   var SPINS = []; /* the checkers spinning on the end card (not SPIN, the sky's turn rotation) */
-  function showOver2(winner, pts, dropped, gam, bg, match, forfeit, cont) {
+  function showOver2(winner, pts, dropped, gam, bg, match, forfeit) {
     var o = $('over'), w = overWords(winner, pts, dropped, gam, bg, match, forfeit), mult = G.cube.v > 1 && !match ? ' · cube ×' + G.cube.v : '';
     o.hidden = false;
     o.innerHTML = '<div class="card3"><i class="ring"></i>' +
@@ -2683,8 +2923,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
       '<div class="duo3"><div class="pc"><canvas class="sp" data-who="me" width="240" height="240"></canvas><span>You</span></div>' +
       '<div class="sc3"><em>' + G.score.me + '</em><small>–</small><em>' + G.score.them + '</em><span>to ' + MATCH + '</span></div>' +
       '<div class="pc"><canvas class="sp" data-who="them" width="240" height="240"></canvas><span>' + NAME.them + '</span></div></div>' +
-      (match && !cont ? '<p class="what">New match to</p><div class="lens">' + [1, 3, 5, 7, 9, 11, 15].map(function (n) { return '<button data-to="' + n + '"' + (n === MATCH ? ' class="on"' : '') + '>' + n + '</button>'; }).join('') + '</div>'
-        : '<button id="again" class="hand">' + w.c.again[0] + '<small>' + w.c.again[1] + '</small></button>') + '</div>';
+      '<button id="again" class="hand">' + w.c.again[0] + '<small>' + w.c.again[1] + '</small></button></div>';
     startSpins(o);
   }
   function ckFrom(id) { try { return JSON.parse($(id).dataset.ck); } catch (e) { return null; } }
@@ -2775,6 +3014,71 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
       if (window.BG && window.BG.close) window.BG.close();
     });
   }
+  /* The end card's button. If the other player has already moved on, what they started is next (the invitation, or the
+     next game). Otherwise: after a match, the set-up card; inside a match, the next game. */
+  function goOn(isMatch, pv) {
+    if (DUO && DUO.nextDoc) { var nd = DUO.nextDoc; DUO.nextDoc = null; $('over').hidden = true; G.phase = 'sync'; applyShared(nd, true); return; }
+    if (pv) { pv.go(); return; }
+    if (isMatch) { showSetup(); return; }
+    if (DUO) newGame(false); else start();
+  }
+  /* The next match, set up on the same paper as an invitation: how long, your colour, pip counts. Against a friend it
+     goes out as the usual invitation. The last choices are remembered (the same ones as on the friend's card). */
+  var LENS3 = [1, 3, 5, 7, 9, 11, 15];
+  function showSetup() {
+    var o = $('over'), pr = window.ngPrefs ? window.ngPrefs() : {}, c = CULT[Math.random() * CULT.length | 0];
+    var to = LENS3.indexOf(pr.to) >= 0 ? pr.to : MATCH, pick = pr.col === 0 || pr.col === 1 ? pr.col : TONE.me, pip = typeof pr.pips === 'boolean' ? pr.pips : SHOWPIPS;
+    o.hidden = false;
+    o.innerHTML = '<div class="card3 setup3"><i class="ring"></i>' +
+      '<b class="hand">' + (DUO ? 'Challenge ' + esc(NAME.them) : 'Another match?') + '</b><small class="tr">First to how many points?</small>' +
+      '<div class="lens">' + LENS3.map(function (n) { return '<button data-len="' + n + '">' + n + '</button>'; }).join('') + '</div>' +
+      '<div class="duo3">' + [0, 1].map(function (t) {
+        return '<div class="pc" data-t="' + t + '"><canvas class="sp" width="240" height="240" data-ck=\'' + JSON.stringify(CLASSIC[t]) + '\' aria-label="' + (t ? 'Black' : 'Honey wood') + '"></canvas><span></span></div>';
+      }).join('') + '</div>' +
+      '<button id="pipSw" role="switch"></button>' +
+      '<button id="send" class="hand">' + c.go[0] + '<small>' + c.go[1] + '</small></button></div>';
+    function paint() {
+      Array.prototype.forEach.call(o.querySelectorAll('[data-len]'), function (b) { var on = +b.dataset.len === to; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+      Array.prototype.forEach.call(o.querySelectorAll('.card3.setup3 .pc'), function (pc) {
+        var t = +pc.dataset.t, on = t === pick; pc.classList.toggle('on', on); pc.querySelector('span').textContent = on ? 'You' : NAME.them;
+      });
+      var s = $('pipSw'); s.setAttribute('aria-checked', pip); s.textContent = pip ? 'Pip counts shown' : 'Pip counts hidden';
+    }
+    paint();
+    startSpins(o, function (sp) {
+      var t = +sp.cv.parentNode.dataset.t; if (t === pick) return;
+      pick = t; paint(); if (!reduce) sp.w = (sp.w < 0 ? -1 : 1) * 5.5;
+    });
+    Array.prototype.forEach.call(o.querySelectorAll('[data-len]'), function (b) { b.addEventListener('click', function () { to = +b.dataset.len; paint(); }); });
+    $('pipSw').addEventListener('click', function () { pip = !pip; paint(); });
+    $('send').addEventListener('click', function () {
+      if (window.ngPrefs) window.ngPrefs({ to: to, pips: pip, col: pick });
+      if (DUO) { challenge(to, pick, pip); return; }
+      SHOWPIPS = pip; $('pipMe').style.display = $('pipThem').style.display = pip ? '' : 'none';
+      TONE = { me: pick, them: 1 - pick }; newMatch(to, pick);
+    });
+  }
+  /* A challenge goes out only if the finished match is still what the shared game holds: if the other player's challenge
+     got there first, theirs stands and shows here as the invitation. */
+  function challenge(n, col, pip) {
+    var me = DUO, ld = me.lastDoc;
+    if (me.nextDoc) { goOn(true); return; }
+    if (me.busy || !ld) return;
+    me.busy = true;
+    NEWCOL = col; MATCH = n; SHOWPIPS = pip; LASTW = null;
+    var doc = makeGame(true), slow = setTimeout(function () { if (DUO === me && me.busy) say('Sending your challenge…'); }, 700);
+    swapDocs(me, [me.path], function (v) {
+      var d = v[0];
+      if (d && (d.game !== ld.game || d.phase !== 'over')) return null;
+      return [doc];
+    }).then(function (w) {
+      clearTimeout(slow); me.busy = false;
+      if (!w || DUO !== me || me.lastDoc !== ld) return;
+      took(me, doc);
+      if (me.away) { me.pending = doc; return; }
+      applyShared(doc, true);
+    }, function (e) { clearTimeout(slow); me.busy = false; console.warn('challenge not sent', e); if (DUO === me) say('Couldn’t reach the shared game. Try again.'); });
+  }
   /* A finished match is kept once: both devices show the end, so it is filed under this game's own id and number,
      and whichever device files it second finds it already there. */
   function recordMatch(winner) {
@@ -2782,8 +3086,8 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     var key = (DUO.gid || window.GAMEID || 'duo') + '_' + DUO.game; if (DUO.recorded === key) return; DUO.recorded = key;
     window.onMatchEnd({ id: key, winner: SEATS[seatOf(winner)].ini, loser: SEATS[seatOf(other(winner))].ini, to: MATCH, score: [G.score[winner], G.score[other(winner)]], t0: (DUO.lastDoc && DUO.lastDoc.t0) || null });
   }
-  /* A finished match that is being left behind without its end card (a new match started over it): filed all the same,
-     once, under its own id, so the Elo has it whichever phone saw it. */
+  /* A finished match filed from the saved record (when its end is shown after the other player has moved on), once,
+     under its own id, so the Elo has it whichever phone saw it. */
   function fileMatch(d) {
     if (!DUO || !window.onMatchEnd || !d || !d.result || !d.score) return;
     var key = (DUO.gid || window.GAMEID || 'duo') + '_' + d.game; if (DUO.recorded === key) return; DUO.recorded = key;
@@ -2799,12 +3103,9 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     if (DUO) markEnd(pv ? pv.game : DUO.game);
     if (window.OVER2) {
       var isMatch = G.score[winner] >= MATCH;
-      showOver2(winner, pts, dropped, gam, bg, isMatch, forfeit, !!pv);
-      if (pv) { $('again').addEventListener('click', pv.go); return; }
-      if (isMatch) {
-        recordMatch(winner);
-        Array.prototype.forEach.call(o.querySelectorAll('[data-to]'), function (b) { b.addEventListener('click', function () { newMatch(+b.getAttribute('data-to')); }); });
-      } else $('again').addEventListener('click', function () { if (DUO) newGame(false); else start(); });
+      showOver2(winner, pts, dropped, gam, bg, isMatch, forfeit);
+      if (isMatch && !pv) recordMatch(winner);
+      $('again').addEventListener('click', function () { goOn(isMatch, pv); });
       return;
     }
     o.innerHTML = '<div><b>' + (winner === ME ? 'You win' : NAME.them + ' wins') + ' ' + pts + ' point' + (pts > 1 ? 's' : '') + '</b><span>' + (dropped ? (winner === ME ? NAME.them + ' passed on the double. ' : 'You gave up on the double. ') : forfeit ? (winner === ME ? NAME.them + ' gave up. ' : 'You gave up. ') : '') + (dropped ? '' : bg ? 'Backgammon. ' : gam ? 'Gammon. ' : '') + G.score.me + ' – ' + G.score.them + ', match to ' + MATCH + '</span><button id="again">Next game</button></div>';
@@ -2909,7 +3210,8 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
   }
   /* A new game (fresh = a new match at 0–0: whoever starts it has their opening die thrown with the challenge, so the
      other player sees it waiting and throws theirs). */
-  function newGame(fresh) {
+  function newGame(fresh) { var doc = makeGame(fresh); DUO.V = doc.v; applyShared(doc, true); put(DUO, { doc: doc }); }
+  function makeGame(fresh) {
     var sc = { A: 0, B: 0 }, op = { A: null, B: null };
     if (fresh) op[DUO.seat] = { v: rnd6(), n: nonce(), t: null };
     /* a new match: the colour picked by whoever starts it; the next game of a match keeps the colours */
@@ -2917,18 +3219,17 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     if (!fresh) { sc[DUO.seat] = G.score.me; sc[DUO.other] = G.score.them; }
     var ld = DUO.lastDoc, ws = !fresh && ld && ld.result ? ld.result.winner : null;
     /* the game that just ended rides along in the new one, so a phone that never saw its end still gets to */
-    var pv = ld && ld.phase === 'over' && ld.result ? { game: ld.game, result: ld.result, score: ld.score, to: ld.to || MATCH, board: ld.board, cube: ld.cube, log: ld.log || [], col: coloursOf(ld) } : null;
+    var pv = ld && ld.phase === 'over' && ld.result ? { game: ld.game, result: ld.result, score: ld.score, to: ld.to || MATCH, board: ld.board, cube: ld.cube, log: ld.log || [], col: coloursOf(ld), ro: ld.ro || null } : null;
     var doc = { v: DUO.V + 1, by: DUO.seat, game: Math.max(DUO.game || 0, (DUO.lastDoc && DUO.lastDoc.game) || 0) + 1, round: 0, phase: ws ? 'roll' : 'opening', turn: ws,
       open: op, board: startBoard(), dice: null, cube: { v: 1, owner: null },
       offerBy: null, score: sc, result: null, to: MATCH, log: [], race: null, ro: null,
       /* when this match began (kept through every game of it, saved with the match at the end) */
       t0: fresh ? Date.now() : ((DUO.lastDoc && DUO.lastDoc.t0) || null), pips: SHOWPIPS, prev: pv, col: col, inv: fresh ? DUO.seat : null };
-    DUO.V = doc.v; applyShared(doc, true);
-    put(DUO, { doc: doc });
+    return doc;
   }
   function resetLocal(d) {
     $('over').hidden = true; hideNote(); DUO.log = []; cubeAway(); DUO.later = null;
-    DUO.game = d.game; DUO.openN = {}; DUO.resolved = null; DUO.diceN = null; DUO.diceT = null; DUO.myOpen = null; DUO.overShown = false;
+    RO = null; DUO.game = d.game; DUO.openN = {}; DUO.nextDoc = null; DUO.resolved = null; DUO.diceN = null; DUO.diceT = null; DUO.myOpen = null; DUO.overShown = false;
     if (!spin) { skyA = Math.round(skyA / (2 * Math.PI)) * 2 * Math.PI; paintSky(skyA); }
     G = { turn: ME, phase: 'sync', hist: [], cube: { v: 1, owner: null }, score: { me: 0, them: 0 }, rolling: false };
     hold = null; drag = null; flick = null; hover = null;
@@ -2985,24 +3286,31 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     }
     stopRewind();
     if (!d.board) { DUO.lastDoc = d; DUO.game = d.game; newGame(true); return; }
+    /* the other player has moved on while the roll-out is still being watched here: it is watched to its end first */
+    if (!fresh && RO && !RO.fin && d.game !== RO.game && d.prev && d.prev.game === RO.game && d.prev.ro) {
+      var q = d.prev, was = copyDoc(DUO.lastDoc);
+      was.phase = 'over'; was.turn = null; was.ro = q.ro; was.board = q.board; was.result = q.result; was.score = q.score; was.cube = q.cube; was.v = d.v;
+      DUO.nextDoc = d; DUO.lastDoc = was; roHear(was); return;
+    }
+    /* the end card in front of you stays until you move on: the next game, or the invitation, waits behind its button */
+    if (!fresh && d.game !== DUO.game && d.prev && d.prev.game === DUO.game && G && G.phase === 'over' && !$('over').hidden &&
+      $('over').querySelector('.card3:not(.setup3):not(.inv)')) { DUO.nextDoc = d; return; }
     G.deadSaved = false;
     if (d.game !== DUO.game) { resetLocal(d); fresh = true; }
     DUO.lastDoc = d;
+    if (RO && RO.game === d.game && d.ro) { roHear(d); return; }
     /* a dead throw passing by itself here ends once the game is anywhere but this player's move */
     if (!(d.phase === 'move' && d.turn === DUO.seat)) G.auto = false;
     var cl = coloursOf(d); TONE = { me: cl[DUO.seat], them: cl[DUO.other] };
     if (NEWM && d.phase !== 'over') NEWM = null;
-    /* "Play" pressed at home on a finished match: the new match starts at once, the old end is not shown again */
+    /* "Play" pressed at home on a finished match whose end this phone has shown: the new match starts at once */
+    if (NEWM && d.phase === 'over' && !endSeen(d.game)) NEWM = null;
     if (NEWM && d.phase === 'over' && d.result && matchDone(d)) {
       var nw0 = NEWM; NEWM = null; if (REPL) REPL.stop(); $('over').hidden = true;
       fileMatch(d); markEnd(d.game); DUO.overShown = true; SHOWPIPS = nw0.pips; newMatch(nw0.to, nw0.col); return;
     }
-    /* the other player moved on to a new game before this phone showed the end of the last one: that end first */
-    if (d.prev && d.prev.result && d.prev.game !== d.game && d.inv && d.inv !== DUO.seat && d.phase === 'opening' && !endSeen(d.prev.game)) {
-      var pm = d.prev, sc0 = pm.score || {};
-      if (Math.max(sc0.A || 0, sc0.B || 0) >= (pm.to || MATCH)) fileMatch({ game: pm.game, result: pm.result, score: pm.score, to: pm.to, t0: null });
-      markEnd(d.prev.game);
-    }
+    /* the other player moved on to a new game or a new challenge before this phone showed the end of the last one:
+       that end first, always */
     if (d.prev && d.prev.result && d.prev.game !== d.game) {
       if (DUO.prevShow === d.prev.game) return;
       if (!endSeen(d.prev.game)) { showPrev(d); return; }
@@ -3020,6 +3328,12 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     var lg = d.log || [], lastE = lg[lg.length - 1], lkey = JSON.stringify(lastE || null), newLog = lkey !== DUO.lkey;
     DUO.log = lg; DUO.lkey = lkey;
     G.race = { me: d.race && d.race[DUO.seat] != null ? d.race[DUO.seat] : null, them: d.race && d.race[DUO.other] != null ? d.race[DUO.other] : null };
+    /* A roll-out: followed as it happens, or watched later from where this phone left off, before anything shows how
+       it ended. */
+    if (d.ro && d.ro.t) {
+      if (d.phase === 'rollout') { if (fresh && roOld(d.ro)) roSettle(d); else roShow(d, true); return; }
+      if ((d.phase === 'offered' || (d.phase === 'over' && !DUO.overShown && !endSeen(d.game))) && roSeen(d.game) < roUpTo(d)) { roShow(d, false); return; }
+    }
     /* Opening a game: everything you haven't seen since your own last turn plays again on the board first, turn by
        turn and move by move, with a line for each (see replayLog); then the game as it stands, and the summary. */
     if (REPL) REPL.stop();
@@ -3033,11 +3347,8 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
       if (rep.length && W && !reduce) { replayLog(d, rep); return; }
     }
     markSeen(lkey);
-    var roReplay = d.phase === 'over' && d.ro && d.ro.pre && d.ro.t && d.ro.t.length && d.result && !d.result.dropped && !DUO.overShown && G.phase !== 'rollout';
-    var moved = applyBoard(roReplay ? d.ro.pre : d.board);
+    var moved = applyBoard(d.board);
     var prev = G.phase;
-    if (roReplay) { DUO.overShown = true; replayRollout(d); return; }
-    if (d.phase === 'rollout') { G.asking = false; hideNote(); setTurn(sideOf(d.turn)); G.phase = 'rollout'; applyDice(d.dice, false); say('Rolling out the race…'); cubeUI(); return; }
     if (fresh && (d.phase === 'roll' || d.phase === 'move' || myOffer)) {
       setTimeout(function () { if (DUO.lastDoc === d) info(noteFor(unseen)); }, 900);
     }
@@ -3107,11 +3418,16 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
       else { applyDice(d.dice, !fresh); say(NAME.them + ' is playing.'); }
     }
     cubeUI();
+    if (d.phase === 'roll' && !(t === ME && myQueued())) {
+      if (shutOn(d.board, d.turn)) say(shutSay(t));
+      else if (newLog && lastE && lastE.shut) say(shutSay(sideOf(lastE.s)) + (t === ME ? ' Your turn.' : ' ' + NAME.them + '’s turn.'));
+    }
   }
   /* ---------- Catching up ----------
      What you haven't seen yet: the turns since your own last one (theirs), minus what this phone already showed you (remembered per game). Each turn plays again on the board:
      the sky turns to whoever's turn it was, their dice appear, each checker moves in order, with a line on what
-     happened. A tap jumps to the end. Turns saved before moves were kept just glide to where they ended. */
+     happened. A tap jumps to the end; a held finger plays it at double speed. Turns saved before moves were kept just
+     glide to where they ended. */
   var REPL = null;
   function seenKey(g) { return 'bgSeen:' + (DUO.gid || window.GAMEID || 'duo') + ':' + DUO.seat + ':' + (g == null ? DUO.game : g); }
   /* The end of each game is remembered once this phone has shown its card (home keeps the result back until then). */
@@ -3122,7 +3438,8 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
   function markSeen(k) { try { localStorage.setItem(seenKey(), k); } catch (e) {} }
   function toReplay(lg, all, game) {
     var rep = [];
-    for (var i = lg.length - 1; i >= 0; i--) { var e = lg[i]; if (e.s === DUO.seat) break; rep.unshift(e); }
+    /* a turn of yours that was passed over (closed out) is not one you took: what came before it is still news */
+    for (var i = lg.length - 1; i >= 0; i--) { var e = lg[i]; if (e.s === DUO.seat && !e.shut) break; rep.unshift(e); }
     var seen = null; try { seen = localStorage.getItem(seenKey(game)); } catch (e2) {}
     if (seen) for (var j = rep.length - 1; j >= 0; j--) if (JSON.stringify(rep[j]) === seen) { rep = rep.slice(j + 1); break; }
     /* a turn without its starting board can't be played again (it is still told in the summary) */
@@ -3130,6 +3447,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     return rep;
   }
   function capFor(e, side, hits, bar0, done) {
+    if (e.shut) return shutSay(side);
     var dt = dtx(e.d);
     if (side === ME) return 'You rolled ' + dt + '.';
     if (done && e.z) return NAME.them + (bar0 ? ' couldn’t come in with ' : ' couldn’t move with ') + dt + '.';
@@ -3144,27 +3462,27 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     R.skip = end;
     G.phase = 'replay'; G.asking = false; hideNote(); clearDice(); cubeUI();
     applyBoard(rep[0].pre);
-    say('Here’s what happened since your last turn. Tap to skip.');
-    setTimeout(function turn() {
+    say('Here’s what happened since your last turn. Tap to skip, hold to speed up.');
+    paced(function turn() {
       if (!alive()) return;
-      var e = rep[i++]; if (!e) { setTimeout(end, 400); return; }
+      var e = rep[i++]; if (!e) { paced(end, 400); return; }
       var side = sideOf(e.s), os = side === ME ? 'them' : 'me', ms = e.m ? e.m.split(' ').map(function (x) { var q = x.split('.'); return { from: +q[0], to: +q[1], d: +q[2] }; }) : [], j = 0;
       applyBoard(e.pre); clearDice(); setTurn(side);
-      (e.d[0] === e.d[1] ? [e.d[0], e.d[0], e.d[0], e.d[0]] : e.d).forEach(function (v) { placeDie(side, v); });
+      (e.shut ? [] : e.d[0] === e.d[1] ? [e.d[0], e.d[0], e.d[0], e.d[0]] : e.d).forEach(function (v) { placeDie(side, v); });
       var bar0 = state().bar[side === ME ? 'me' : 'them'], hb = state().bar[os], hits = 0;
       var ch = side === ME ? TH : ME;
       showNote(esc(capFor(e, side, 0, bar0, false)), ch);
-      setTimeout(function step() {
+      paced(function step() {
         if (!alive()) return;
         if (j < ms.length) {
           var m = ms[j++];
           try { moveOne(side, m.from, m.to, m.d, true); } catch (er) { j = ms.length; }
           hits = state().bar[os] - hb; showNote(esc(capFor(e, side, hits, bar0, false)), ch);
-          setTimeout(step, 560); return;
+          paced(step, 560); return;
         }
         if (!('m' in e)) applyBoard(rep[i] ? rep[i].pre : d.board);
         if (e.z) showNote(esc(capFor(e, side, 0, bar0, true)), ch);
-        setTimeout(turn, e.z ? 1700 : 900);
+        paced(turn, e.z ? 1700 : 900);
       }, e.z ? 1100 : 800);
     }, 700);
   }
@@ -3191,7 +3509,8 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
   /* each checker on the move travels from where it is drawn to its new place in `ms`, after `wait` */
   function slowGlide(ids, ms, wait) {
     if (reduce) return;
-    var t0 = performance.now() + (wait || 0);
+    ms /= PACE.rate;
+    var t0 = performance.now() + (wait || 0) / PACE.rate;
     ids.forEach(function (id) { var c = ck[id]; c.place = { t0: t0, dur: ms, fx: c.x, fy: c.y }; });
   }
   function movesOf(m) { return m ? m.split(' ').map(function (x) { var q = x.split('.'); return { from: +q[0], to: +q[1], d: +q[2] }; }) : []; }
@@ -3275,10 +3594,16 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
       if (!alive()) return;
       clearDice(); hideNote(); applyBoard(p.board);
       G.phase = 'over'; G.score = sc; MATCH = p.to; G.cube = { v: (p.cube && p.cube.v) || 1, owner: null }; $('scTo').textContent = 'match to ' + MATCH;
+      if (Math.max((p.score && p.score.A) || 0, (p.score && p.score.B) || 0) >= p.to) fileMatch({ game: p.game, result: p.result, score: p.score, to: p.to, t0: null });
       showOver(w, pts, p.result.dropped, p.result.gammon, p.result.bg, p.result.forfeit, { game: p.game, go: function () {
         if (DUO.prevShow !== p.game) return;
         DUO.prevShow = null; $('over').hidden = true; G.phase = 'sync'; applyShared(DUO.lastDoc, true);
       } });
+    }
+    /* it ended in a roll-out this phone hasn't watched: the whole of that first */
+    if (p.ro && p.ro.t) {
+      var old = { game: p.game, phase: 'over', ro: p.ro, board: p.board, result: p.result, score: p.score, cube: p.cube, to: p.to };
+      if (roSeen(p.game) < roUpTo(old)) { MATCH = p.to; roShow(old, false, card); return; }
     }
     var rep = toReplay(p.log || [], false, p.game);
     if (rep.length && W && !reduce) { applyBoard(rep[0].pre); replayLog(d, rep, { alive: alive, fin: card }); } else card();

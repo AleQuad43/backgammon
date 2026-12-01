@@ -38,7 +38,7 @@ rewrite starts.
 - Starting the match throws your opening die.
 - The friend gets an invitation card (café note, a greeting from one of five backgammon cultures): who, how long, the two
   checkers. They may swap the colours once, then accept. After that the colours stay for the whole match.
-- Every new match goes through the invitation, rematches too: no game starts until the friend accepts. *(To fix.)*
+- Every new match goes through the invitation, rematches too: no game starts until the friend accepts.
 - Both phones show each player in their own colour.
 
 ## The board
@@ -48,20 +48,19 @@ rewrite starts.
 - Moves: tap a checker = higher die first (tap the dice to swap order); drag lights up only reachable points; next-door
   points warn and snap to the good one. Highlights in sky colours, lifted above the board.
 - Undo: drag a moved checker back, or double tap it. A double tap takes back one die at a time, also when one checker
-  used both. *(To fix.)* No Undo/Done buttons.
+  used both. No Undo/Done buttons.
 - End your turn: flick the dice toward the other player.
 - Nothing ever plays for a player: no automatic moves (even with only one way to play), and each player throws their
   own dice and moves their own checkers. A throw with no move says so and the turn passes. Turns alternate one for one.
 - Two exceptions. Closed out (on the bar with all six entry points held by two or more checkers): no throw, the turn
-  passes. *(To build.)* And the race roll-out, agreed by both.
+  passes. And the race roll-out, agreed by both.
 - Race roll-out: when it's a pure race, both may agree to roll it out automatically.
   - Whoever is watching it as it happens may put the cube in at any moment; it is offered when their turn comes. The
-    roll-out pauses until the other answers, then goes on. *(To build.)*
+    roll-out pauses until the other answers, then goes on.
   - Whoever wasn't watching sees the complete roll-out later, as a replay, with no doubling.
   - Pace: the dice, one second, checkers half a second apart, about a second and a half before the next throw. Touch and
-    hold the screen to play it at double speed. A tap does not skip it. *(To build.)*
+    hold the screen to play it at double speed. A tap does not skip it.
 - Missed turns replay move by move with a short caption, then a summary. Tap to skip; touch and hold for double speed.
-  *(Hold: to build.)*
 
 ## Doubling and giving up
 - Drag the cube from the rail onto the board to offer (it turns over, ×2).
@@ -81,10 +80,10 @@ rewrite starts.
   players' checkers spinning on the paper.
 - A finished game stays finished; a phone that missed the end sees it before the next game. No spoilers: home and Elo
   hold the result back until you've seen it. After a roll-out, you see the whole roll-out before anything shows how it
-  ended, even if the next game or match has already been started. *(To fix.)*
-- Everyone always sees the end of a game before anything new, an invitation included. *(To fix.)*
+  ended, even if the next game or match has already been started.
+- Everyone always sees the end of a game before anything new, an invitation included.
 - Setting up the next match from the end card works very much like the regular invitation (points, Pip counts, your
-  colour), and the friend gets the same invitation card. *(To build.)*
+  colour), and the friend gets the same invitation card.
 - Match end: saved once; Elo (FIBS-style, weighs match length) updates for everyone.
 
 ## Later (agreed, not built)

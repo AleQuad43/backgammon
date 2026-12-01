@@ -80,7 +80,7 @@
     log('2. Nolf closes the board and opens it again', 'h');
     B.BG.close(); await wait(300); open(B);
     check(await until(function () { return overOn(B); }, 4000), 'Nolf: the end card is back (not a dead board)');
-    check(!!B.document.querySelector('#over [data-to]'), 'Nolf: with the buttons for a new match');
+    check(!!B.document.querySelector('#over .card3:not(.inv) #again'), 'Nolf: with the button that leads to a new match');
     await blank();
     B = await frame('fB', 'B'); open(B);
     check(await until(function () { return overOn(B); }, 6000), 'Nolf, app reopened: the game opens as finished, card included');
@@ -96,7 +96,10 @@
     check(d && d.open && d.open.B && !d.open.A, 'Nolf started it, so Nolf’s die is the one already thrown');
     check(d && d.prev && d.prev.game === 1 && d.prev.result.winner === 'A', 'the finished match rides along in the new game');
     check(await until(function () { return /^You rolled \d\. Waiting for Quad to accept\.$/.test(status(B)); }, 6000), 'Nolf reads: “You rolled N. Waiting for Quad to accept.” (' + status(B) + ')');
-    check(await until(function () { return !!A.document.querySelector('#over .card3.inv'); }, 6000), 'Quad: the old end card gives way to Nolf’s invitation');
+    await wait(600);
+    check(!A.document.querySelector('#over .card3.inv') && overOn(A), 'Quad: the end card stays while he is looking at it');
+    A.document.getElementById('again').click();
+    check(await until(function () { return !!A.document.querySelector('#over .card3.inv'); }, 6000), 'Quad moves on: Nolf’s invitation');
     A.document.getElementById('again').click();
     check(await until(function () { return /^Nolf rolled \d\. Throw yours\.$/.test(status(A)); }, 6000), 'Quad accepts and reads: “Nolf rolled N. Throw yours.” (' + status(A) + ')');
     check(!overOn(A), 'Quad: no card left over the board');
@@ -104,7 +107,7 @@
     check($$(A, 'pipMe').style.display === 'none', 'Quad: pip counts hidden, as Nolf chose');
 
     /* ---------- 4. Nolf missed the end: Quad already started the next match ---------- */
-    log('4. Quad wins and challenges again before Nolf has seen the end: the invitation comes first', 'h');
+    log('4. Quad wins and challenges again before Nolf has seen the end: the end first, then the invitation', 'h');
     await blank(); clean(); localStorage.setItem('mock:games/' + GID, JSON.stringify(nearEnd(1, 1, [0, 0])));
     A = await frame('fA', 'A'); open(A); await bearOff(A);
     await until(function () { return overOn(A); }, 15000);
@@ -113,8 +116,10 @@
     await blank();
     B = await frame('fB', 'B'); open(B);
     await wait(1200);
-    check(await until(function () { return !!B.document.querySelector('#over .card3.inv'); }, 8000), 'Nolf: straight to Quad’s invitation, not the end of the match he missed');
-    check(!!localStorage.getItem('bgEnd:' + GID + '_1:B'), 'Nolf: the old match counts as seen (its result shows on home)');
+    check(await until(function () { return !!B.document.querySelector('#over .card3:not(.inv) #again'); }, 12000), 'Nolf: first the end of the match he missed');
+    check(!!localStorage.getItem('bgEnd:' + GID + '_1:B'), 'Nolf: the old match then counts as seen (its result shows on home)');
+    B.document.getElementById('again').click();
+    check(await until(function () { return !!B.document.querySelector('#over .card3.inv'); }, 8000), 'Nolf: then Quad’s invitation');
     B.document.getElementById('again').click();
     check(await until(function () { return !overOn(B) && /^Quad rolled \d\. Throw yours\.$/.test(status(B)); }, 6000), 'Nolf accepts: “Quad rolled N. Throw yours.” (' + status(B) + ')');
     await wait(1000); /* let the acceptance land before the phone is reloaded */

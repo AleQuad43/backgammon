@@ -112,7 +112,7 @@ api = r"""
       if (DAYF) { DAYF = 0; if (window.skyShift) window.skyShift(0, 600); }
       /* the shared game keeps listening, but holds what arrives until the board is back (see joinDuo); a catch-up cut
          short starts again then */
-      if (DUO) { DUO.away = true; if (REPL) { REPL.stop(); DUO.repKey = null; DUO.prevShow = null; if (!DUO.pending) DUO.pending = DUO.lastDoc; } }
+      if (DUO) { DUO.away = true; roLeave(); if (REPL) { REPL.stop(); DUO.repKey = null; DUO.prevShow = null; if (!DUO.pending) DUO.pending = DUO.lastDoc; } }
       $('gv').hidden = true; $('over').hidden = true; if (history.state && history.state.bg) try { history.back(); } catch (e) {}
     },
     seat: function () { CUR = 'duo'; showBoard(); if (DB) pickSeat(); else say('The shared game needs the published page.'); },

@@ -149,6 +149,11 @@
   }
   function checkTurn(e, d) {
     if (!e.pre) return;
+    if (e.shut) {
+      var sp = fromShared(e.pre, e.s), open = [1, 2, 3, 4, 5, 6].some(function (v) { return !!step(sp, 25, v); });
+      if (!sp.mine[25] || open) fail('turn passed as closed out, but seat ' + e.s + ' could come in');
+      shutChecked++; return;
+    }
     var p = fromShared(e.pre, e.s), dice = e.d[0] === e.d[1] ? [e.d[0], e.d[0], e.d[0], e.d[0]] : e.d.slice();
     var ms = e.m ? e.m.split(' ').map(function (x) { var q = x.split('.'); return [+q[0], +q[1], +q[2]]; }) : [], q = p, left = dice.slice();
     for (var i = 0; i < ms.length; i++) {
@@ -165,11 +170,12 @@
     var ok = refPlays(p, e.d);
     if (!ok[key(q)]) fail('turn ' + (e.m || '(none)') + ' with ' + e.d + ' by ' + e.s + ' is not a full legal play' + (e.z ? ' (marked as no move)' : ''));
   }
-  var roChecked = {};
+  var roChecked = {}, shutChecked = 0;
   function checkRollout(d) {
     var k = d.game; if (roChecked[k]) return; roChecked[k] = 1;
     var b = JSON.parse(JSON.stringify(d.ro.pre));
-    d.ro.t.forEach(function (t) {
+    var cut = d.result && (d.result.dropped || d.result.forfeit);
+    d.ro.t.slice(0, cut ? d.ro.at || 0 : d.ro.t.length).forEach(function (t) {
       var p = fromShared(b, t.s), ms = t.m ? t.m.split(' ').map(function (x) { var q = x.split('.'); return [+q[0], +q[1], +q[2]]; }) : [], q = p;
       ms.forEach(function (m) { if (q) q = step(q, m[0], m[2]); });
       if (!q) { fail('roll-out: illegal step in ' + t.m); return; }
@@ -187,7 +193,7 @@
     var T = w.__T; if (!T || !T.G || !T.stacks || !d || !d.board) return;
     var G = T.G; if (G.rolling || T.REPL || T.FOLD || ['replay', 'rollout', 'watch', 'auto', 'sync'].indexOf(G.phase) >= 0) return;
     if (d.phase === 'over' && !overOn(w)) return;
-    if (T.DUO && T.DUO.prevShow) return;
+    if (T.DUO && (T.DUO.prevShow || T.DUO.nextDoc)) return;
     if (T.DUO && d.by !== w.__seat && T.DUO.lastDoc !== d && JSON.stringify(T.DUO.lastDoc) !== JSON.stringify(d)) {
       if (T.DUO.q.length) return; /* its own write still on the way */
       fail(w.__seat + ': this phone’s last known game differs from the shared one (local v' + (T.DUO.lastDoc && T.DUO.lastDoc.v) + ' ' + (T.DUO.lastDoc && T.DUO.lastDoc.phase) + ', shared v' + d.v + ' ' + d.phase + ')');
@@ -217,9 +223,9 @@
     /* the end card: next game, or a new match (short ones) */
     if (overOn(w)) {
       if (Math.random() < 0.5) return false;
-      var again = $$(w, 'again'), lens = w.document.querySelectorAll('#over [data-to]');
+      var again = $$(w, 'again'), send = $$(w, 'send');
+      if (send) { var b = [].filter.call(w.document.querySelectorAll('#over [data-len]'), function (x) { return +x.dataset.len <= 3; }); pick(b).click(); send.click(); stats.matches++; return true; }
       if (again) { again.click(); return true; }
-      if (lens.length) { var b = [].filter.call(lens, function (x) { return +x.dataset.to <= 3; }); pick(b).click(); stats.matches++; return true; }
       return false;
     }
     /* an invitation: sometimes swap the colours, then accept */

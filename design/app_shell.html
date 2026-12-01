@@ -447,9 +447,12 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
      from before it, no result, and its match not yet among the past ones. Once its end card has been on screen here, a
      decided match leaves the table and a new one can be set up. (The board script marks ends as seen: bgEnd:<game id>:<seat>.) */
   function endSeen(key, seat) { try { return !!localStorage.getItem('bgEnd:' + key + ':' + seat); } catch (e) { return true; } }
+  function roSeen(key, seat) { try { return +localStorage.getItem('bgRo:' + key + ':' + seat) || 0; } catch (e) { return 99999; } }
   function gview(g) {
     if (!g) return g;
     if (g.prevKey && !endSeen(g.prevKey, g.seat)) g = Object.assign({}, g, { s: 'yours', sc: g.psc || g.sc });
+    /* a roll-out not watched yet on this phone stays hidden: nothing on home tells how it is going */
+    if (g.key && (g.phase === 'rollout' || (g.phase === 'offered' && g.roAt > roSeen(g.key, g.seat)))) return Object.assign({}, g, { s: 'yours', hidden: true, board: g.pre || g.board, dice: null });
     if (g.phase !== 'over' || !g.key) return g;
     if (!endSeen(g.key, g.seat)) return Object.assign({}, g, { s: 'yours', hidden: true, board: g.pre || g.board, dice: null, sc: g.sc0 || g.sc });
     return g.decided ? null : g;
@@ -777,6 +780,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   /* the last choices are remembered on this phone for the next match you set up */
   try { var ngs = JSON.parse(localStorage.getItem('newMatch')); if (ngs) { if (LENS.indexOf(ngs.to) >= 0) ng.to = ngs.to; if (typeof ngs.pips === 'boolean') ng.pips = ngs.pips; if (ngs.col === 0 || ngs.col === 1) ng.col = ngs.col; if (LEVELS[ngs.lv]) ng.lv = ngs.lv; } } catch (e) {}
   function saveNg() { try { localStorage.setItem('newMatch', JSON.stringify({ to: ng.to, pips: ng.pips, col: ng.col, lv: ng.lv })); } catch (e) {} }
+  /* the board's own set-up card (after a match) reads and keeps the same choices */
+  window.ngPrefs = function (v) { if (v) { ng.to = v.to; ng.pips = v.pips; ng.col = v.col; saveNg(); } return { to: ng.to, pips: ng.pips, col: ng.col }; };
   function toHint(n) { return n === 1 ? 'A single game decides it' : 'The first to ' + n + ' points wins'; }
   function sheetHTML() {
     return '<div class="grab"></div><h4>New game</h4><div class="label" style="margin:6px 0 4px">Against</div><div class="pick">' +
@@ -1335,7 +1340,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       return { s: mine ? 'yours' : 'them', sc: [(d.score && d.score[seat]) || 0, (d.score && d.score[other]) || 0], to: d.to || 5, when: '',
         seat: seat, phase: d.phase, board: d.board, dice: d.dice, cube: d.cube, col: d.col || null, inv: d.phase === 'opening' && d.inv ? d.inv : null,
         key: gid + '_' + d.game, decided: d.phase === 'over' && Math.max((d.score && d.score.A) || 0, (d.score && d.score.B) || 0) >= (d.to || 5),
-        pre: pre, sc0: d.phase === 'over' ? before(d.score, r) : null,
+        pre: pre, roAt: d.ro && d.phase === 'offered' ? d.ro.at || 0 : 0, sc0: d.phase === 'over' ? before(d.score, r) : null,
         prevKey: pv ? gid + '_' + pv.game : null, psc: pv && Math.max((pv.score && pv.score.A) || 0, (pv.score && pv.score.B) || 0) < (pv.to || 5) ? before(pv.score, pv.result) : null };
     };
     var listenGames = function () {

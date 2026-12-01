@@ -42,7 +42,7 @@ class Run:
         return p
 
     def seed(self, p, d):
-        p.js("Object.keys(localStorage).forEach(function(k){ if (/^mock:|^bgSeen:|^bgEnd:/.test(k)) localStorage.removeItem(k); });"
+        p.js("Object.keys(localStorage).forEach(function(k){ if (/^mock:|^bgSeen:|^bgEnd:|^bgRo:/.test(k)) localStorage.removeItem(k); });"
              "localStorage.setItem('mock:games/%s', %s)" % (GID, json.dumps(json.dumps(d))))
 
     def open(self, p, **extra):
@@ -309,14 +309,18 @@ def invite_new_match(r):
     r.check(r.until(b, "__T.canThrow()", 5), 'Nolf can throw his opening die', b)
     b.js("__T.myThrow()")
     t1 = time.time()
-    r.check(r.until(a, "__T.G && ['move','remote','roll'].indexOf(__T.G.phase) >= 0", 15), 'Quad’s phone learns who starts after %.1f s (%s)' % (time.time() - t1, a.js("__T.G && __T.G.phase")), a)
+    started = "__T.G && ['move','remote','roll'].indexOf(__T.G.phase) >= 0"
+    while time.time() - t1 < 25 and not a.js(started):
+        for p in (a, b):   # a tie: both throw again
+            if p.js("__T.G.phase === 'opening' && __T.canThrow()"): p.js('__T.myThrow()')
+        time.sleep(0.5)
+    r.check(a.js(started), 'Quad’s phone learns who starts after %.1f s (%s)' % (time.time() - t1, a.js("__T.G && __T.G.phase")), a)
     for p in (a, b): p.ws.call('Page.close')
 
 
 def invite_old_friend(r):
-    """With accounts: Quad and Nolf finished a match long ago (both saw the end, or not). Quad taps Play on Nolf's card:
-    his board goes straight to the new match (his die thrown, waiting), never the end of the old one. Nolf gets the
-    invitation, not the old ending."""
+    """With accounts: Quad and Nolf finished a match long ago. A phone that has shown its end goes straight to what is
+    new (Quad's Play, Nolf's invitation); a phone that never showed it shows the end first."""
     ck = {'m': 'bone', 't': 2, 'f': 'rosette', 'i': 'brass', 'a': 0.2, 's': 4242}
     pts = [0] * 25; pts[19] = -5; pts[20] = -5
     lg = [{'s': 'A', 'd': [6, 5], 'h': 0, 'z': False, 'm': '1.0.6', 'pre': {'pts': [0] + [1] + [0] * 17 + [-5, -5] + [0] * 4, 'bar': {'A': 0, 'B': 0}, 'off': {'A': 14, 'B': 5}}}]
@@ -334,8 +338,11 @@ def invite_old_friend(r):
         tag = '(old end seen)' if seen else '(old end never shown)'
         a.size(False)
         a.js("BG.open({id: 'ub', gid: 'ua_ub', seat: 'A', seats: {A: {name: 'Quad', ini: 'ua'}, B: {name: 'Nolf', ini: 'ub'}}, name: 'Nolf', ini: 'ub', to: 5, pips: true, col: 0, newMatch: true})")
+        if not seen:
+            r.check(r.until(a, ENDCARD, 8), tag + ' Quad is shown how it ended before anything new', a)
+            click(a, '#again'); r.check(r.until(a, SETUP, 4), tag + ' then the set-up card', a); click(a, '#send')
         ok = r.until(a, "(function(){var d=JSON.parse(JSON.parse(localStorage.getItem('fb:games/ua_ub')).j); return d.game === 4 && d.phase === 'opening';})()", 6)
-        r.check(ok, tag + ' Quad’s new match is saved at once', a)
+        r.check(ok, tag + ' Quad’s new match is saved', a)
         time.sleep(0.5)
         bad = a.js("!document.getElementById('over').hidden || (__T.G && (__T.G.phase === 'over' || __T.G.phase === 'replay'))")
         r.check(not bad and r.until(a, "/Waiting for Nolf to accept/.test(document.getElementById('status').textContent)", 6),
@@ -343,7 +350,9 @@ def invite_old_friend(r):
         b = cloud_phone(r, 'ub'); r.until(b, "document.querySelectorAll('.star').length >= 2", 10)
         b.size(False)
         b.js("BG.open({id: 'ua', gid: 'ua_ub', seat: 'B', seats: {A: {name: 'Quad', ini: 'ua'}, B: {name: 'Nolf', ini: 'ub'}}, name: 'Quad', ini: 'ua', to: 5, pips: true, newMatch: false})")
-        r.check(r.until(b, "!!document.querySelector('#over .card3.inv')", 8), tag + ' Nolf gets the invitation, not the old ending (%s)' % b.js("__T.G && __T.G.phase"), b)
+        if not seen:
+            r.check(r.until(b, ENDCARD, 8), tag + ' Nolf is shown how it ended first', b); click(b, '#again')
+        r.check(r.until(b, "!!document.querySelector('#over .card3.inv')", 8), tag + ' Nolf gets the invitation (%s)' % b.js("__T.G && __T.G.phase"), b)
         if not seen:
             # Nolf turns it down; Quad is home by then
             a.js('BG.close()'); a.size(True); time.sleep(0.5)
@@ -582,9 +591,8 @@ def rollout_pace(r):
     t = a.js('__trace'); gaps = [t[i + 1] - t[i] for i in range(len(t) - 1)]
     r.check(len(gaps) >= 4 and min(gaps) > 420, 'no two moves closer than half a second (%s)' % [round(g) for g in gaps[:10]], a)
     r.check(any(2200 < g < 2800 for g in gaps), 'the next side’s first move comes after the rest and its dice')
-    a.tap(300, 200)
-    r.check(r.until(a, OVER, 5), 'a tap still jumps to the end', a)
-    time.sleep(0.8); r.screen(a, 'after skipping')
+    a.tap(300, 200); time.sleep(1.5)
+    r.check(a.js('__T.G.phase') == 'rollout', 'a tap leaves it running', a)
     close(a, b)
 
 
@@ -762,8 +770,325 @@ def pinch_variants(r):
     go('a drag with a thumb resting', drag_with_thumb, False)
 
 
+# ---------- the feature review of 30 November 2026 ----------
+def tap_checker(p, key):
+    """A tap on the top checker of a stack (key: your own point number, as the board counts it)."""
+    p.js("(function(k){var st=__T.stacks[k],c=__T.ck[st[st.length-1]],xy=__T.cvClient(c.x,c.y),cv=document.getElementById('board');"
+         "['pointerdown','pointerup'].forEach(function(t){cv.dispatchEvent(new PointerEvent(t,{clientX:xy[0],clientY:xy[1],pointerId:7,isPrimary:true,bubbles:true,pointerType:'mouse'}));});})(%s)" % json.dumps(key))
+
+
+def double_tap_checker(p, key):
+    tap_checker(p, key); time.sleep(0.1); tap_checker(p, key)
+
+
+def count(p, key): return p.js("__T.stacks[%s].length" % json.dumps(key))
+def used(p): return p.js("__T.D.filter(function(d){return d.live}).map(function(d){return d.v+(d.used?'u':'')}).sort().join(' ')")
+
+
+def undo_one_die(r):
+    """One checker uses both dice; a double tap takes back only the last die, a second double tap the other."""
+    a = r.phone('A'); r.seed(a, move_doc('A', (3, 2))); r.open(a); time.sleep(4)
+    at = lambda: [count(a, k) for k in (13, 10, 8)]
+    before = at()
+    a.js('__T.stepMove(13,10,3); __T.stepMove(10,8,2); __T.afterMyMove()'); time.sleep(1.5)
+    moved = at()
+    r.check(moved == [before[0] - 1, 0, before[2] + 1] and used(a) == '2u 3u', 'one checker uses both dice (%s)' % moved, a)
+    double_tap_checker(a, 8); time.sleep(1.5)
+    r.check(at() == [before[0] - 1, 1, before[2]], 'first double tap: back to the stop in between (%s, was %s)' % (at(), before), a)
+    r.check(used(a) == '2 3u', 'only the second die is free again (%s)' % used(a), a)
+    double_tap_checker(a, 10); time.sleep(1.5)
+    r.check(at() == before and used(a) == '2 3', 'second double tap: back where it started (%s, %s)' % (at(), used(a)), a)
+    r.screen(a, 'after undoing both')
+    close(a)
+
+
+# Quad (A) on the bar, all six of Nolf's home points held; Nolf (B) to play one checker far from there
+SHUT = {13: 5, 8: 3, 6: 5, 5: 1, 19: -2, 20: -2, 21: -2, 22: -2, 23: -2, 24: -2, 1: -3}
+
+
+def shut_doc(**kw):
+    b = board(SHUT); b['bar']['A'] = 1
+    d = dict(phase='move', turn='B', by='B', board=b, dice={'by': 'B', 'n': 'n1', 't': None, 'list': [{'v': 3, 'used': False}, {'v': 1, 'used': False}]})
+    d.update(kw); return gdoc(**d)
+
+
+NOLF_PLAYS = '__T.stepMove(24,21,3); __T.stepMove(21,20,1); __T.afterMyMove(); __T.handOver(null)'
+SAYS_SHUT = "/closed out/i.test(document.getElementById('note').textContent + ' ' + document.getElementById('status').textContent)"
+
+
+def closed_out_skip(r):
+    """Quad is closed out: after Nolf's turn there is no throw for Quad, the turn comes straight back to Nolf."""
+    a, b = r.phone('A'), r.phone('B'); r.seed(a, shut_doc()); r.open(a); r.open(b); time.sleep(4)
+    b.js(NOLF_PLAYS)
+    ok = r.until(b, "__T.G.phase === 'roll' && __T.G.turn === __T.ME && __T.canThrow()", 10)
+    r.check(ok, 'Nolf is to throw again (%s, “%s”)' % (b.js('__T.G.phase'), r.status(b)), b)
+    d = r.doc(b); last = (d.get('log') or [{}])[-1]
+    r.check(d['turn'] == 'B' and d['phase'] == 'roll' and not d.get('dice'), 'the shared game: Nolf to throw, nothing thrown for Quad (%s)' % [d['phase'], d['turn'], d.get('dice')])
+    r.check(last.get('s') == 'A' and last.get('shut'), 'the log says Quad was closed out (%s)' % last)
+    r.check(b.js(SAYS_SHUT), 'Nolf is told: “%s”' % r.status(b), b)
+    r.check(not a.js('__T.canThrow()') and a.js('__T.G.turn === __T.TH'), 'Quad has no throw', a)
+    r.screen(a, 'closed out'); r.screen(b, 'closed out, other side')
+    a.js('BG.close()'); time.sleep(0.5); r.open(a); time.sleep(9)
+    r.check(a.js('__T.G.phase') == 'remote', 'Quad reopens: still Nolf’s turn (%s)' % a.js('__T.G.phase'), a)
+    close(a, b)
+    a, b = r.phone('A'), r.phone('B'); r.seed(b, shut_doc()); r.open(b); time.sleep(4)
+    b.js(NOLF_PLAYS); r.until(b, "__T.canThrow()", 10)
+    r.open(a)
+    r.check(r.until(a, SAYS_SHUT, 12), 'Quad, opening later, reads that he was closed out', a)
+    r.until(a, "__T.G.phase === 'remote'", 20); time.sleep(1); r.screen(a, 'after the catch-up')
+    close(a, b)
+
+
+def closed_out_double(r):
+    """A die Quad had already put in still goes to Nolf when Quad's closed-out turn comes; after Nolf takes it, the turn
+    returns to Nolf."""
+    a, b = r.phone('A'), r.phone('B'); r.seed(a, shut_doc()); r.open(a); r.open(b); time.sleep(4)
+    drop_die(a); r.check(r.until(a, '__T.myQueued()', 5), 'Quad’s die waits', a)
+    time.sleep(1); b.js(NOLF_PLAYS)
+    ok = r.until(b, "__T.G.phase === 'offered'", 12)
+    r.check(ok, 'Nolf gets Quad’s double (%s)' % b.js('__T.G.phase'), b)
+    time.sleep(1); b.js('__T.takeDouble()')
+    ok = r.until(b, "__T.G.turn === __T.ME && __T.G.phase === 'roll' && __T.canThrow()", 12)
+    d = r.doc(b)
+    r.check(ok and d['turn'] == 'B' and d['cube'] == {'v': 2, 'owner': 'B'}, 'taken: Quad can’t come in, so Nolf throws (%s)' % [d['phase'], d['turn'], d['cube']], b)
+    time.sleep(1.5); r.screen(a, 'after the take'); r.screen(b, 'after the take')
+    close(a, b)
+
+
+def closed_out_computer(r):
+    """Against the Computer: closed out, you get no throw and it plays on."""
+    a = r.phone('A'); a.js("BG.open({id: 'bot', name: 'Computer', ini: 'bot', to: 3, pips: true})"); time.sleep(3)
+    a.js("(function(){var g=__T.G; g.turn=__T.ME; g.phase='sync';"
+         "__bg.setup({me:[[13,5],[8,3],[6,7]], them:[[19,2],[20,2],[21,2],[22,2],[23,2],[24,2],[1,3]]});"
+         "var id=__T.stacks[6].pop(); __T.stacks['bar-me'].push(id); __T.ck[id].loc='bar-me';"
+         "g.cube={v:1,owner:null}; g.phase='roll'; __T.takeBack();})()")
+    r.check(r.until(a, SAYS_SHUT, 6), 'you are told you’re closed out (“%s”)' % r.status(a), a)
+    r.check(r.until(a, "__T.G.turn === __T.TH", 8), 'the turn goes to the Computer (%s)' % a.js('__T.G.phase'), a)
+    r.check(not a.js("__T.D.some(function(d){return d.live && d.side===__T.ME})"), 'no dice were thrown for you', a)
+    close(a)
+
+
+def final_doc(**kw):
+    last = board({1: 1, 19: -3, 20: -3, 21: -3, 22: -2, 23: -2, 24: -2}); last['off']['A'] = 14
+    return gdoc(phase='move', turn='A', by='A', board=last,
+                dice={'by': 'A', 'n': 'n9', 't': None, 'list': [{'v': 2, 'used': False}, {'v': 1, 'used': False}]},
+                score={'A': 2, 'B': 1}, to=3, **kw)
+
+
+WIN = '__T.stepMove(1,0,2); __T.afterMyMove(); __T.handOver(null)'
+ENDCARD = "!document.getElementById('over').hidden && !!document.querySelector('#over .card3:not(.inv):not(.setup3) #again')"
+INVITE = "!document.getElementById('over').hidden && !!document.querySelector('#over .card3.inv')"
+SETUP = "!document.getElementById('over').hidden && !!document.querySelector('#over .card3.setup3')"
+
+
+def click(p, sel): p.js("(document.querySelector(%s)||{click:function(){}}).click()" % json.dumps(sel))
+
+
+def tap_pc(p, t):
+    p.js("(function(){var c=document.querySelector('#over .pc[data-t=\"%d\"] canvas'); if(!c) return; ['pointerdown','pointerup'].forEach(function(e){c.dispatchEvent(new PointerEvent(e,{bubbles:true,pointerId:4,clientX:5}))});})()" % t)
+
+
+def end_card_challenge(r):
+    """A match ends with both boards open. Quad sets the next one up on the end card (points, pips, colour) and sends
+    it. Nolf keeps the end card until he moves on, then gets the same invitation as always."""
+    a, b = r.phone('A'), r.phone('B'); r.seed(a, final_doc()); r.open(a); r.open(b); time.sleep(4)
+    a.js(WIN)
+    r.check(r.until(a, ENDCARD, 15) and r.until(b, ENDCARD, 15), 'both see the end card', b)
+    click(a, '#again')
+    r.check(r.until(a, SETUP, 4), 'Quad: “one more” opens the set-up card', a)
+    time.sleep(1.2); r.screen(a, 'set-up card'); a.shot(os.path.join(SHOTS, 'setup_card.png'))
+    r.check(r.doc(a)['game'] == 1, 'nothing is started yet')
+    click(a, '#over [data-len="7"]'); tap_pc(a, 1); click(a, '#pipSw'); click(a, '#send')
+    ok = r.until(a, "(function(){var d=JSON.parse(localStorage.getItem('mock:games/%s'));return d.game===2&&d.phase==='opening'})()" % GID, 6)
+    d = r.doc(a)
+    r.check(ok and d.get('inv') == 'A' and d.get('to') == 7 and d.get('pips') is False and d.get('col') == {'A': 1, 'B': 0}, 'the challenge: to 7, no pips, Quad black (%s)' % [d.get('inv'), d.get('to'), d.get('pips'), d.get('col')], a)
+    time.sleep(2)
+    r.check(b.js(ENDCARD), 'Nolf’s end card is still in front of him', b)
+    click(b, '#again')
+    r.check(r.until(b, INVITE, 5), 'he moves on: the invitation', b)
+    r.check(not b.js('__T.canThrow()'), 'nothing starts before he accepts', b)
+    time.sleep(1.5); r.screen(b, 'invitation from the end card'); b.shot(os.path.join(SHOTS, 'setup_invite.png'))
+    click(b, '#again')
+    r.check(r.until(b, "document.getElementById('over').hidden && __T.canThrow()", 6), 'he accepts and can throw', b)
+    close(a, b)
+    a, b = r.phone('A'), r.phone('B'); r.seed(a, final_doc()); r.open(a); r.open(b); time.sleep(4)
+    a.js(WIN); r.until(a, ENDCARD, 15); r.until(b, ENDCARD, 15)
+    click(a, '#again'); click(b, '#again'); r.until(a, SETUP, 4); r.until(b, SETUP, 4)
+    click(a, '#send'); time.sleep(1.5); click(b, '#send')
+    r.check(r.until(b, INVITE, 6), 'Nolf’s later “send” doesn’t overwrite: he sees Quad’s invitation', b)
+    r.check(r.doc(a).get('inv') == 'A' and r.doc(a)['game'] == 2, 'the shared game keeps Quad’s challenge (%s)' % [r.doc(a).get('inv'), r.doc(a)['game']])
+    close(a, b)
+
+
+def end_always_seen(r):
+    """Nolf wasn't there when the match ended and Quad has already challenged him again: he sees the end first, then
+    the invitation."""
+    a, b = r.phone('A'), r.phone('B'); r.seed(a, final_doc()); r.open(a); time.sleep(4)
+    a.js(WIN); r.until(a, ENDCARD, 15)
+    click(a, '#again'); r.until(a, SETUP, 4); click(a, '#send'); time.sleep(2)
+    r.open(b)
+    ok = r.until(b, ENDCARD, 20)
+    r.check(ok and not b.js(INVITE), 'Nolf first sees how the match ended (%s)' % b.js('__T.G.phase'), b)
+    click(b, '#again')
+    r.check(r.until(b, INVITE, 6), 'then the invitation', b)
+    time.sleep(1); r.screen(b, 'invitation after the end')
+    close(a, b)
+
+
+def race_doc(**kw):
+    d = dict(phase='roll', turn='A', by='B', board=board(RACE), race={'A': None, 'B': True}, score={'A': 1, 'B': 1})
+    d.update(kw); return gdoc(**d)
+
+
+def say_yes(r, a):
+    r.until(a, "__T.G.asking && !!document.querySelector('#note button[data-a=\"1\"]')", 8)
+    click(a, '#note button[data-a="1"]')
+
+
+def off(p): return p.js("__T.stacks['off-me'].length + __T.stacks['off-them'].length")
+
+
+def hold(p, secs, x=300, y=150):
+    p.ws.call('Input.dispatchTouchEvent', type='touchStart', touchPoints=[{'x': x, 'y': y}])
+    time.sleep(secs)
+    p.ws.call('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
+
+
+TRACE = ("(function(){var last=null;window.__trace=[];clearInterval(window.__ti);window.__ti=setInterval(function(){if(__T.G.phase!=='rollout'){return}"
+         "var s=JSON.stringify(__T.stacks);if(s!==last){last=s;__trace.push(performance.now())}},10);})()")
+
+
+def gaps(p):
+    t = p.js('__trace.slice()'); p.js('__trace.length=0'); return [t[i + 1] - t[i] for i in range(len(t) - 1)]
+
+
+def rollout_hold(r):
+    """A tap leaves the roll-out running; a held finger plays it at double speed."""
+    a = r.phone('A'); r.seed(a, race_doc()); r.open(a); r.until(a, "!!__T.G", 5); a.js(TRACE); say_yes(r, a)
+    time.sleep(2); a.tap(300, 150); time.sleep(1.5)
+    r.check(a.js("__T.G.phase") == 'rollout', 'a tap doesn’t skip it (%s)' % a.js('__T.G.phase'), a)
+    gaps(a); time.sleep(6); slow = gaps(a)
+    hold(a, 6); fast = gaps(a)[1:]
+    r.check(len(fast) >= 5 and bool(slow) and min(slow) > 420 and min(fast) < 0.65 * min(slow), 'held: about twice as fast (normal %s, held %s)' % ([round(x) for x in slow[:6]], [round(x) for x in fast[:8]]), a)
+    time.sleep(0.5); gaps(a); time.sleep(5); again = gaps(a)[1:]
+    r.check(bool(again) and min(again) > 420, 'let go: normal pace again (%s)' % [round(x) for x in again[:6]], a)
+    close(a)
+
+
+def replay_hold(r):
+    """Missed turns: a tap still skips, a held finger plays them at double speed."""
+    def start():
+        a = r.phone('A'); r.seed(a, their_turn_doc(double=True)); r.open(a)
+        r.until(a, "__T.G && __T.G.phase === 'replay'", 6)
+        r.until(a, "document.elementFromPoint(300,150).id === 'board'", 6)   # the case opens over the board first
+        return a
+    a = start()
+    r.check(a.js("__T.G.phase") == 'replay', 'the missed turn replays', a)
+    t0 = time.time(); r.until(a, "__T.G.phase !== 'replay'", 20); normal = time.time() - t0
+    close(a)
+    a = start(); t0 = time.time()
+    a.ws.call('Input.dispatchTouchEvent', type='touchStart', touchPoints=[{'x': 300, 'y': 150}])
+    r.until(a, "__T.G.phase !== 'replay'", 20); fast = time.time() - t0
+    a.ws.call('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
+    r.check(1.0 < fast < 0.7 * normal, 'held: %.1f s instead of %.1f s' % (fast, normal), a)
+    time.sleep(1.5); r.screen(a, 'after the held replay')
+    close(a)
+    a = start(); a.tap(300, 150)
+    r.check(r.until(a, "__T.G.phase !== 'replay'", 2), 'a quick tap still skips', a)
+    close(a)
+
+
+def rollout_unspoiled(r):
+    """Nolf misses a roll-out and Quad has already started the next game: Nolf still sees the whole roll-out first.
+    Leaving it half-way and coming back starts it again from the beginning."""
+    a, b = r.phone('A'), r.phone('B'); r.seed(a, race_doc()); r.open(a); say_yes(r, a)
+    time.sleep(1); hold(a, 40)
+    r.check(r.until(a, ENDCARD, 60), 'Quad’s roll-out ends', a)
+    click(a, '#again'); time.sleep(2)
+    r.check(r.doc(a)['game'] == 2, 'Quad starts the next game')
+    r.open(b)
+    ok = r.until(b, "__T.G && __T.G.phase === 'rollout'", 6)
+    time.sleep(0.5)
+    r.check(ok and off(b) < 6 and b.js("document.getElementById('over').hidden"), 'Nolf watches the roll-out from the start (%s, %s off)' % (b.js('__T.G.phase'), off(b)), b)
+    time.sleep(12); had = off(b)
+    b.js('BG.close()'); time.sleep(1); r.open(b); time.sleep(1.5)
+    r.check(b.js('__T.G.phase') == 'rollout' and off(b) < had, 'left half-way: it starts over (%s off, was %s)' % (off(b), had), b)
+    hold(b, 40)
+    r.check(r.until(b, ENDCARD, 60), 'then the end card', b)
+    click(b, '#again')
+    r.check(r.until(b, "['over','replay','rollout','sync'].indexOf(__T.G.phase) < 0 && document.getElementById('over').hidden", 8), 'and on to the new game (%s)' % b.js('__T.G.phase'), b)
+    time.sleep(2); r.screen(b, 'the next game')
+    close(a, b)
+
+
+def rollout_double(r):
+    """Quad puts the die in while watching the roll-out: it is offered when his turn comes, the roll-out waits, Nolf
+    sees it up to there, takes, and it goes on for twice the points."""
+    a, b = r.phone('A'), r.phone('B'); r.seed(a, race_doc()); r.open(a); say_yes(r, a)
+    r.check(r.until(a, "__T.G.phase === 'rollout'", 5), 'rolling out', a)
+    time.sleep(3)
+    r.check(a.js("document.getElementById('cube').classList.contains('live')"), 'the die can be put in', a)
+    drop_die(a)
+    ok = r.until(a, "__T.G.phase === 'wait'", 15)
+    r.check(ok, 'at his turn it goes over (%s, “%s”)' % (a.js('__T.G.phase'), r.status(a)), a)
+    d = r.doc(a)
+    r.check(d['phase'] == 'offered' and d.get('offerBy') == 'A' and d['turn'] == 'A', 'the shared game waits for Nolf (%s)' % [d['phase'], d.get('offerBy'), d['turn']])
+    at = off(a); time.sleep(7)
+    r.check(off(a) == at and r.doc(a)['phase'] == 'offered', 'nothing moves while it waits', a)
+    r.screen(a, 'waiting in the roll-out')
+    r.open(b)
+    r.check(r.until(b, "__T.G && __T.G.phase === 'rollout'", 6), 'Nolf first watches the roll-out so far (%s)' % b.js('__T.G.phase'), b)
+    r.check(not b.js("document.getElementById('cube').classList.contains('live')"), 'in a replay the die stays put', b)
+    ok = r.until(b, "__T.G.phase === 'offered'", 60)
+    r.check(ok and off(b) == at, 'then the double, at that position (%s off, %s)' % (off(b), at), b)
+    time.sleep(1.5); r.screen(b, 'the offer in a roll-out'); b.js('__T.takeDouble()')
+    ok = r.until(b, "__T.G.phase === 'rollout'", 6)
+    r.check(ok, 'taken: the roll-out goes on (%s)' % b.js('__T.G.phase'), b)
+    time.sleep(0.5); d = r.doc(b)
+    r.check(d['cube'] == {'v': 2, 'owner': 'B'}, 'Nolf holds the die at 2 (%s)' % d['cube'])
+    r.check(r.until(a, "__T.G.phase === 'rollout'", 8), 'Quad’s open board follows (%s)' % a.js('__T.G.phase'), a)
+    r.check(r.until(b, ENDCARD, 90) and r.until(a, ENDCARD, 90), 'both reach the end card', a)
+    d = r.doc(a); res = d.get('result') or {}
+    r.check(d['phase'] == 'over' and res.get('pts', 0) >= 2 and d['score'][res.get('winner', 'A')] == 1 + res.get('pts', 0), 'for twice the points (%s, %s)' % (res, d.get('score')))
+    time.sleep(1); r.screen(a, 'end'); r.screen(b, 'end')
+    close(a, b)
+
+
+def rollout_double_follow(r):
+    """Nolf, watching Quad's roll-out live, puts the die in; Quad gives up: the game ends there."""
+    a, b = r.phone('A'), r.phone('B'); r.seed(a, race_doc()); r.open(b); r.open(a); say_yes(r, a)
+    r.check(r.until(b, "__T.G.phase === 'rollout'", 8), 'Nolf’s open board follows it', b)
+    time.sleep(2); drop_die(b)
+    ok = r.until(a, "__T.G.phase === 'offered'", 20)
+    r.check(ok, 'at Nolf’s turn Quad gets the double (%s / %s)' % (a.js('__T.G.phase'), b.js('__T.G.phase')), a)
+    time.sleep(1); a.js('__T.dropDouble()')
+    r.check(r.until(a, ENDCARD, 15) and r.until(b, ENDCARD, 40), 'both get the end card', b)
+    d = r.doc(a); res = d.get('result') or {}
+    r.check(res.get('winner') == 'B' and res.get('pts') == 1 and res.get('dropped'), 'Nolf wins one point (%s)' % res)
+    time.sleep(1); r.screen(a, 'dropped'); r.screen(b, 'dropped')
+    close(a, b)
+
+
+def rollout_left(r):
+    """The player running a roll-out locks the phone: whoever opens the game gets the whole of it, nobody is stuck."""
+    a, b = r.phone('A'), r.phone('B'); r.seed(a, race_doc()); r.open(a); say_yes(r, a); time.sleep(4)
+    a.background(); time.sleep(20)
+    r.open(b)
+    ok = r.until(b, "__T.G && __T.G.phase === 'rollout'", 8); time.sleep(0.3)
+    r.check(ok and off(b) < 8, 'Nolf sees it from the start (%s, %s off)' % (b.js('__T.G.phase'), off(b)), b)
+    r.check(not b.js("document.getElementById('cube').classList.contains('live')"), 'as a replay: no doubling', b)
+    hold(b, 40)
+    r.check(r.until(b, ENDCARD, 60), 'to the end card (%s)' % b.js('__T.G.phase'), b)
+    r.check(r.doc(b)['phase'] == 'over', 'the game is finished for both')
+    a.foreground()
+    r.check(r.until(a, ENDCARD, 90), 'Quad, back, reaches the end too (%s)' % a.js('__T.G.phase'), a)
+    close(a, b)
+
+
 SCENARIOS = [invite_new_match, invite_old_friend, elo_after_match,offer_upright, offer_rotate_twice, open_variants, reopen_variants, wiped_pictures, rollout_variants, pinch_variants, rewind_move, rewind_mid_turn, rewind_computer,
-             double_take_back, double_too_late, double_reload, double_ahead, double_ahead_taken_back, double_after_own_throw, double_own_phone, double_computer, double_accounts, rollout_pace]
+             double_take_back, double_too_late, double_reload, double_ahead, double_ahead_taken_back, double_after_own_throw, double_own_phone, double_computer, double_accounts, rollout_pace,
+             undo_one_die, closed_out_skip, closed_out_double, closed_out_computer, end_card_challenge, end_always_seen,
+             rollout_hold, replay_hold, rollout_unspoiled, rollout_double, rollout_double_follow, rollout_left]
 
 if __name__ == '__main__':
     want = sys.argv[1:]
