@@ -1085,7 +1085,63 @@ def rollout_left(r):
     close(a, b)
 
 
-SCENARIOS = [invite_new_match, invite_old_friend, elo_after_match,offer_upright, offer_rotate_twice, open_variants, reopen_variants, wiped_pictures, rollout_variants, pinch_variants, rewind_move, rewind_mid_turn, rewind_computer,
+# ---------- their double: carried right to take, left to pass ----------
+def carry(p, dx, hold_s=0.0, steps=12, lift=True, dy=0):
+    """touch the die on the bar, carry it dx pixels sideways, wait hold_s there, let go (lift=False: keep holding)"""
+    a = centre(p, '#cubeFloat')
+    p.ws.call('Input.dispatchTouchEvent', type='touchStart', touchPoints=[{'x': a[0], 'y': a[1]}])
+    for i in range(1, steps + 1):
+        p.ws.call('Input.dispatchTouchEvent', type='touchMove', touchPoints=[{'x': a[0] + dx * i / steps, 'y': a[1] + dy * i / steps}])
+        time.sleep(0.02)
+    time.sleep(hold_s)
+    if lift: p.ws.call('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
+
+
+def pw(p): return p.js("(function(){var r=document.getElementById('board').getBoundingClientRect();return __T.L.pw*r.width/__T.W;})()")
+
+
+def offer_carry(r):
+    """Nolf doubles Quad: nothing answers it while it arrives; a tap, a short carry or a flick don't; carrying it right
+    and holding takes it, carrying it left and holding passes."""
+    for how in ('take', 'pass'):
+        a = r.phone('A')
+        r.seed(a, gdoc(phase='offered', turn='B', offerBy='B', offerN='o1', by='B'))
+        r.open(a)
+        r.check(r.until(a, "__T.G && __T.G.phase === 'offered'", 8), how + ': the double is there', a)
+        # a stray touch on the bar while the die is still coming: nothing
+        bar = a.js("(function(){var r=document.getElementById('board').getBoundingClientRect();return [r.left+r.width*(__T.L.barX+__T.L.bw/2)/__T.W, r.top+r.height/2];})()")
+        a.tap(*bar); drag(a, bar, [bar[0] + 200, bar[1]])
+        time.sleep(0.4)
+        r.check(a.js("__T.G.phase") == 'offered' and not a.js("__T.G.offerReady"), how + ': not answerable while it arrives', a)
+        r.check(r.until(a, "__T.G.offerReady === true", 8), how + ': it lands and can be picked up', a)
+        # where it lies: on the bar
+        c = centre(a, '#cubeFloat')
+        r.check(abs(c[0] - bar[0]) < 6 and abs(c[1] - bar[1]) < 6, how + ': the die lies on the bar (%s vs %s)' % (c, bar), a)
+        P = pw(a); side = 1 if how == 'take' else -1
+        a.tap(*c); time.sleep(0.5)
+        r.check(a.js("__T.G.phase") == 'offered', how + ': a tap on the die answers nothing', a)
+        carry(a, side * P * 1.2, 0.5); time.sleep(0.6)
+        r.check(a.js("__T.G.phase") == 'offered', how + ': a short carry answers nothing', a)
+        c2 = centre(a, '#cubeFloat')
+        r.check(abs(c2[0] - bar[0]) < 6, how + ': and the die is back on the bar (%s)' % (c2,), a)
+        carry(a, side * P * 3.2, 0.0, steps=3); time.sleep(0.6)
+        r.check(a.js("__T.G.phase") == 'offered', how + ': a flick answers nothing', a)
+        carry(a, side * P * 3.0, 0.5, lift=False)
+        r.check(a.js("document.getElementById('%s').classList.contains('armed')" % ('pickR' if side > 0 else 'pickL')), how + ': the word lights up', a)
+        r.screen(a, 'holding the die toward ' + how)
+        a.ws.call('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
+        if how == 'take':
+            r.check(r.until(a, "__T.G.cube.v === 2 && __T.G.cube.owner === __T.ME", 6), 'take: taken, the die is Quad’s at 2', a)
+            d = r.doc(a); r.check(d['cube'] == {'v': 2, 'owner': 'A'} and d['phase'] == 'roll' and d['turn'] == 'B', 'take: the shared game says so (%s)' % [d['phase'], d['cube']])
+        else:
+            r.check(r.until(a, "__T.G.phase === 'over'", 6), 'pass: the game is over', a)
+            d = r.doc(a); r.check(d['phase'] == 'over' and d['result']['dropped'] and d['score']['B'] == 1, 'pass: Nolf wins one point (%s)' % [d['phase'], d['score']])
+        time.sleep(1.2)
+        r.check(a.js("document.getElementById('pickL').hidden && document.getElementById('pickR').hidden"), how + ': the words are gone', a)
+        close(a)
+
+
+SCENARIOS = [offer_carry, invite_new_match, invite_old_friend, elo_after_match,offer_upright, offer_rotate_twice, open_variants, reopen_variants, wiped_pictures, rollout_variants, pinch_variants, rewind_move, rewind_mid_turn, rewind_computer,
              double_take_back, double_too_late, double_reload, double_ahead, double_ahead_taken_back, double_after_own_throw, double_own_phone, double_computer, double_accounts, rollout_pace,
              undo_one_die, closed_out_skip, closed_out_double, closed_out_computer, end_card_challenge, end_always_seen,
              rollout_hold, replay_hold, rollout_unspoiled, rollout_double, rollout_double_follow, rollout_left]

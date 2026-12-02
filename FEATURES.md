@@ -67,7 +67,7 @@ rewrite starts.
 - The cube can go onto the board at any time, also during their turn or after your own throw: it waits on your side and
   goes in by itself when your turn comes, even if your phone is closed.
 - Until the other player has answered, you can always take your double back: drag it off the board, or tap it twice.
-- Receiving: sky turns to you, big ×2; tap = take, hold and slide = give up.
+- Receiving: the sky turns to you at once; a second later the die drifts slowly (under 3 s) from the rail onto the bar in the middle of the board. Nothing answers it until it has landed. Then pick it up: Pass comes out on the left, Take on the right; carry it about two points to one side, hold until the line under the word fills (a quarter of a second), let go. Short of that it slides back onto the bar. A tap, a flick or a touch elsewhere never answers. Same for the Computer's doubles.
 - Give up the match: pinch the board shut with two fingers; only then it asks "Give up the match?".
 
 ## Rules (the Israeli friend's)

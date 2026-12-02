@@ -75,7 +75,8 @@ hook = """
     if (settled && !busy && !upright) {
       var cf = $('cubeFloat'), cube = $('cube');
       if (G.phase === 'offered') {
-        if (!cf.hidden && !cf.getAnimations().length) {
+        /* (while it is being carried to an answer it is meant to be off the bar) */
+        if (!cf.hidden && !cf.getAnimations().length && !odrag) {
           var r = cf.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
           if (cf.style.visibility === 'hidden' || r.width < 5) out.push('their double: the cube to tap is invisible');
           else if (x < cr.left || x > cr.right || y < cr.top || y > cr.bottom) out.push('their double: the cube to tap is off the board, at ' + Math.round(x) + ',' + Math.round(y) + ' (board ' + Math.round(cr.left) + '–' + Math.round(cr.right) + ' × ' + Math.round(cr.top) + '–' + Math.round(cr.bottom) + ')');
