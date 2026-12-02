@@ -173,6 +173,7 @@ WEB_HEAD = """<!doctype html>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script>
+window.BG_WEB = true;
 /* Firebase behind the same small doc/set/update/onSnapshot shape the board already uses.
    Each game is kept as one JSON string, so nested arrays are fine; update is a read-merge-write transaction. */
 window.fbDb = function () {

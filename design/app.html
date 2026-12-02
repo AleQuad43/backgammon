@@ -62,6 +62,13 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 .orb.ck.them img { animation: ckspin 14s linear infinite; }
 @keyframes ckspin { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
 .orb.ck.yours::before, .orb.ck.them::after { content: none; }
+/* online now: a soft green glow breathes behind the checker, game or no game */
+.orb.ck.on::before { content: ""; position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; z-index: -1; pointer-events: none;
+  background: radial-gradient(circle, oklch(0.80 0.19 150 / .9) 42%, oklch(0.80 0.19 150 / .35) 56%, oklch(0.80 0.19 150 / 0) 71%); animation: onglow 3.4s ease-in-out infinite; }
+@keyframes onglow { 50% { transform: scale(1.14); opacity: .55; } }
+.star .st.yours.on { box-shadow: inset 0 0 0 1px oklch(0.70 0.16 150 / .8); }
+.onl { color: oklch(0.55 0.15 150); font-weight: 600; }
+.onl::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: oklch(0.72 0.18 150); margin: 0 5px 1px 0; vertical-align: middle; }
 .av.ck { background: none !important; border: none !important; box-shadow: none !important; position: relative; }
 .av.ck img { position: absolute; left: 50%; top: 50%; width: 148%; height: 148%; transform: translate(-50%, -50%); pointer-events: none; }
 .edit { position: absolute; inset: 0; z-index: 25; background: var(--sheet); display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top, 0px) + 10px) 18px calc(env(safe-area-inset-bottom, 0px) + 14px); box-sizing: border-box; gap: 10px; opacity: 0; transform: translateY(24px); transition: opacity .3s ease, transform .38s cubic-bezier(.2,.8,.2,1); max-width: 560px; margin: 0 auto; }
@@ -312,6 +319,23 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 #gv .cubeFloat.mine { pointer-events: auto; cursor: grab; touch-action: none; }
 #gv .cubeFloat.mine::before { content: ""; position: absolute; inset: -9px; }
 #gv .cubeFloat.away { visibility: hidden; }
+/* their double lying on the bar, once it has landed: pick it up and carry it right to take, left to pass */
+#gv .cubeFloat.offer { pointer-events: auto; cursor: grab; touch-action: none; }
+#gv .cubeFloat.offer::before { content: ""; position: absolute; inset: -16px; }
+#gv .cubeFloat.offer.held { cursor: grabbing; }
+/* The two answers, written straight on the wood like the notes: they come out of the die as you pick it up, one on
+   each side, and only a thin line under each one. Nothing behind them, so the checkers stay in view. */
+#gv .ans { position: absolute; z-index: 4; pointer-events: none; text-align: center; color: #FFFFFF; white-space: nowrap;
+  transform: translate(-50%, -50%) translateX(var(--in, 0px)) scale(var(--s, 1)); opacity: 0;
+  text-shadow: 0 1px 3px rgba(40,20,10,0.7), 0 0 14px rgba(40,20,10,0.5);
+  transition: opacity .28s ease, transform .32s cubic-bezier(.2,.8,.2,1); }
+#gv .ans[hidden] { display: none !important; }
+#gv .ans b { display: block; font-size: 22px; font-weight: 700; letter-spacing: .01em; line-height: 1.1; }
+#gv .ans small { display: block; margin-top: 3px; font-size: 12.5px; font-weight: 600; opacity: .9; }
+#gv .ans i { display: block; position: relative; height: 2px; margin: 7px auto 0; width: 64px; border-radius: 2px; background: rgba(255,255,255,0.3); box-shadow: 0 1px 3px rgba(40,20,10,0.45); overflow: hidden; }
+#gv .ans i::after { content: ""; position: absolute; inset: 0; background: #FFFFFF; transform: scaleX(var(--fill, 0)); transform-origin: var(--from, left); transition: transform .14s ease; }
+#gv .ans.near i::after { transition: transform var(--dwell, .26s) linear; }
+#gv .ans.armed b { text-shadow: 0 1px 3px rgba(40,20,10,0.7), 0 0 18px rgba(255,255,255,0.55); }
 #gv .cf-in { position: absolute; inset: 0; transform-style: preserve-3d; }
 #gv .cf { position: absolute; inset: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 10px 22px rgba(30,10,5,0.35); }
 #gv .cf.front { background: #B8352F; color: #FFFFFF; }
@@ -474,7 +498,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 #gv .cube.live .dzs { transform: scale(1.12) translateY(2px); }
 #gv .cube { transition: opacity .5s ease; }
 #gv .cube.off { opacity: .4; }
-@media (prefers-reduced-motion: reduce) { .orb.ck.yours img, .orb.ck.them img, .orb.yours::before, .orb.req::after, .pip, #gv .who.turn .av::after, #gv .cube.armed .face { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .orb.ck.on::before, .orb.ck.yours img, .orb.ck.them img, .orb.yours::before, .orb.req::after, .pip, #gv .who.turn .av::after, #gv .cube.armed .face { animation: none; } }
 </style>
 
 <div id="home">
@@ -886,7 +910,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     <div class="sky" id="gsky"></div>
     <div class="cubeFloat" id="cubeFloat" hidden><div class="cf-in" id="cfIn"><div class="cf front" id="cfFront">×1</div><div class="cf back" id="cfBack">×2</div></div></div>
     <div class="game" id="game">
-      <div class="boardWrap" id="wrap"><canvas id="board" aria-label="Backgammon board"></canvas><div class="slide" id="slide" hidden>Slide to end your turn →</div><div class="note" id="note" hidden></div><div class="over" id="over" hidden></div></div>
+      <div class="boardWrap" id="wrap"><canvas id="board" aria-label="Backgammon board"></canvas><div class="slide" id="slide" hidden>Slide to end your turn →</div><div class="note" id="note" hidden></div><div class="ans" id="pickL" hidden><b>Pass</b><small></small><i></i></div><div class="ans" id="pickR" hidden><b>Take</b><small></small><i></i></div><div class="over" id="over" hidden></div></div>
       <aside class="rail" id="rail">
         <div class="who" id="whoThem"><div class="av them" id="avThem">NO</div><div class="nm"><b id="nmThem">Nolf</b><small id="pipThem"></small></div><b class="pts" id="scThem">0</b></div>
         <div class="railMid">
@@ -955,12 +979,20 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   var AUTH = null, FS = null, UID = null, ADMIN = false;
   if (CLOUD) { if (!firebase.apps.length) firebase.initializeApp(window.FB_CONFIG); AUTH = firebase.auth(); FS = firebase.firestore(); }
   var ME = { id: 'qu', n: 'Quad', i: 'QU', elo: 1500, d: 0, ck: { m: 'bone', t: 2, f: 'rosette', i: 'brass', a: 0.2, s: 4242 } };
-  var P = [ME, { id: 'no', n: 'Nolf', i: 'NO', elo: 1500, d: 0, ck: { m: 'marble', t: 2, f: 'star', i: 'pearl', a: 0.45, s: 7719 } },
-    { id: 'ra', n: 'Rafi', i: 'RA', elo: 1545, d: 0, ck: { m: 'wood', t: 4, f: 'rings', i: 'none', a: 0.6, s: 3301 } }];
+  var P = [ME, { id: 'no', n: 'Nolf', i: 'NO', elo: 1500, d: 0, on: true, ck: { m: 'marble', t: 2, f: 'star', i: 'pearl', a: 0.45, s: 7719 } }];
   /* A computer opponent for trying the app alone: it plays on this device, nothing is saved. */
   var BOT = { id: 'bot', n: 'Computer', i: 'bot', elo: 1500, d: 0, bot: true, ck: { m: 'marble', t: 1, f: 'star8', i: 'none', a: 0, s: 28756 } };
   if (CLOUD) { ME = null; P = []; }
   else P.push(BOT);
+  /* The published app without Firebase (no network, or Google's scripts didn't arrive): never fall back to the sample
+     players, say so and offer to try again. */
+  if (!CLOUD && window.BG_WEB) addEventListener('DOMContentLoaded', function () {
+    var d = document.createElement('div'); d.id = 'nonet';
+    d.setAttribute('style', 'position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px;text-align:center;background:var(--sky,#E6ECEA);color:var(--ink,#1d2a2a);font:16px/1.4 system-ui,sans-serif');
+    d.innerHTML = '<b style="font-size:20px">Can’t reach your friends</b><span style="opacity:.75">The app couldn’t connect. Check the internet connection and try again.</span>' +
+      '<button style="font:inherit;font-weight:600;border:none;border-radius:999px;padding:12px 26px;background:var(--accent,#2f5d50);color:var(--on-accent,#fff)" onclick="location.reload()">Try again</button>';
+    document.body.appendChild(d);
+  });
   if (CLOUD) {}
   else if (/[?&]many=(\d+)/.test(location.search)) {   /* testing a crowded home: ?many=20 */
     var NAMES = 'Avi Bea Cyd Dov Eli Fay Gil Hen Ida Jon Kai Lea Mor Nir Oz Pia Ron Sol Tal Uri Vic Yael Zoe Amit Ben Coby Dana Eden Gal Hila'.split(' ');
@@ -985,13 +1017,11 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     el.classList.add('ck'); el.dataset.ck = JSON.stringify(p.ck); el.innerHTML = '<img alt="" src="' + ckSrc(p.ck, true) + '">';
   };
   var byId = {}; function reindex() { byId = {}; P.forEach(function (p) { byId[p.id] = p; }); } reindex();
-  var GAMES = CLOUD ? [] : [{ p: 'no', s: 'yours', sc: [0, 0], to: 5, when: 'now', duo: true }, { p: 'ra', s: 'them', sc: [1, 2], to: 5, when: '' }];
+  var GAMES = CLOUD ? [] : [{ p: 'no', s: 'yours', sc: [0, 0], to: 5, when: 'now', duo: true }];
   /* Sample positions for the two sample games (seat A's view: + are yours, − are theirs). */
   function samplePts(o) { var p = []; for (var i = 0; i <= 24; i++) p.push(o[i] || 0); return p; }
   if (!CLOUD) {
     GAMES[0].seat = 'A'; GAMES[0].board = { pts: samplePts({ 24: 1, 13: 4, 8: 2, 6: 4, 5: 2, 4: 2, 1: -2, 12: -4, 17: -3, 19: -4, 20: -2 }), bar: { A: 0, B: 0 }, off: { A: 0, B: 0 } };
-    GAMES[1].seat = 'A'; GAMES[1].board = { pts: samplePts({ 13: 3, 8: 2, 6: 5, 3: 2, 2: 2, 12: -3, 18: -3, 19: -5, 20: -2, 22: -1 }), bar: { A: 0, B: 1 }, off: { A: 0, B: 0 } };
-    GAMES[1].dice = { by: 'B', list: [{ v: 6, used: false }, { v: 2, used: false }] }; GAMES[1].cube = { v: 2, owner: 'A' };
   }
   /* Finished matches with you in them: { winner, loser, to, score: [winner's, loser's], t0: started, t: ended }. */
   var MATCHES = [];
@@ -1002,8 +1032,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       { winner: 'no', loser: 'qu', to: 7, score: [7, 4], t0: dd(6, 18, 12), t: dd(4, 9, 31) },
       { winner: 'qu', loser: 'no', to: 3, score: [3, 2], t0: dd(9, 13, 2), t: dd(9, 13, 58) },
       { winner: 'qu', loser: 'no', to: 5, score: [6, 1], t0: dd(15, 20, 15), t: dd(14, 22, 47) },
-      { winner: 'no', loser: 'qu', to: 1, score: [2, 0], t0: null, t: dd(21, 8, 20) },
-      { winner: 'ra', loser: 'qu', to: 5, score: [5, 2], t0: dd(3, 10, 0), t: dd(3, 11, 26) }
+      { winner: 'no', loser: 'qu', to: 1, score: [2, 0], t0: null, t: dd(21, 8, 20) }
     ];
   })();
   /* A finished game this phone hasn't shown you yet keeps its secret: the board as it was before the last turn, the score
@@ -1109,7 +1138,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     /* who they are: their checker, their name, their Elo and where that puts them among the friends */
     var others = P.filter(function (x) { return !x.bot; }), rank = 1 + others.filter(function (x) { return x.elo > p.elo; }).length;
     var out = '<div class="pc-top">' + av(p) + '<div style="min-width:0"><h4>' + nm + '</h4><p class="num">Elo ' + p.elo.toLocaleString('en') +
-      (p.bot || others.length < 2 ? '' : ' · ' + ordinal(rank) + ' of ' + others.length) + '</p></div><button class="x" data-act="close" aria-label="Close">' + X + '</button></div>';
+      (p.bot || others.length < 2 ? '' : ' · ' + ordinal(rank) + ' of ' + others.length) + (online(p) ? ' · <span class="onl">online</span>' : '') + '</p></div><button class="x" data-act="close" aria-label="Close">' + X + '</button></div>';
     /* your record together, in matches */
     out += h.w + h.l ? '<div class="rec" aria-label="You won ' + h.w + ', ' + nm + ' won ' + h.l + '"><div><b>' + h.w + '</b><small>You</small></div><i></i><div><b>' + h.l + '</b><small>' + nm + '</small></div></div>'
       : p.bot ? '' : '<p class="quiet">You haven’t finished a match with ' + nm + ' yet.</p>';
@@ -1406,7 +1435,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     else if (a === 'edit') openEditor();
     else if (a === 'send') { closeAll(); toast('Challenge sent to ' + byId[ng.p].n + '.'); }
     else if (a === 'seat') { closeAll(); window.BG.seat(); }
-    else if (a === 'signout') { closeAll(); AUTH.signOut(); }
+    else if (a === 'signout') { closeAll(); if (window.bgBeat) window.bgBeat(false); AUTH.signOut(); }
     else if (a === 'bearoff') { closeAll(); if (!window.BG.current()) openGame(firstOther()); whenBoard(function () { window.BG.bearOff(); }); }
     else if (a === 'restart') { closeAll(); if (!window.BG.current()) openGame(firstOther()); whenBoard(function () { window.BG.restart(); }); }
   });
@@ -1531,17 +1560,20 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (VH) layoutB(); else restX();
     markOrbs(); updateTitle();
   }
+  /* Online: the friend's phone has the app open (it says so every minute, see beat); the sample friend always is. */
+  function online(p) { return !!p && p !== ME && !p.bot && (p.on || (p.seen > 0 && Math.abs(Date.now() - p.seen) < 150e3)); }
   function markOrbs() {
     stars.forEach(function (s) {
       var g = gameOf(s.p.id);
       var st = s.p === ME || !g ? '' : g.s === 'yours' || g.s === 'req' ? 'yours' : 'them';
+      if (online(s.p)) st += ' on';
       s.el.querySelector('.orb').className = 'orb ck ' + (s.p === ME ? 'me ' : '') + st;
-      if (st === 'yours' && !s.el.querySelector('canvas.fl')) { var fc = document.createElement('canvas'); fc.className = 'fl'; fc.width = fc.height = 240; s.el.querySelector('.orb').appendChild(fc); s.fi = -1; }
-      s.flip = st === 'yours';
-      var lab = s.el.querySelector('.st'); lab.className = 'st ' + st; lab.textContent = st === 'yours' ? 'your move' : st === 'them' ? 'their move' : '';
+      if (/^yours/.test(st) && !s.el.querySelector('canvas.fl')) { var fc = document.createElement('canvas'); fc.className = 'fl'; fc.width = fc.height = 240; s.el.querySelector('.orb').appendChild(fc); s.fi = -1; }
+      var mv = st.split(' ')[0]; s.flip = mv === 'yours';
+      var lab = s.el.querySelector('.st'); lab.className = 'st ' + st; lab.textContent = mv === 'yours' ? 'your move' : mv === 'them' ? 'their move' : '';
     });
   }
-  markOrbs();
+  markOrbs(); setInterval(markOrbs, 30e3);
   var LO = 1350, HI = 1625, FW = 0, FH = 0, REST_X = 0, VH = 0, PAN = 0, PV = 0, PANNING = null;
   /* Height = Elo, always in order. With a few friends the scale is linear; once it gets crowded, the scale bends so that
      busy Elo ranges get more room (a blend of the linear scale and each friend's rank). */
@@ -1946,6 +1978,11 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     };
     var starTap = openCard; openCard = function (html, from) { starTap(html, from); if (ADMIN && $('emails')) loadEmails(); };
 
+    /* Presence: while the app is in front, this phone stamps the time on its player every minute; put away, it clears it. */
+    var beat = function (on) { if (UID && byId[UID]) FS.doc('players/' + UID).update({ seen: on ? Date.now() : 0 }).catch(function () {}); };
+    setInterval(function () { if (document.visibilityState === 'visible') beat(true); }, 60e3);
+    document.addEventListener('visibilitychange', function () { beat(document.visibilityState === 'visible'); });
+    addEventListener('pagehide', function () { beat(false); }); window.bgBeat = beat;
     AUTH.onAuthStateChanged(function (u) {
       stopAll();
       if (!u) { UID = null; ME = null; ADMIN = false; P = []; reindex(); syncStars(); window.BG && window.BG.close(); authView('welcome'); return; }
@@ -1956,7 +1993,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
         MATCHES = qs.docs.map(function (d) { var v = d.data(); v.id = d.id; return v; }); applyElo();
       }, function () {});
       unsubP = FS.collection('players').onSnapshot(function (qs) {
-        P = qs.docs.map(function (d) { var v = d.data(); return { id: d.id, n: v.name || 'Player', i: d.id, elo: v.elo || 1500, d: 0, ck: v.ck || window.Checker.random() }; });
+        P = qs.docs.map(function (d) { var v = d.data(); return { id: d.id, n: v.name || 'Player', i: d.id, elo: v.elo || 1500, d: 0, seen: v.seen || 0, ck: v.ck || window.Checker.random() }; });
         P.push(BOT); reindex(); ME = byId[UID] || null; window.MYID = UID;
         if (!ME) {
           if ($('edit').hidden) {
@@ -1967,6 +2004,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
           }
           P = P.filter(function (p) { return p.id !== UID; }); reindex();
         }
+        if (ME && Date.now() - (ME.seen || 0) > 60e3 && document.visibilityState === 'visible') beat(true);
         applyElo(); listenGames();
       }, function (x) { toast('Can’t reach the friends list (' + (x.code || 'error') + ').'); });
     });
@@ -2004,7 +2042,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (typeof NOTE !== 'undefined' && NOTE.on) placeNote();
     /* their double waiting on the board: the cube is placed in screen pixels, so it moves with the board (the double
        may have arrived while the phone was upright, with the board laid out for that) */
-    if (G && G.phase === 'offered' && !$('cubeFloat').hidden && !cdrag) parkOffer(); else if (CUBE.at && !cdrag) placeCube(true);
+    if (G && G.phase === 'offered' && !$('cubeFloat').hidden && !cdrag && !odrag) parkOffer(); else if (CUBE.at && !cdrag) placeCube(true);
   }
   function colX(c) { return c < 6 ? L.lx + c * L.pw : L.rx + (c - 6) * L.pw; }
   function colOf(a) {
@@ -3021,10 +3059,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       flick = { hist: [{ x: x, y: y, t: performance.now() }], x0: x, y0: y }; return;
     }
     if (G.turn === ME && G.phase === 'roll' && myQueued()) { say('Your double is going in. Drag it back if you’d rather throw.'); armCheck(); return; }
-    if (G.phase === 'offered') {
-      var op = offerPos(); if (Math.hypot(x - op[0], y - op[1]) < L.ds * 1.4) { takeDouble(); return; }
-      hold = { x: x, y: y, t0: performance.now(), slide: false, k: 0 }; return;
-    }
+    /* their double: only the die itself answers it (see offerGrab); a touch anywhere else says how */
+    if (G.phase === 'offered') { offerHint(); return; }
     if (G.turn !== ME || G.phase !== 'move') return;
     /* All moves made: the dice can be picked up and handed over. Right on a die always picks them up; close to one,
        only if there's no checker of yours under the finger. */
@@ -4093,14 +4129,14 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     }).then(function (w) {
       clearTimeout(slow); me.busy = false;
       if (DUO !== me) return;
-      if (!w) { if (G.phase === 'offered') say(NAME.them + ' took the double back.'); return; }
+      if (!w) { if (G.phase === 'offered') { say(NAME.them + ' took the double back.'); offerBack(); } return; }
       if (me.V > w[0].v) return;
       took(me, w[0]); me.lastDoc = w[0];
       if (me.away) { me.pending = w[0]; return; }
       stopRewind(); then(w[0]);
     }, function (e) {
       clearTimeout(slow); me.busy = false; console.warn('answer failed', e);
-      if (DUO === me) { say('Couldn’t reach the shared game. Try again.'); if (G.phase === 'offered') paintSky(skyA); }
+      if (DUO === me) { say('Couldn’t reach the shared game. Try again.'); if (G.phase === 'offered') { paintSky(skyA); offerBack(); } }
     });
   }
 
@@ -4139,11 +4175,12 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   }
   /* the die stops being yours on the board: gone at once, or (keep) left for another animation to carry off */
   function cubeAway(keep) {
-    var fl = $('cubeFloat'); CUBE.at = null; if (cdrag) cdrag = null; fl.classList.remove('mine', 'away');
+    var fl = $('cubeFloat'); CUBE.at = null; if (cdrag) cdrag = null; offerEnd(); fl.classList.remove('mine', 'away');
     if (!keep) { clearTimeout(floatHome.tm); fl.hidden = true; $('cube').classList.remove('dragging'); }
   }
   /* Your die on the board: drag it off the playing area (back to the rail), or tap it twice, to take it back. */
   $('cubeFloat').addEventListener('pointerdown', function (e) {
+    if (offerGrab(e)) return;
     if (!CUBE.at || cdrag) return;
     if (REPL && REPL.skip) { REPL.skip(); return; }
     if (RW) { stopRewind(); return; }
@@ -4198,34 +4235,179 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       done();
     };
   }
-  /* Their double: the die lifts out of its place, sails over the board and rolls onto your side, landing big with the
-     doubled face up; the sky turns to you as it comes. Tap it to take. */
+  /* Their double. It arrives in two beats, so it can't be missed and can't be answered by a stray touch:
+     the sky turns to you at once; a moment later the die lifts out of the rail and drifts slowly across, turning over
+     to the doubled face, and settles on the bar in the middle of the board. Until it has landed (and a breath after),
+     nothing answers it. Then it is answered only by picking it up and carrying it: right to take, left to pass. */
   function cvClient(x, y) { var r = cv.getBoundingClientRect(); return [r.left + x / W * r.width, r.top + y / H * r.height]; }
+  var OFFER = { pre: 1000, fly: 2700, settle: 600, scale: 1.4 };
   function arriveOffer() {
-    var fl = $('cubeFloat'), die = $('floatDie'), sh = $('cfShadow'), o = dori(G.cube.v * 2);
-    var cr = $('cube').getBoundingClientRect(), a = devPos(cr.left + cr.width / 2, cr.top + 27), op = offerPos(), bpt = cvClient(op[0], op[1]), b = devPos(bpt[0], bpt[1]);
-    cubeAway(true); clearTimeout(floatHome.tm); $('cube').classList.add('dragging'); fl.classList.remove('home'); fl.hidden = false; $('cfIn').style.transition = ''; $('floatDie').style.transition = '';
-    fl.getAnimations().forEach(function (x) { x.cancel(); }); $('cfIn').getAnimations().forEach(function (x) { x.cancel(); });
-    fl.style.left = (b[0] - 25) + 'px'; fl.style.top = (b[1] - 25) + 'px'; die.style.transform = oriStr(o); $('cfIn').style.transform = '';
-    if (reduce || !die.animate) { $('cfIn').style.transform = 'scale(1.45)'; return; }
-    var dir = b[0] > a[0] ? 1 : -1, T = 1500, mx = (a[0] + b[0]) / 2, my = Math.min(a[1], b[1]) - 40;
-    fl.animate([{ left: (a[0] - 25) + 'px', top: (a[1] - 25) + 'px' }, { left: (mx - 25) + 'px', top: (my - 25) + 'px', offset: 0.35 }, { left: (b[0] - 25 - dir * 40) + 'px', top: (b[1] - 25) + 'px', offset: 0.62 }, { left: (b[0] - 25) + 'px', top: (b[1] - 25) + 'px' }],
-      { duration: T, easing: 'cubic-bezier(.3,.5,.25,1)' });
-    $('cfIn').animate([{ transform: 'scale(1)' }, { transform: 'scale(2.1)', offset: 0.35 }, { transform: 'scale(1.5)', offset: 0.62 }, { transform: 'scale(1.62)', offset: 0.75 }, { transform: 'scale(1.45)' }],
-      { duration: T, easing: 'ease-in-out', fill: 'forwards' });
-    die.animate([{ transform: 'rotateX(0deg) ' + oriStr(dori(G.cube.v)) }, { transform: 'rotateY(' + (-dir * 540) + 'deg) rotateX(160deg)' + oriStr(o), offset: 0.35 },
-      { transform: 'rotateY(' + (-dir * 180) + 'deg) rotateX(0deg)' + oriStr(o), offset: 0.62 }, { transform: 'rotateY(' + (dir * 10) + 'deg) rotateX(0deg)' + oriStr(o), offset: 0.8 }, { transform: oriStr(o) }],
-      { duration: T, easing: 'cubic-bezier(.3,.5,.25,1)' });
-    sh.animate([{ opacity: 0.3, transform: 'scale(0.6) translateY(30px)' }, { opacity: 0.25, transform: 'scale(0.8) translateY(40px)', offset: 0.35 }, { opacity: 1, transform: 'scale(1)', offset: 0.62 }, { opacity: 1, transform: 'scale(1)' }], { duration: T });
-    if (navigator.vibrate) setTimeout(function () { try { navigator.vibrate([14, 60, 8]); } catch (e) {} }, T * 0.62);
+    var g = G, fl = $('cubeFloat');
+    cubeAway(true); fl.hidden = true; $('cube').classList.remove('dragging');
+    g.offerReady = false; g.offerPre = true; clearTimeout(g.offerT);
+    say(NAME.them + ' doubles to ×' + g.cube.v * 2 + '.');
+    if (reduce || !$('floatDie').animate) {
+      g.offerPre = false; parkOffer();
+      g.offerT = setTimeout(function () { if (G === g && g.phase === 'offered') offerLanded(); }, OFFER.settle);
+      return;
+    }
+    g.offerT = setTimeout(function () { if (G === g && g.phase === 'offered') offerFly(); }, OFFER.pre);
   }
-  function parkOffer() {
+  function offerFly() {
+    var g = G, fl = $('cubeFloat'), die = $('floatDie'), sh = $('cfShadow'), o = dori(G.cube.v * 2);
+    var cr = $('cube').getBoundingClientRect(), a = devPos(cr.left + cr.width / 2, cr.top + 27), op = offerPos(), bpt = cvClient(op[0], op[1]), b = devPos(bpt[0], bpt[1]);
+    g.offerPre = false;
+    clearTimeout(floatHome.tm); $('cube').classList.add('dragging'); fl.classList.remove('home', 'mine', 'away', 'offer'); fl.hidden = false;
+    $('cfIn').style.transition = ''; die.style.transition = ''; fl.style.opacity = '';
+    fl.getAnimations().forEach(function (x) { x.cancel(); }); $('cfIn').getAnimations().forEach(function (x) { x.cancel(); }); die.getAnimations().forEach(function (x) { x.cancel(); });
+    fl.style.left = (b[0] - 25) + 'px'; fl.style.top = (b[1] - 25) + 'px'; die.style.transform = oriStr(o); $('cfIn').style.transform = 'scale(' + OFFER.scale + ')';
+    /* it lifts, drifts high over the board, comes down a little past the bar, rolls back onto it and rocks still */
+    var T = OFFER.fly, dir = b[0] > a[0] ? 1 : -1, mx = (a[0] + b[0]) / 2, my = Math.min(a[1], b[1]) - 46, ease = 'cubic-bezier(.45,.05,.25,1)';
+    fl.animate([{ left: (a[0] - 25) + 'px', top: (a[1] - 25) + 'px' }, { left: (a[0] - 25 + dir * 8) + 'px', top: (a[1] - 45) + 'px', offset: 0.14 },
+      { left: (mx - 25) + 'px', top: (my - 25) + 'px', offset: 0.48 }, { left: (b[0] - 25 + dir * 22) + 'px', top: (b[1] - 25) + 'px', offset: 0.8 }, { left: (b[0] - 25) + 'px', top: (b[1] - 25) + 'px' }],
+      { duration: T, easing: ease });
+    $('cfIn').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)', offset: 0.14 }, { transform: 'scale(2.05)', offset: 0.48 }, { transform: 'scale(' + OFFER.scale + ')', offset: 0.8 }, { transform: 'scale(' + (OFFER.scale + 0.06) + ')', offset: 0.88 }, { transform: 'scale(' + OFFER.scale + ')' }],
+      { duration: T, easing: 'ease-in-out' });
+    die.animate([{ transform: oriStr(dori(G.cube.v)) }, { transform: 'rotateZ(' + (dir * 8) + 'deg) ' + oriStr(dori(G.cube.v)), offset: 0.14 },
+      { transform: 'rotateY(' + (-dir * 300) + 'deg) rotateX(120deg)' + oriStr(o), offset: 0.48 }, { transform: 'rotateY(' + (-dir * 70) + 'deg) rotateX(0deg)' + oriStr(o), offset: 0.8 },
+      { transform: 'rotateY(' + (dir * 9) + 'deg)' + oriStr(o), offset: 0.9 }, { transform: oriStr(o) }],
+      { duration: T, easing: ease });
+    sh.animate([{ opacity: 0.4, transform: 'scale(0.9)' }, { opacity: 0.2, transform: 'scale(0.7) translateY(30px)', offset: 0.48 }, { opacity: 1, transform: 'scale(1)', offset: 0.8 }, { opacity: 1, transform: 'scale(1)' }], { duration: T });
+    if (navigator.vibrate) setTimeout(function () { try { navigator.vibrate([14, 70, 8]); } catch (e) {} }, T * 0.8);
+    g.offerT = setTimeout(function () { if (G === g && g.phase === 'offered') offerLanded(); }, T + OFFER.settle);
+  }
+  /* landed: it can be picked up now; every few seconds it leans a little to each side, as a hint */
+  function offerLanded() {
+    var g = G, fl = $('cubeFloat');
+    if (fl.hidden || odrag) return;
+    g.offerReady = true; fl.classList.add('offer'); offerSway();
+    say(NAME.them + ' doubles to ×' + g.cube.v * 2 + '. Pick up the die: right to take, left to pass.');
+  }
+  function offerSway() {
+    var ci = $('cfIn'); ci.getAnimations().forEach(function (x) { x.cancel(); });
+    if (reduce || !ci.animate || !G.offerReady) return;
+    ci.animate([{ translate: '0 0' }, { translate: '0 0', offset: 0.7 }, { translate: '7px 0', offset: 0.77 }, { translate: '-7px 0', offset: 0.87 }, { translate: '0 0', offset: 0.94 }, { translate: '0 0' }],
+      { duration: 4200, iterations: Infinity, easing: 'ease-in-out', delay: 900 });
+  }
+  /* the die on the bar, at once (glide: slid back there) */
+  function parkOffer(glide) {
     var fl = $('cubeFloat'), op = offerPos(), bpt = cvClient(op[0], op[1]), b = devPos(bpt[0], bpt[1]);
     if (!isFinite(b[0]) || !isFinite(b[1])) return;
     offerGone(); $('floatDie').getAnimations().forEach(function (x) { x.cancel(); });
+    clearTimeout(floatHome.tm); clearTimeout(parkOffer.tm); fl.classList.remove('mine', 'away'); fl.classList.toggle('home', !!glide && !reduce); fl.hidden = false;
+    if (glide) parkOffer.tm = setTimeout(function () { fl.classList.remove('home'); }, 380); fl.style.opacity = ''; $('cube').classList.add('dragging');
     fl.style.left = (b[0] - 25) + 'px'; fl.style.top = (b[1] - 25) + 'px';
-    $('floatDie').style.transform = oriStr(dori(G.cube.v * 2)); $('cfIn').style.transform = 'scale(1.45)';
+    $('floatDie').style.transition = glide ? 'transform .3s ease' : ''; $('floatDie').style.transform = oriStr(dori(G.cube.v * 2));
+    $('cfIn').style.transition = glide ? 'transform .3s ease' : ''; $('cfIn').style.transform = 'scale(' + OFFER.scale + ')';
+    if (G.offerReady) offerSway();
   }
+  /* A touch on the board instead of the die: the die leans to show it moves, and the line says how. */
+  function offerHint() {
+    if (!G.offerReady) return;
+    var ci = $('cfIn');
+    say('Pick up the die and carry it: right to take, left to pass.');
+    if (reduce || !ci.animate) return;
+    ci.getAnimations().forEach(function (x) { x.cancel(); });
+    ci.animate([{ translate: '0 0' }, { translate: '10px 0', offset: 0.3 }, { translate: '-10px 0', offset: 0.65 }, { translate: '0 0' }], { duration: 700, easing: 'ease-in-out' }).onfinish = function () { if (G.offerReady && !odrag) offerSway(); };
+  }
+
+  /* ---------- Answering their double: carry the die ----------
+     Pick the die up off the bar and the two answers come out of it, Pass on the left and Take on the right. The die
+     follows the finger sideways (up and down only a little, so it stays on the line between the two words). Carried
+     about two points' width to one side, that word lights up and the line under it fills; once it is full (a quarter
+     of a second, so a flick or a slip can't do it) letting go there answers. Let go anywhere short of that and the die
+     slides back onto the bar. */
+  var odrag = null, PICK = { far: 2.3, dwell: 260 };
+  function pickPlace(el, side, txt) {
+    /* just above the line the die travels on, so the die slides in under its word and the finger never hides it */
+    var x = L.barX + L.bw / 2 + side * (PICK.far + 0.35) * L.pw;
+    el.style.left = x + 'px'; el.style.top = (L.mid - Math.max(74, L.ds * 2.5)) + 'px'; el.querySelector('small').textContent = txt;
+    el.querySelector('i').style.setProperty('--from', side < 0 ? 'right' : 'left');
+  }
+  function pickShow(on) {
+    ['pickL', 'pickR'].forEach(function (id, i) {
+      var el = $(id), side = i ? 1 : -1;
+      if (on) {
+        el.hidden = false; el.classList.remove('near', 'armed'); el.style.setProperty('--fill', 0); el.style.setProperty('--s', 0.92);
+        el.style.setProperty('--in', (-side * 34) + 'px'); el.style.opacity = 0; el.getBoundingClientRect();
+        el.style.setProperty('--in', '0px'); el.style.setProperty('--s', 1); el.style.opacity = 0.82;
+      } else { el.style.opacity = 0; el.style.setProperty('--in', (-side * 20) + 'px'); el.classList.remove('near', 'armed'); el.style.setProperty('--fill', 0); }
+    });
+    clearTimeout(pickShow.tm);
+    if (!on) pickShow.tm = setTimeout(function () { if (!odrag) { $('pickL').hidden = true; $('pickR').hidden = true; } }, 340);
+  }
+  function offerGrab(e) {
+    if (!G || G.phase !== 'offered' || !G.offerReady || odrag || BH || FOLD || CASE.a || (DUO && DUO.busy)) return false;
+    e.preventDefault(); e.stopPropagation();
+    var fl = $('cubeFloat'); try { fl.setPointerCapture(e.pointerId); } catch (er) {}
+    var op = offerPos(), c = cvClient(op[0], op[1]), bs = cv.getBoundingClientRect().width / W;
+    odrag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, cx: c[0], cy: c[1], bs: bs, zone: 0, armed: 0, t: null };
+    $('cfIn').getAnimations().forEach(function (x) { x.cancel(); });
+    fl.classList.remove('home'); fl.classList.add('held');
+    $('cfIn').style.transition = 'transform .22s ease'; $('cfIn').style.transform = 'scale(' + (OFFER.scale + 0.14) + ')';
+    $('floatDie').style.transition = 'transform .2s ease';
+    var v = G.cube.v;
+    pickPlace($('pickL'), -1, NAME.them + ' wins ' + v + (v === 1 ? ' point' : ' points'));
+    pickPlace($('pickR'), 1, 'play on for ' + v * 2);
+    pickShow(true);
+    if (navigator.vibrate) try { navigator.vibrate(6); } catch (er) {}
+    return true;
+  }
+  function offerMove(e) {
+    if (!odrag || e.pointerId !== odrag.id) return;
+    var o = odrag, dx = (e.clientX - o.x0) / o.bs, dy = (e.clientY - o.y0) / o.bs;
+    var lim = 5.4 * L.pw; dx = Math.max(-lim, Math.min(lim, dx));
+    var bx = o.cx + dx * o.bs, by = o.cy + 0.3 * dy * o.bs, p = devPos(bx, by), fl = $('cubeFloat');
+    fl.style.left = (p[0] - 25) + 'px'; fl.style.top = (p[1] - 25) + 'px';
+    var far = PICK.far * L.pw, u = Math.min(1, Math.abs(dx) / far), side = dx < 0 ? -1 : 1;
+    $('floatDie').style.transform = 'rotateZ(' + (Math.max(-1, Math.min(1, dx / far)) * 10).toFixed(1) + 'deg)' + oriStr(dori(G.cube.v * 2));
+    var near = $(side < 0 ? 'pickL' : 'pickR'), away = $(side < 0 ? 'pickR' : 'pickL');
+    near.style.opacity = (0.82 + 0.18 * u).toFixed(2); near.style.setProperty('--s', (1 + 0.1 * u).toFixed(3));
+    away.style.opacity = (0.82 - 0.52 * u).toFixed(2); away.style.setProperty('--s', (1 - 0.06 * u).toFixed(3));
+    var zone = Math.abs(dx) >= far ? side : 0;
+    if (zone === o.zone) return;
+    clearTimeout(o.t); o.zone = zone; o.armed = 0;
+    [$('pickL'), $('pickR')].forEach(function (el) { el.classList.remove('near', 'armed'); el.style.setProperty('--fill', 0); });
+    if (!zone) return;
+    near.style.setProperty('--dwell', PICK.dwell / 1000 + 's'); near.classList.add('near'); near.style.setProperty('--fill', 1);
+    o.t = setTimeout(function () {
+      if (odrag !== o || o.zone !== zone) return;
+      o.armed = zone; near.classList.add('armed');
+      if (navigator.vibrate) try { navigator.vibrate(12); } catch (er) {}
+    }, PICK.dwell);
+  }
+  function offerDrop(e) {
+    if (!odrag || e.pointerId !== odrag.id) return;
+    var o = odrag; odrag = null; clearTimeout(o.t);
+    var fl = $('cubeFloat'); fl.classList.remove('held');
+    var pick = e.type === 'pointercancel' ? 0 : o.armed;
+    if (!pick || G.phase !== 'offered') {
+      pickShow(false); parkOffer(true);
+      if (o.zone && !pick) say('Hold it there a moment, then let go.');
+      return;
+    }
+    /* the word chosen stays a moment; the other one goes */
+    var keep = $(pick < 0 ? 'pickL' : 'pickR'), gone = $(pick < 0 ? 'pickR' : 'pickL');
+    gone.style.opacity = 0; keep.style.setProperty('--s', 1.14);
+    G.offerReady = false; fl.classList.remove('offer');
+    setTimeout(function () { if (!odrag) pickShow(false); }, 650);
+    if (pick > 0) takeDouble(); else dropDouble();
+  }
+  /* the answer didn't go through (no connection): the die goes back onto the bar, to be picked up again */
+  function offerBack() {
+    if (!G || G.phase !== 'offered' || $('cubeFloat').hidden || odrag) return;
+    G.offerReady = true; $('cubeFloat').classList.add('offer'); parkOffer(true);
+  }
+  /* their double is off the board (answered, taken back, game over): no words left behind */
+  function offerEnd() {
+    if (G) { clearTimeout(G.offerT); G.offerReady = false; G.offerPre = false; }
+    if (odrag) { clearTimeout(odrag.t); odrag = null; }
+    $('cubeFloat').classList.remove('offer', 'held');
+    if (!$('pickL').hidden || !$('pickR').hidden) pickShow(false);
+  }
+  $('cubeFloat').addEventListener('pointermove', offerMove);
+  $('cubeFloat').addEventListener('pointerup', offerDrop);
+  $('cubeFloat').addEventListener('pointercancel', offerDrop);
   function offerGone() { var fl = $('cubeFloat'); fl.getAnimations().forEach(function (x) { x.cancel(); }); $('cfIn').getAnimations().forEach(function (x) { x.cancel(); }); }
   /* Demo for the preview (?demo=double): you double and they take, then they double you and you take, 3 s to answer, on a loop. */
   function demoDouble() {
@@ -4252,10 +4434,9 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       floatHome($('whoThem'), function () { cube.classList.remove('dragging'); cubeUI(); });
       say(NAME.them + ' took it. Playing for 2.'); await wait(2600);
       setTurn(TH); say(NAME.them + '’s turn…'); await wait(1200);
-      G.phase = 'offered'; spinSky(); shift(12); setTurn(TH); arriveOffer(); cubeUI();
-      say(NAME.them + ' doubles to ×4. Tap it to take, or hold and slide to give up.'); await wait(3000);
+      G.phase = 'offered'; spinSky(); shift(12); setTurn(TH); arriveOffer(); cubeUI(); await wait(6000);
       G.cube.v = 4; G.cube.owner = ME; G.phase = 'demo'; spinSky(); shift(0); setTurn(ME);
-      offerGone(); $('cfIn').style.transform = ''; floatHome($('whoMe'), function () { cube.classList.remove('dragging'); cubeUI(); });
+      offerEnd(); offerGone(); $('cfIn').style.transform = ''; floatHome($('whoMe'), function () { cube.classList.remove('dragging'); cubeUI(); });
       say('You took it. Playing for 4.'); await wait(3000);
       hr = (hr + 1) % 24; loop();
     })();
@@ -4289,9 +4470,9 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       }, Math.max(0, 1400 - (Date.now() - t0)));
     });
   }
-  function offerPos() { return diceSlot(region(ME), 0, 1); } /* beside the rosette, like the dice */
+  function offerPos() { return [L.barX + L.bw / 2, L.mid]; } /* on the bar, in the middle of the board */
   function drawOffer(now) {
-    if (G.phase !== 'offered' || !$('cubeFloat').hidden) return;
+    if (G.phase !== 'offered' || !$('cubeFloat').hidden || G.offerPre) return;
     if (!SKYC) skyColours();
     var p = offerPos(), s = L.ds * 1.9 * (1 + 0.04 * Math.sin(now / 300));
     ctx.save(); ctx.translate(p[0], p[1]);
@@ -4309,7 +4490,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     for (var a = 1; a <= 24; a++) { me += own(S, ME, a) * a; th += own(S, TH, a) * (25 - a); }
     return th < me - 12 && Math.random() < 0.3;
   }
-  function aiOffer() { G.phase = 'offered'; spinSky(); cubeUI(); arriveOffer(); say(NAME.them + ' doubles to ×' + G.cube.v * 2 + '. Tap it to take, or hold and slide to give up.'); }
+  function aiOffer() { G.phase = 'offered'; spinSky(); cubeUI(); arriveOffer(); }
   function dropDouble() {
     answerDouble(function () { return { pts: G.cube.v }; }, function (od) { offerGone(); cubeAway(); gameOver(TH, true, false, od); });
   }
@@ -5044,7 +5225,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       if (d.offerBy === DUO.other) {
         clearDice(); setTurn(TH);
         if (prev !== 'offered') { G.phase = 'offered'; spinSky(); arriveOffer(); }
-        say(NAME.them + ' doubles to ×' + G.cube.v * 2 + '. Tap it to take, or hold and slide to give up.');
+        else say(NAME.them + ' doubles to ×' + G.cube.v * 2 + (G.offerReady ? '. Pick up the die: right to take, left to pass.' : '.'));
       } else {
         /* it can go in without this phone doing it: the other phone saw your die waiting as it passed the turn */
         G.offerN = d.offerN || null; setTurn(ME);

@@ -13,7 +13,7 @@ Built and tested on simulated phones (30 November), in pull request 2:
 - [x] New match from the end card: a set-up card, then the usual invitation.
 
 Still to do:
-- [ ] Merge and publish.
+- [x] Merge and publish.
 - [ ] Try them on two real phones.
 - [ ] The invitation problem seen from the end card was not reproduced exactly: check that it is gone.
 
@@ -27,7 +27,14 @@ Still to do:
 - [ ] Mute switch, offline copy, FEATURES.md.
 - [ ] Run the tests, try on a real iPhone, ship.
 
+## Fixed 2 December
+- [x] The published app showed the old sample players (Rafi) when Firebase didn't load: now a "Can't reach your
+      friends" screen with Try again, and Firebase's scripts are kept on the phone.
+- [x] End of a match between two phones simulated (match to 15): end card, set-up card (length, colour, pip counts),
+      invitation on the other phone: all as built.
+
 ## Checks on real phones
+- [ ] Their double, carried to answer (2 December): feel the distance (2.3 points) and the hold (0.26 s) on a real phone; tune PICK in game.html.
 - [ ] A double between two real phones (never checked against the real Firebase).
 - [ ] The Computer on a real iPhone, above all the speed at World class.
 
@@ -46,9 +53,10 @@ Still to do:
 - [ ] When firestore.rules changes, paste it into the Firebase console.
 - [ ] PIN reset: the new PIN has to be typed twice (Firebase's own page).
 - [ ] Clean-up rewrite, after FEATURES.md is approved.
+      Leftover to remove then: the hold-and-slide code (hold, holdTick, placeSlide, #slide), unused since the double is carried.
 
 ## Later features
-- [ ] Show who is online.
+- [x] Show who is online: a green glow behind a friend's checker while their app is open, and "online" on their card.
 - [ ] Open the app to everybody, not only friends (not for now).
 - [ ] Pace of play: gentle nudges at day 1 and 3, claim the game at day 7.
 - [ ] Gentle notifications.

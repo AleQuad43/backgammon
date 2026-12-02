@@ -62,6 +62,13 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 .orb.ck.them img { animation: ckspin 14s linear infinite; }
 @keyframes ckspin { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
 .orb.ck.yours::before, .orb.ck.them::after { content: none; }
+/* online now: a soft green glow breathes behind the checker, game or no game */
+.orb.ck.on::before { content: ""; position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; z-index: -1; pointer-events: none;
+  background: radial-gradient(circle, oklch(0.80 0.19 150 / .9) 42%, oklch(0.80 0.19 150 / .35) 56%, oklch(0.80 0.19 150 / 0) 71%); animation: onglow 3.4s ease-in-out infinite; }
+@keyframes onglow { 50% { transform: scale(1.14); opacity: .55; } }
+.star .st.yours.on { box-shadow: inset 0 0 0 1px oklch(0.70 0.16 150 / .8); }
+.onl { color: oklch(0.55 0.15 150); font-weight: 600; }
+.onl::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: oklch(0.72 0.18 150); margin: 0 5px 1px 0; vertical-align: middle; }
 .av.ck { background: none !important; border: none !important; box-shadow: none !important; position: relative; }
 .av.ck img { position: absolute; left: 50%; top: 50%; width: 148%; height: 148%; transform: translate(-50%, -50%); pointer-events: none; }
 .edit { position: absolute; inset: 0; z-index: 25; background: var(--sheet); display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top, 0px) + 10px) 18px calc(env(safe-area-inset-bottom, 0px) + 14px); box-sizing: border-box; gap: 10px; opacity: 0; transform: translateY(24px); transition: opacity .3s ease, transform .38s cubic-bezier(.2,.8,.2,1); max-width: 560px; margin: 0 auto; }
@@ -291,7 +298,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 #gv .cube.live .dzs { transform: scale(1.12) translateY(2px); }
 #gv .cube { transition: opacity .5s ease; }
 #gv .cube.off { opacity: .4; }
-@media (prefers-reduced-motion: reduce) { .orb.ck.yours img, .orb.ck.them img, .orb.yours::before, .orb.req::after, .pip, #gv .who.turn .av::after, #gv .cube.armed .face { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .orb.ck.on::before, .orb.ck.yours img, .orb.ck.them img, .orb.yours::before, .orb.req::after, .pip, #gv .who.turn .av::after, #gv .cube.armed .face { animation: none; } }
 </style>
 
 <div id="home">
@@ -323,7 +330,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     <div class="sky" id="gsky"></div>
     <div class="cubeFloat" id="cubeFloat" hidden><div class="cf-in" id="cfIn"><div class="cf front" id="cfFront">×1</div><div class="cf back" id="cfBack">×2</div></div></div>
     <div class="game" id="game">
-      <div class="boardWrap" id="wrap"><canvas id="board" aria-label="Backgammon board"></canvas><div class="slide" id="slide" hidden>Slide to end your turn →</div><div class="note" id="note" hidden></div><div class="over" id="over" hidden></div></div>
+      <div class="boardWrap" id="wrap"><canvas id="board" aria-label="Backgammon board"></canvas><div class="slide" id="slide" hidden>Slide to end your turn →</div><div class="note" id="note" hidden></div><div class="ans" id="pickL" hidden><b>Pass</b><small></small><i></i></div><div class="ans" id="pickR" hidden><b>Take</b><small></small><i></i></div><div class="over" id="over" hidden></div></div>
       <aside class="rail" id="rail">
         <div class="who" id="whoThem"><div class="av them" id="avThem">NO</div><div class="nm"><b id="nmThem">Nolf</b><small id="pipThem"></small></div><b class="pts" id="scThem">0</b></div>
         <div class="railMid">
@@ -392,12 +399,20 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   var AUTH = null, FS = null, UID = null, ADMIN = false;
   if (CLOUD) { if (!firebase.apps.length) firebase.initializeApp(window.FB_CONFIG); AUTH = firebase.auth(); FS = firebase.firestore(); }
   var ME = { id: 'qu', n: 'Quad', i: 'QU', elo: 1500, d: 0, ck: { m: 'bone', t: 2, f: 'rosette', i: 'brass', a: 0.2, s: 4242 } };
-  var P = [ME, { id: 'no', n: 'Nolf', i: 'NO', elo: 1500, d: 0, ck: { m: 'marble', t: 2, f: 'star', i: 'pearl', a: 0.45, s: 7719 } },
-    { id: 'ra', n: 'Rafi', i: 'RA', elo: 1545, d: 0, ck: { m: 'wood', t: 4, f: 'rings', i: 'none', a: 0.6, s: 3301 } }];
+  var P = [ME, { id: 'no', n: 'Nolf', i: 'NO', elo: 1500, d: 0, on: true, ck: { m: 'marble', t: 2, f: 'star', i: 'pearl', a: 0.45, s: 7719 } }];
   /* A computer opponent for trying the app alone: it plays on this device, nothing is saved. */
   var BOT = { id: 'bot', n: 'Computer', i: 'bot', elo: 1500, d: 0, bot: true, ck: { m: 'marble', t: 1, f: 'star8', i: 'none', a: 0, s: 28756 } };
   if (CLOUD) { ME = null; P = []; }
   else P.push(BOT);
+  /* The published app without Firebase (no network, or Google's scripts didn't arrive): never fall back to the sample
+     players, say so and offer to try again. */
+  if (!CLOUD && window.BG_WEB) addEventListener('DOMContentLoaded', function () {
+    var d = document.createElement('div'); d.id = 'nonet';
+    d.setAttribute('style', 'position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px;text-align:center;background:var(--sky,#E6ECEA);color:var(--ink,#1d2a2a);font:16px/1.4 system-ui,sans-serif');
+    d.innerHTML = '<b style="font-size:20px">Can’t reach your friends</b><span style="opacity:.75">The app couldn’t connect. Check the internet connection and try again.</span>' +
+      '<button style="font:inherit;font-weight:600;border:none;border-radius:999px;padding:12px 26px;background:var(--accent,#2f5d50);color:var(--on-accent,#fff)" onclick="location.reload()">Try again</button>';
+    document.body.appendChild(d);
+  });
   if (CLOUD) {}
   else if (/[?&]many=(\d+)/.test(location.search)) {   /* testing a crowded home: ?many=20 */
     var NAMES = 'Avi Bea Cyd Dov Eli Fay Gil Hen Ida Jon Kai Lea Mor Nir Oz Pia Ron Sol Tal Uri Vic Yael Zoe Amit Ben Coby Dana Eden Gal Hila'.split(' ');
@@ -422,13 +437,11 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     el.classList.add('ck'); el.dataset.ck = JSON.stringify(p.ck); el.innerHTML = '<img alt="" src="' + ckSrc(p.ck, true) + '">';
   };
   var byId = {}; function reindex() { byId = {}; P.forEach(function (p) { byId[p.id] = p; }); } reindex();
-  var GAMES = CLOUD ? [] : [{ p: 'no', s: 'yours', sc: [0, 0], to: 5, when: 'now', duo: true }, { p: 'ra', s: 'them', sc: [1, 2], to: 5, when: '' }];
+  var GAMES = CLOUD ? [] : [{ p: 'no', s: 'yours', sc: [0, 0], to: 5, when: 'now', duo: true }];
   /* Sample positions for the two sample games (seat A's view: + are yours, − are theirs). */
   function samplePts(o) { var p = []; for (var i = 0; i <= 24; i++) p.push(o[i] || 0); return p; }
   if (!CLOUD) {
     GAMES[0].seat = 'A'; GAMES[0].board = { pts: samplePts({ 24: 1, 13: 4, 8: 2, 6: 4, 5: 2, 4: 2, 1: -2, 12: -4, 17: -3, 19: -4, 20: -2 }), bar: { A: 0, B: 0 }, off: { A: 0, B: 0 } };
-    GAMES[1].seat = 'A'; GAMES[1].board = { pts: samplePts({ 13: 3, 8: 2, 6: 5, 3: 2, 2: 2, 12: -3, 18: -3, 19: -5, 20: -2, 22: -1 }), bar: { A: 0, B: 1 }, off: { A: 0, B: 0 } };
-    GAMES[1].dice = { by: 'B', list: [{ v: 6, used: false }, { v: 2, used: false }] }; GAMES[1].cube = { v: 2, owner: 'A' };
   }
   /* Finished matches with you in them: { winner, loser, to, score: [winner's, loser's], t0: started, t: ended }. */
   var MATCHES = [];
@@ -439,8 +452,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       { winner: 'no', loser: 'qu', to: 7, score: [7, 4], t0: dd(6, 18, 12), t: dd(4, 9, 31) },
       { winner: 'qu', loser: 'no', to: 3, score: [3, 2], t0: dd(9, 13, 2), t: dd(9, 13, 58) },
       { winner: 'qu', loser: 'no', to: 5, score: [6, 1], t0: dd(15, 20, 15), t: dd(14, 22, 47) },
-      { winner: 'no', loser: 'qu', to: 1, score: [2, 0], t0: null, t: dd(21, 8, 20) },
-      { winner: 'ra', loser: 'qu', to: 5, score: [5, 2], t0: dd(3, 10, 0), t: dd(3, 11, 26) }
+      { winner: 'no', loser: 'qu', to: 1, score: [2, 0], t0: null, t: dd(21, 8, 20) }
     ];
   })();
   /* A finished game this phone hasn't shown you yet keeps its secret: the board as it was before the last turn, the score
@@ -546,7 +558,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     /* who they are: their checker, their name, their Elo and where that puts them among the friends */
     var others = P.filter(function (x) { return !x.bot; }), rank = 1 + others.filter(function (x) { return x.elo > p.elo; }).length;
     var out = '<div class="pc-top">' + av(p) + '<div style="min-width:0"><h4>' + nm + '</h4><p class="num">Elo ' + p.elo.toLocaleString('en') +
-      (p.bot || others.length < 2 ? '' : ' · ' + ordinal(rank) + ' of ' + others.length) + '</p></div><button class="x" data-act="close" aria-label="Close">' + X + '</button></div>';
+      (p.bot || others.length < 2 ? '' : ' · ' + ordinal(rank) + ' of ' + others.length) + (online(p) ? ' · <span class="onl">online</span>' : '') + '</p></div><button class="x" data-act="close" aria-label="Close">' + X + '</button></div>';
     /* your record together, in matches */
     out += h.w + h.l ? '<div class="rec" aria-label="You won ' + h.w + ', ' + nm + ' won ' + h.l + '"><div><b>' + h.w + '</b><small>You</small></div><i></i><div><b>' + h.l + '</b><small>' + nm + '</small></div></div>'
       : p.bot ? '' : '<p class="quiet">You haven’t finished a match with ' + nm + ' yet.</p>';
@@ -843,7 +855,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     else if (a === 'edit') openEditor();
     else if (a === 'send') { closeAll(); toast('Challenge sent to ' + byId[ng.p].n + '.'); }
     else if (a === 'seat') { closeAll(); window.BG.seat(); }
-    else if (a === 'signout') { closeAll(); AUTH.signOut(); }
+    else if (a === 'signout') { closeAll(); if (window.bgBeat) window.bgBeat(false); AUTH.signOut(); }
     else if (a === 'bearoff') { closeAll(); if (!window.BG.current()) openGame(firstOther()); whenBoard(function () { window.BG.bearOff(); }); }
     else if (a === 'restart') { closeAll(); if (!window.BG.current()) openGame(firstOther()); whenBoard(function () { window.BG.restart(); }); }
   });
@@ -968,17 +980,20 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (VH) layoutB(); else restX();
     markOrbs(); updateTitle();
   }
+  /* Online: the friend's phone has the app open (it says so every minute, see beat); the sample friend always is. */
+  function online(p) { return !!p && p !== ME && !p.bot && (p.on || (p.seen > 0 && Math.abs(Date.now() - p.seen) < 150e3)); }
   function markOrbs() {
     stars.forEach(function (s) {
       var g = gameOf(s.p.id);
       var st = s.p === ME || !g ? '' : g.s === 'yours' || g.s === 'req' ? 'yours' : 'them';
+      if (online(s.p)) st += ' on';
       s.el.querySelector('.orb').className = 'orb ck ' + (s.p === ME ? 'me ' : '') + st;
-      if (st === 'yours' && !s.el.querySelector('canvas.fl')) { var fc = document.createElement('canvas'); fc.className = 'fl'; fc.width = fc.height = 240; s.el.querySelector('.orb').appendChild(fc); s.fi = -1; }
-      s.flip = st === 'yours';
-      var lab = s.el.querySelector('.st'); lab.className = 'st ' + st; lab.textContent = st === 'yours' ? 'your move' : st === 'them' ? 'their move' : '';
+      if (/^yours/.test(st) && !s.el.querySelector('canvas.fl')) { var fc = document.createElement('canvas'); fc.className = 'fl'; fc.width = fc.height = 240; s.el.querySelector('.orb').appendChild(fc); s.fi = -1; }
+      var mv = st.split(' ')[0]; s.flip = mv === 'yours';
+      var lab = s.el.querySelector('.st'); lab.className = 'st ' + st; lab.textContent = mv === 'yours' ? 'your move' : mv === 'them' ? 'their move' : '';
     });
   }
-  markOrbs();
+  markOrbs(); setInterval(markOrbs, 30e3);
   var LO = 1350, HI = 1625, FW = 0, FH = 0, REST_X = 0, VH = 0, PAN = 0, PV = 0, PANNING = null;
   /* Height = Elo, always in order. With a few friends the scale is linear; once it gets crowded, the scale bends so that
      busy Elo ranges get more room (a blend of the linear scale and each friend's rank). */
@@ -1383,6 +1398,11 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     };
     var starTap = openCard; openCard = function (html, from) { starTap(html, from); if (ADMIN && $('emails')) loadEmails(); };
 
+    /* Presence: while the app is in front, this phone stamps the time on its player every minute; put away, it clears it. */
+    var beat = function (on) { if (UID && byId[UID]) FS.doc('players/' + UID).update({ seen: on ? Date.now() : 0 }).catch(function () {}); };
+    setInterval(function () { if (document.visibilityState === 'visible') beat(true); }, 60e3);
+    document.addEventListener('visibilitychange', function () { beat(document.visibilityState === 'visible'); });
+    addEventListener('pagehide', function () { beat(false); }); window.bgBeat = beat;
     AUTH.onAuthStateChanged(function (u) {
       stopAll();
       if (!u) { UID = null; ME = null; ADMIN = false; P = []; reindex(); syncStars(); window.BG && window.BG.close(); authView('welcome'); return; }
@@ -1393,7 +1413,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
         MATCHES = qs.docs.map(function (d) { var v = d.data(); v.id = d.id; return v; }); applyElo();
       }, function () {});
       unsubP = FS.collection('players').onSnapshot(function (qs) {
-        P = qs.docs.map(function (d) { var v = d.data(); return { id: d.id, n: v.name || 'Player', i: d.id, elo: v.elo || 1500, d: 0, ck: v.ck || window.Checker.random() }; });
+        P = qs.docs.map(function (d) { var v = d.data(); return { id: d.id, n: v.name || 'Player', i: d.id, elo: v.elo || 1500, d: 0, seen: v.seen || 0, ck: v.ck || window.Checker.random() }; });
         P.push(BOT); reindex(); ME = byId[UID] || null; window.MYID = UID;
         if (!ME) {
           if ($('edit').hidden) {
@@ -1404,6 +1424,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
           }
           P = P.filter(function (p) { return p.id !== UID; }); reindex();
         }
+        if (ME && Date.now() - (ME.seen || 0) > 60e3 && document.visibilityState === 'visible') beat(true);
         applyElo(); listenGames();
       }, function (x) { toast('Can’t reach the friends list (' + (x.code || 'error') + ').'); });
     });
