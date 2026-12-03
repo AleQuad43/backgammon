@@ -14,7 +14,7 @@
   --g1: oklch(0.76 0.09 45); --g2: oklch(0.76 0.09 350); --g3: oklch(0.76 0.09 290);
   --font: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
-html, body { height: 100%; margin: 0; }
+html, body { height: var(--appH, 100%); margin: 0; }
 body { background: var(--sky); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.45; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
 button { font-family: inherit; color: inherit; -webkit-tap-highlight-color: transparent; cursor: pointer; }
 button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
@@ -241,7 +241,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 .toast.show { opacity: 1; transform: none; }
 
 /* ---------- board ---------- */
-#gv { position: fixed; inset: 0; z-index: 40; background: var(--sky); }
+#gv { position: fixed; left: 0; right: 0; top: 0; height: var(--appH, 100%); z-index: 40; background: var(--sky); }
 #gv .device { position: absolute; inset: 0; overflow: hidden; color: var(--ink);
   padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
 #gv .av { border: none; }
@@ -300,6 +300,19 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 #gv .cube.off { opacity: .4; }
 @media (prefers-reduced-motion: reduce) { .orb.ck.on::before, .orb.ck.yours img, .orb.ck.them img, .orb.yours::before, .orb.req::after, .pip, #gv .who.turn .av::after, #gv .cube.armed .face { animation: none; } }
 </style>
+<script>
+/* iOS, opened from the home screen with the translucent status bar: the page's height leaves out the status bar, so
+   everything stopped short of the bottom edge by a strip of empty sky. When the app fills the whole screen, its height
+   is taken from the screen itself. */
+(function () {
+  function appH() {
+    var w = window.innerWidth, h = window.innerHeight, a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
+    if (navigator.standalone) { var land = w > h, sw = land ? b : a, sh = land ? a : b; if (Math.abs(w - sw) < 2 && sh > h) h = sh; }
+    document.documentElement.style.setProperty('--appH', h + 'px');
+  }
+  appH(); window.addEventListener('resize', appH); window.addEventListener('orientationchange', function () { setTimeout(function () { appH(); window.dispatchEvent(new Event('resize')); }, 350); });
+})();
+</script>
 
 <div id="home">
   <div class="sky" id="sky"></div>

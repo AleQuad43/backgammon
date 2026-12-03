@@ -1,7 +1,7 @@
 """Cuts the drawing of the old inlaid case (src/board_drawn.png, 1178 x 1000: two leaves one above the other, the
 points lying sideways) into pieces the board puts back together at its own exact geometry, whatever the screen:
 
-  points.webp   every whole point of the drawing, each in a cell of its own (CW x CH), base at the top, its tip on
+  points.webp   20 cells, each a copy of the drawing's most complete point (MODEL) on its own walnut; one cell each (CW x CH), base at the top, its tip on
                 the cell's centre line, the half dark triangles either side. The walnut of the dark triangles is
                 evened out (same tone from cell to cell, the grain kept) so neighbouring points sit on one ground.
   rosette.webp  the rosette with its walnut frame, made whole and symmetric: the cleanest quarter mirrored four ways.
@@ -102,8 +102,13 @@ def fit(c):
         sel = (xs >= a0) & (xs <= b0)
         for k in range(3): c[y, sel, k] = np.interp(src_x[sel], xs, c[y, :, k])
     return c
+# every point is drawn the same: the drawing's points differ (dashes missing on one side, faces cut unevenly), so the
+# most complete one (dashes on both sides, at the base and toward the tip) lends its face and border to all twenty;
+# only the walnut around them stays each cell's own
+MODEL = 6
+model = fit(out[MODEL])
 for c in out:
-    c = fit(c)
+    c = model
     wn = walnut()
     wn = wn * (target / wn.reshape(-1, 3).mean(0))                        # one walnut tone for all
     grain = 1 + (rnd.random((CH, CW)) - 0.5) * 0.08

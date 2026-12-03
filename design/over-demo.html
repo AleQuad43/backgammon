@@ -19,7 +19,7 @@
   --g1: oklch(0.76 0.09 45); --g2: oklch(0.76 0.09 350); --g3: oklch(0.76 0.09 290);
   --font: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
-html, body { height: 100%; margin: 0; }
+html, body { height: var(--appH, 100%); margin: 0; }
 body { background: var(--sky); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.45; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
 button { font-family: inherit; color: inherit; -webkit-tap-highlight-color: transparent; cursor: pointer; }
 button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
@@ -246,7 +246,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 .toast.show { opacity: 1; transform: none; }
 
 /* ---------- board ---------- */
-#gv { position: fixed; inset: 0; z-index: 40; background: var(--sky); }
+#gv { position: fixed; left: 0; right: 0; top: 0; height: var(--appH, 100%); z-index: 40; background: var(--sky); }
 #gv .device { position: absolute; inset: 0; overflow: hidden; color: var(--ink);
   padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
 #gv .av { border: none; }
@@ -505,6 +505,19 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 #gv .cube.off { opacity: .4; }
 @media (prefers-reduced-motion: reduce) { .orb.ck.on::before, .orb.ck.yours img, .orb.ck.them img, .orb.yours::before, .orb.req::after, .pip, #gv .who.turn .av::after, #gv .cube.armed .face { animation: none; } }
 </style>
+<script>
+/* iOS, opened from the home screen with the translucent status bar: the page's height leaves out the status bar, so
+   everything stopped short of the bottom edge by a strip of empty sky. When the app fills the whole screen, its height
+   is taken from the screen itself. */
+(function () {
+  function appH() {
+    var w = window.innerWidth, h = window.innerHeight, a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
+    if (navigator.standalone) { var land = w > h, sw = land ? b : a, sh = land ? a : b; if (Math.abs(w - sw) < 2 && sh > h) h = sh; }
+    document.documentElement.style.setProperty('--appH', h + 'px');
+  }
+  appH(); window.addEventListener('resize', appH); window.addEventListener('orientationchange', function () { setTimeout(function () { appH(); window.dispatchEvent(new Event('resize')); }, 350); });
+})();
+</script>
 
 <div id="home">
   <div class="sky" id="sky"></div>
@@ -1023,6 +1036,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   };
   var byId = {}; function reindex() { byId = {}; P.forEach(function (p) { byId[p.id] = p; }); } reindex();
   var GAMES = CLOUD ? [] : [{ p: 'no', s: 'yours', sc: [0, 0], to: 5, when: 'now', duo: true }];
+  /* ---------- home data: games, matches, Elo, head-to-head, list rows ---------- */
   /* Sample positions for the two sample games (seat A's view: + are yours, − are theirs). */
   function samplePts(o) { var p = []; for (var i = 0; i <= 24; i++) p.push(o[i] || 0); return p; }
   if (!CLOUD) {
@@ -2235,7 +2249,6 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     g.fillStyle = fg; g.fill();
     g.save(); rrect(g, 0, 0, W, H, 10); g.clip(); sgrain(g, R, 0, 0, W, H, '#5A4636', 140, 0.16); sgrain(g, R, 0, 0, W, H, '#0E0906', 80, 0.25);
     wear(g, R, 0, 0, W, H, 1.2);
-    pinstripes(g, 0, 0, W, H, L.f);
     g.lineWidth = 2; g.strokeStyle = 'rgba(255,225,180,0.16)'; g.beginPath(); g.moveTo(1, H - 1); g.lineTo(1, 1); g.lineTo(W - 1, 1); g.stroke();
     g.strokeStyle = 'rgba(0,0,0,0.5)'; g.beginPath(); g.moveTo(W - 1, 1); g.lineTo(W - 1, H - 1); g.lineTo(1, H - 1); g.stroke();
     g.restore();
@@ -2298,10 +2311,12 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     [[L.barX, L.bw / 2], [L.barX + L.bw / 2, L.bw / 2]].forEach(function (e, i) {
       var eg = g.createLinearGradient(e[0], 0, e[0] + e[1], 0); eg.addColorStop(0, i ? '#1C1511' : '#2E231C'); eg.addColorStop(1, i ? '#2E231C' : '#1C1511');
       g.fillStyle = eg; g.fillRect(e[0], 0, e[1], H); sgrain(g, R, e[0], 0, e[1], H, '#5A4636', 10, 0.18, true);
-      var u = Math.max(0.9, L.f * 0.07), x0 = i ? e[0] + e[1] * 0.55 : e[0] + e[1] * 0.45 - 4 * u * 1.6;
-      ['#E6D3A6', '#B9503A', '#E6D3A6'].forEach(function (c, j) { g.fillStyle = c; g.globalAlpha = 0.8; g.fillRect(x0 + j * u * 1.6, L.y0 * 0.6, u, H - L.y0 * 1.2); });
-      g.globalAlpha = 1;
     });
+    /* the inlaid pinstripes: each leaf has its own, closed all round, so along the bar they turn the corner and meet */
+    var mid = L.barX + L.bw / 2;
+    g.save(); rrect(g, 0, 0, W, H, 10); g.clip();
+    pinstripes(g, 0, 0, mid, H, L.f); pinstripes(g, mid, 0, W - mid, H, L.f);
+    g.restore();
     g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(L.barX + L.bw / 2 - 0.75, 0, 1.5, H);
     [0.2, 0.8].forEach(function (f) {
       var hy = H * f, hh = Math.max(14, H * 0.07), hw = Math.max(5, L.bw * 0.34), hx = L.barX + L.bw / 2 - hw / 2;
@@ -2381,6 +2396,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       setTimeout(function () { el.remove(); if (CASE.a === a) CASE.a = null; if (G && G.score) syncCube(); }, Math.max(0, CASE.until - performance.now()));
     })(t0);
   }
+  /* ---------- Position and legal moves ---------- */
   function setup(pos) {
     if (RW) { RW.tm.forEach(clearTimeout); RW = null; } /* a new board: nothing to go back to */
     if (G) G.theirs = null;
@@ -3619,6 +3635,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (!RO || !DUO) return;
     RO = null; G.phase = 'sync'; DUO.overShown = false; DUO.prevShow = null; DUO.repKey = null; if (!DUO.pending) DUO.pending = DUO.lastDoc;
   }
+  /* ---------- Ending the turn; coming in from the bar ---------- */
   /* Run after every change of turn or phase: the closed-out throw and the race question. */
   function turnHooks() {
     if (!G || !stacks || G.phase === 'demo') return;
@@ -3839,6 +3856,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     gameOver(TH, false, true);
   }
 
+  /* ---------- Hold-and-slide (unused since the double is carried; remove in the clean-up) ---------- */
   /* Hold an empty part of the board: a ring fills under your finger. When it closes, the words appear and sliding right
      turns the whole sky once around with your finger. Back where it started = turn ended (or game given up). */
   var hold = null, SLIDE_W = 110, HOLD = { s: 0.25 };
@@ -4513,6 +4531,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     say('You took it. Playing for ' + G.cube.v + '. ' + NAME.them + ' is playing.');
     setTimeout(aiThrow, 900);
   }
+  /* ---------- Throwing; the opening roll ---------- */
   /* You can throw only on your own turn, before a throw of yours is out: never a second die in the opening. */
   function canThrow() {
     if (!G || G.turn !== ME || G.rolling) return false;
@@ -4730,6 +4749,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     handIn();
     G.phase = 'roll'; setTurn(ME); say(closedOut(state(), ME) && !myQueued() ? shutSay(ME) : (lead || '') + 'Your turn. Throw your dice.');
   }
+  /* ---------- End of a game: result, café-note card ---------- */
   /* House rule: the first game of a match starts with the opening roll; after that the last game's winner starts. */
   var LASTW = null, NEWM = null; /* NEWM: a new match asked for from home, started once the finished one is on screen */
   /* saved: the finished record, when it has already been written (an answer to a double) */
@@ -5478,6 +5498,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     });
     else { vals.forEach(function (v) { placeDie(TH, v); }); setTimeout(mine, 900); }
   }
+  /* ---------- Opening roll between phones; seats, test store, connecting ---------- */
   /* Opening roll: each device throws its own die and merges it in. Once both dice have landed, the higher one
      starts; that device writes the start. On a tie, your device (seat A) clears both for another throw. */
   function applyOpening(d, fresh) {
@@ -5566,8 +5587,19 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
         return;
       }
       if (!fresh) {
-        if ((d.v || 0) < me.V) return;
+        if ((d.v || 0) < me.V) {
+          /* the server holds an older game than this phone, with nothing of ours still on its way: another phone that
+             woke up behind wrote over it. Line up with the server, so both phones show the same game, instead of
+             ignoring it for good. */
+          if (!me.out && snap.metadata && !snap.metadata.hasPendingWrites && !snap.metadata.fromCache) {
+            me.V = d.v || 0; me.synced = 0;
+            if (me.away) me.pending = d; else applyShared(d, true);
+          }
+          return;
+        }
         if (d.by === me.seat && (d.v || 0) <= me.V && d.phase !== 'opening') return;
+        /* already brought in by resync() */
+        if (me.synced && (d.v || 0) <= me.synced) return;
       }
       me.V = Math.max(me.V, d.v || 0);
       /* the board is put away (the app's home is showing): keep the news until it is opened again, so what the other
@@ -5577,6 +5609,31 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     }, function (e) { clearTimeout(timer); if (DUO === me) say('Lost the shared game' + (e && e.code ? ' (' + e.code + ')' : '') + '. Reload to try again.'); });
     watchArms(me);
   }
+  /* Coming back to the app: a phone kept in the background (iOS freezes it) wakes with the game as it was, and its
+     listener can take a moment to hear what was played meanwhile, on the other player's phone or on your own other
+     device. Until the server has said where the game stands, the board takes no touches, so nothing is played (and
+     written) from an old position. */
+  function resync() {
+    var me = DUO; if (!me || !me.ref || typeof me.ref.get !== 'function' || me.syncing) return;
+    me.stale = me.syncing = true;
+    var done = function () { clearTimeout(t); me.stale = me.syncing = false; };
+    var t = setTimeout(done, 5000);
+    me.ref.get({ source: 'server' }).then(function (snap) {
+      var d = snap.exists ? snap.data() : null;
+      if (DUO === me && d && d.board && (d.v || 0) > me.V && !me.out) {
+        me.V = me.synced = d.v || 0; me.server = d;
+        if (me.away) me.pending = d; else applyShared(d, true);
+      }
+      done();
+    }, done);
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') resync(); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) resync(); });
+  window.addEventListener('online', resync);
+  document.addEventListener('pointerdown', function (e) {
+    if (!DUO || !DUO.stale || !e.target.closest || !e.target.closest('.device')) return;
+    e.stopPropagation(); e.preventDefault();
+  }, true);
   function leaveDuo() {
     if (DUO && DUO.unsub) DUO.unsub();
     DUO = null; setNames(); G = null; start();
