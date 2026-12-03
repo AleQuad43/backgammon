@@ -438,6 +438,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   };
   var byId = {}; function reindex() { byId = {}; P.forEach(function (p) { byId[p.id] = p; }); } reindex();
   var GAMES = CLOUD ? [] : [{ p: 'no', s: 'yours', sc: [0, 0], to: 5, when: 'now', duo: true }];
+  /* ---------- home data: games, matches, Elo, head-to-head, list rows ---------- */
   /* Sample positions for the two sample games (seat A's view: + are yours, − are theirs). */
   function samplePts(o) { var p = []; for (var i = 0; i <= 24; i++) p.push(o[i] || 0); return p; }
   if (!CLOUD) {

@@ -680,6 +680,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
       setTimeout(function () { el.remove(); if (CASE.a === a) CASE.a = null; if (G && G.score) syncCube(); }, Math.max(0, CASE.until - performance.now()));
     })(t0);
   }
+  /* ---------- Position and legal moves ---------- */
   function setup(pos) {
     if (RW) { RW.tm.forEach(clearTimeout); RW = null; } /* a new board: nothing to go back to */
     if (G) G.theirs = null;
@@ -1918,6 +1919,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     if (!RO || !DUO) return;
     RO = null; G.phase = 'sync'; DUO.overShown = false; DUO.prevShow = null; DUO.repKey = null; if (!DUO.pending) DUO.pending = DUO.lastDoc;
   }
+  /* ---------- Ending the turn; coming in from the bar ---------- */
   /* Run after every change of turn or phase: the closed-out throw and the race question. */
   function turnHooks() {
     if (!G || !stacks || G.phase === 'demo') return;
@@ -2138,6 +2140,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     gameOver(TH, false, true);
   }
 
+  /* ---------- Hold-and-slide (unused since the double is carried; remove in the clean-up) ---------- */
   /* Hold an empty part of the board: a ring fills under your finger. When it closes, the words appear and sliding right
      turns the whole sky once around with your finger. Back where it started = turn ended (or game given up). */
   var hold = null, SLIDE_W = 110, HOLD = { s: 0.25 };
@@ -2815,6 +2818,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     setTimeout(aiThrow, 900);
   }
   $('aiDbl').addEventListener('click', function () { if (G) { G.forceAiDouble = true; $('aiDbl').textContent = 'Luca will double on his next turn'; } });
+  /* ---------- Throwing; the opening roll ---------- */
   /* You can throw only on your own turn, before a throw of yours is out: never a second die in the opening. */
   function canThrow() {
     if (!G || G.turn !== ME || G.rolling) return false;
@@ -3032,6 +3036,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     handIn();
     G.phase = 'roll'; setTurn(ME); say(closedOut(state(), ME) && !myQueued() ? shutSay(ME) : (lead || '') + 'Your turn. Throw your dice.');
   }
+  /* ---------- End of a game: result, café-note card ---------- */
   /* House rule: the first game of a match starts with the opening roll; after that the last game's winner starts. */
   var LASTW = null, NEWM = null; /* NEWM: a new match asked for from home, started once the finished one is on screen */
   /* saved: the finished record, when it has already been written (an answer to a double) */
@@ -3783,6 +3788,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     });
     else { vals.forEach(function (v) { placeDie(TH, v); }); setTimeout(mine, 900); }
   }
+  /* ---------- Opening roll between phones; seats, test store, connecting ---------- */
   /* Opening roll: each device throws its own die and merges it in. Once both dice have landed, the higher one
      starts; that device writes the start. On a tie, your device (seat A) clears both for another throw. */
   function applyOpening(d, fresh) {

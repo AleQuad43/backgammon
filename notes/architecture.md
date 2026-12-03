@@ -1,0 +1,62 @@
+# How the app is built and works
+
+## Files
+- `design/game.html` — the board, runnable alone as a prototype (sample opponent "Luca", notes and sliders below the
+  board; those controls are cut out by the build). One IIFE script.
+- `design/app_shell.html` — home and everything around the board. Placeholders `/*BOARD_CSS*/`, `/*BOARD_SCRIPT*/`,
+  `/*CHECKER*/` are filled by the build.
+- `design/checkers.html` — checker workshop (avatar look: material × tone × face × inlay × age/wear); its drawing code
+  is pasted into the app as `/*CHECKER*/`.
+- `design/navigation.html`, `design/elo-notes.html` — early design studies, not in the app.
+- `design/board/make_board.py` — cuts `board/src/board_drawn.png` (the old inlaid case) into `points.webp` and the other
+  pieces the board reassembles at exact geometry. `design/make_icons.py` → app icon (shesh besh 6–5 on marquetry).
+- `design/copy_engine.py` — copies GNU Backgammon (gnubg-web, GPL v3) into `docs/engine/`. The app is GPL v3 too
+  (`LICENSE`, `NOTICE.md`).
+
+## Build: `python3 design/build_app.py`
+1. Takes game.html's script, patches it in named places (`sub`/`resub`, each asserts exactly one match): board fills
+   the screen, sky = time-of-day pools shared with home, prototype controls removed, …
+2. Scopes game.html's CSS under the app, pastes the checker code.
+3. Writes `design/app.html` (+ `preview.html`, `double-demo.html`, `over-demo.html` = same page with `window.DEMO`).
+4. Writes `docs/index.html` = app + `WEB_HEAD` (PWA meta, Firebase compat SDK, `fbDb` adapter, service worker);
+   copies `design/board` → `docs/board`; rewrites `notes/code-map.md`.
+
+## Modes of the same page
+- No Firebase (inside Claude, local server): sample players Quad and Nolf + the Computer; nothing shared.
+- `?mock` — shared test store in localStorage (`mockDb`), two tabs/frames act as two phones.
+- Deployed (`window.BG_WEB`, `CLOUD` true): Firebase accounts, real friends.
+- Test URLs: `?hour=21` pins the sky hour, `?fastday` runs a day in minutes, `?demo=over|double`.
+
+## Shared game (games/{uidA_uidB}, seat A = the smaller uid)
+- One JSON doc holds the whole game from seat A's side; seat B mirrors points (25 − a). Built by `buildDoc`,
+  applied by `applyShared` (section "Two devices").
+- Fields: `v` (version), `by` (writer seat), `game`, `round`, `phase` (opening | roll | move | offered | rollout | over |
+  sync), `turn`, `open {A,B}` (opening dice), `board {pts[25] signed +A −B, bar, off}`, `dice {by,n,t,list[{v,used}]}`,
+  `cube {v,owner}`, `offerBy`, `offerN`, `score {A,B}`, `result`, `to` (match length), `log` (turn log, replayed to
+  whoever missed it), `race`, `ro` (roll-out), `t0` (match start), `pips` (show pip counts), `prev` (the finished game,
+  so a phone that missed the end still sees it), `col {A,B}` (0 white, 1 black), `inv` (inviter seat while invited).
+- The phone whose turn it is writes after each throw, move, undo, offer, answer; the other replays it. In the opening
+  roll each phone merges only its own die.
+- Local phase values also include watch, replay, rewind, rolling, wait, remote, ai, demo.
+
+## Firebase (project backgammon-fcac7, Spark plan, Firestore in Europe, no backups)
+- `fbDb` stores each doc as `{ j: JSON string, t }`; `update` = read-merge-write transaction; `swap` = several docs
+  in one transaction.
+- Collections: `players/{uid} {name, ck, elo}`, `emails/{uid}` (owner + admin only), `meta/admin {uid}` (first
+  account = Quad), `matches/{id} {players, winner, loser, to, score, t, t0}`, `games/{gid}`. Rules: `firestore.rules`.
+- Accounts: name + email + 4-digit PIN; Firebase password = `'bg-' + PIN + '-pin'`. Forgotten PIN → Firebase's own
+  reset page, where the user types the PIN twice; sign-in therefore also tries PIN+PIN. `docs/reset.html` is unused.
+- Elo: computed on every phone from all matches (`ratings` in app_shell), FIBS-style, weighs match length.
+
+## Kept on the phone (localStorage)
+`bgEnd:<gid>_<game>:<seat>` end card seen · `bgRo:` roll-out seen · `bgSeen:` turns seen · `bgDec:` decline shown ·
+`newMatch` last match setup · `myChecker` · `railSide` · `skySpin` · `duoSeat` · `mock:*` test store.
+
+## The Computer
+`bot` player, plays on the phone only, nothing saved. Moves and cube from GNU Backgammon in a worker
+(`docs/engine/engine.worker.mjs`, section "The Computer's brain"); falls back to the simple stand-in ("Luca") if the
+engine fails.
+
+## Deploy
+GitHub Pages serves `/docs` from `main` on the public repo AleQuad43/backgammon. `docs/sw.js` is network-first.
+Work goes on a branch → PR → merge.

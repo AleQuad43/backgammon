@@ -209,3 +209,7 @@ print('docs/index.html', len(web))
 import shutil
 shutil.copytree(HERE / 'board', docs / 'board', dirs_exist_ok=True, ignore=shutil.ignore_patterns('src', '*.py'))
 print('docs/board copied')
+
+# The map of the source files for Claude (notes/code-map.md): sections, line ranges, functions.
+import codemap
+codemap.main()

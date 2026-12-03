@@ -1,0 +1,41 @@
+# Quad's taste and the reasons behind the design
+
+What FEATURES.md doesn't say: how it should feel, what he dislikes, what was rejected and why. Check new UI against it.
+
+## Feel
+- Laid-back, soothing, easy on the eyes, so being in the app is a pleasure. Reference: his Bubble to-do app
+  (`../to do/app/bubble.html`): Figtree, aurora pools, frosted glass, slow transitions. Its look, not its structure.
+- Backgammon's rugged-but-sophisticated material nature: wood, bone, wear, real objects. Any material aspect that can
+  be translated into the app should be.
+- Middle Eastern touches: the name stays "Backgammon"; his friend calls it shesh besh. Phrases come from five cultures
+  (Turkish, Levantine Arabic, Persian, Greek, Hebrew), funny is good ("Yalla, nil'ab", "Tfaddal!").
+- Every turning checker shows its thickness (the wall) from every side. He insists.
+- Highlights read as a lifted overlay, in the sky's colours: good = pool 1, undo-back = pool 2, warning = dulled pool 3.
+
+## Dislikes
+- Bottom tab bars, drill-in/back navigation, many buttons (a button only when clearly the best option).
+- Win rate and gammon stats (records are counted in matches won).
+- The eight-point star emblem (tacky), though he likes that something rotates.
+- Rule variants or choices (Tavla etc.): one fixed ruleset, his Israeli friend's.
+
+## Home
+- Friends float as checkers, height = Elo. Each Elo line is a water surface: pulled to the "air" side an orb falls
+  back faster and faster, past the line "water" slows it and floats it back; sideways is free; collisions only bounce
+  when thrown fast. His tuned values: fall 1100, thick 8, buoy 9, bounce 230, float 3, grip 29, resist 2.2; water
+  lines and splashes off.
+- Background: pool 1 = smoothed mean of the orbs; pools 2–3 on a spiral around it, wound by its sideways shift.
+- His own checker: bone, tone Tea, rosette face, brass inlay, gently used.
+
+## The board
+- Landscape only. Their turn = sky pools 1 and 3 swapped by a half-turn rotation (ease-in-out, 0.5 s). He wants the
+  turn change more noticeable: no idea yet.
+- The challenger's opening die is thrown when the challenge is sent; the friend throws theirs on opening the game.
+- Your own checkers on the board (instead of the classic set): parked, too many conditions.
+
+## Rejected — don't propose again
+- Sign-in: PIN only with a club word; anonymous "who are you" (impersonation); Google (popup trouble in iOS PWAs). A
+  custom Firebase reset page: the console refused the action URL.
+- Spotify inside the app: Spotify's Developer Policy and Widget Terms forbid it in games without written approval.
+  Options: a plain link to a playlist, or our own tracks.
+- South Park clips or art for chat: copyrighted; an original look in that spirit is fine.
+- Rewatching whole past games: not needed.
