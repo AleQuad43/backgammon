@@ -61,6 +61,8 @@ rewrite starts.
   - Pace: the dice, one second, checkers half a second apart, about a second and a half before the next throw. Touch and
     hold the screen to play it at double speed. A tap does not skip it.
 - Missed turns replay move by move with a short caption, then a summary. Tap to skip; touch and hold for double speed.
+- "See their move again" on the rail plays their last turn once more: on your turn, and while their double waits for
+  your answer (once the die has landed). Nothing is saved; a tap ends it.
 
 ## Doubling and giving up
 - Drag the cube from the rail onto the board to offer (it turns over, ×2).

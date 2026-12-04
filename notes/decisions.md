@@ -23,6 +23,8 @@ What FEATURES.md doesn't say: how it should feel, what he dislikes, what was rej
   back faster and faster, past the line "water" slows it and floats it back; sideways is free; collisions only bounce
   when thrown fast. His tuned values: fall 1100, thick 8, buoy 9, bounce 230, float 3, grip 29, resist 2.2; water
   lines and splashes off.
+- Online glow: a thin green rim, not a halo. His tuned values: reach 4px past the checker's edge, strength 0.60,
+  falloff 1.1, breathing 10%, 4.2 s, green hue 155.
 - Background: pool 1 = smoothed mean of the orbs; pools 2–3 on a spiral around it, wound by its sideways shift.
 - His own checker: bone, tone Tea, rosette face, brass inlay, gently used.
 

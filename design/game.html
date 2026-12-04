@@ -346,7 +346,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     if (typeof NOTE !== 'undefined' && NOTE.on) placeNote();
     /* their double waiting on the board: the cube is placed in screen pixels, so it moves with the board (the double
        may have arrived while the phone was upright, with the board laid out for that) */
-    if (G && G.phase === 'offered' && !$('cubeFloat').hidden && !cdrag && !odrag) parkOffer(); else if (CUBE.at && !cdrag) placeCube(true);
+    if (G && (G.phase === 'offered' || (RW && RW.phase === 'offered')) && !$('cubeFloat').hidden && !cdrag && !odrag) parkOffer(); else if (CUBE.at && !cdrag) placeCube(true);
   }
   function colX(c) { return c < 6 ? L.lx + c * L.pw : L.rx + (c - 6) * L.pw; }
   function colOf(a) {
@@ -2490,6 +2490,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
   }
   /* Your die on the board: drag it off the playing area (back to the rail), or tap it twice, to take it back. */
   $('cubeFloat').addEventListener('pointerdown', function (e) {
+    if (RW && RW.phase === 'offered') { e.preventDefault(); e.stopPropagation(); stopRewind(); return; } /* watching their move again: a touch ends it */
     if (offerGrab(e)) return;
     if (!CUBE.at || cdrag) return;
     if (REPL && REPL.skip) { REPL.skip(); return; }
@@ -3656,16 +3657,19 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
      On your turn, a line on the rail above the status plays the other player's last turn once more: the checkers go
      slowly back to where they stood, wait a second, then move one at a time, half a second apart (a double: at 1, 1.5,
      2 and 2.5 s). Then everything is as you left it, your own moves and dice included. Nothing of this is saved or
-     seen by the other phone; a tap on the board ends it at once. */
+     seen by the other phone; a tap on the board ends it at once. Also while their double waits for your answer (their
+     last turn is then the one before your own: it plays, then the board glides on to how it stands now). */
   var RW = null, REW = { back: 900, first: 1000, gap: 500, step: 420, rest: 700 };
   function theirTurn() {
     if (!G || !stacks) return null;
     if (!DUO) return G.theirs && G.theirs.m.length ? G.theirs : null;
-    var lg = DUO.log || [], e = lg[lg.length - 1];
+    var lg = DUO.log || [], i = lg.length - 1;
+    if (G.phase === 'offered' || (RW && RW.phase === 'offered')) while (i >= 0 && lg[i].s === DUO.seat) i--;
+    var e = lg[i];
     return e && e.s === DUO.other && e.pre && e.m ? e : null;
   }
-  function rewindOffered() { return !!theirTurn() && G.turn === ME && (G.phase === 'roll' || G.phase === 'rolling' || G.phase === 'move' || G.phase === 'wait' || G.phase === 'rewind') && $('over').hidden; }
-  function canRewind() { return !RW && rewindOffered() && !G.rolling && !G.auto && !pass && !FOLD && !CASE.a && !REPL && !drag && !cdrag; }
+  function rewindOffered() { return !!theirTurn() && (G.turn === ME || G.phase === 'offered' || G.phase === 'rewind') && (G.phase === 'roll' || G.phase === 'rolling' || G.phase === 'move' || G.phase === 'wait' || G.phase === 'offered' || G.phase === 'rewind') && (G.phase !== 'offered' || G.offerReady) && $('over').hidden; }
+  function canRewind() { return !RW && rewindOffered() && !odrag && !G.rolling && !G.auto && !pass && !FOLD && !CASE.a && !REPL && !drag && !cdrag; }
   var rwShown = '';
   function rewindUI() {
     var on = rewindOffered(), txt = on ? 'See ' + NAME.them + '’s move again' : '', k = on + '|' + !!RW + '|' + txt;

@@ -1085,6 +1085,45 @@ def rollout_left(r):
     close(a, b)
 
 
+def rewind_offered(r):
+    """Nolf doubles Quad: once the die has landed, Nolf's last turn can be watched again (it plays, then the board
+    glides on to Quad's own move); the double still waits, a touch on the die ends the watching, and it can be taken."""
+    pre = board({24: 2, 13: 5, 8: 2, 7: 1, 6: 5, 1: -2, 12: -5, 17: -3, 19: -5})
+    mid = board({24: 2, 13: 5, 8: 2, 7: 1, 6: 5, 1: -2, 12: -3, 14: -2, 17: -3, 19: -3, 21: -2})
+    now = board({24: 2, 13: 5, 8: 1, 7: 1, 6: 4, 5: 2, 1: -2, 12: -3, 14: -2, 17: -3, 19: -3, 21: -2})
+    eB = {'s': 'B', 'd': [2, 2], 'h': 0, 'z': False, 'm': '13.11.2 13.11.2 6.4.2 6.4.2', 'pre': pre}
+    eA = {'s': 'A', 'd': [3, 1], 'h': 0, 'z': False, 'm': '8.5.3 6.5.1', 'pre': mid}
+    a = r.phone('A')
+    r.seed(a, gdoc(phase='offered', turn='B', offerBy='B', offerN='o1', by='B', board=now, log=[eB, eA]))
+    r.open(a)
+    r.check(r.until(a, "__T.G && __T.G.phase === 'offered'", 8), 'the double is there', a)
+    r.check(not a.js(SHOWN), 'no words while the die is still coming', a)
+    r.check(r.until(a, "__T.G.offerReady === true", 8), 'it lands', a)
+    r.check(r.until(a, SHOWN, 3), 'the words are on the rail (%s)' % a.js("document.getElementById('rewindText').textContent"), a)
+    a.shot(os.path.join(SHOTS, 'rewind_offered_words.png'))
+    before, doc0, said, counts0 = a.js("JSON.stringify(__T.stacks)"), r.doc(a), r.status(a), a.js(COUNTS)
+    watch_again(a); time.sleep(1.25)
+    r.check(a.js("__T.G.phase === 'rewind'") and a.js(COUNTS) != counts0 and not a.js("document.getElementById('cubeFloat').hidden"),
+            'the checkers go back to before Nolf’s turn; the die stays on the bar', a)
+    a.shot(os.path.join(SHOTS, 'rewind_offered_back.png'))
+    r.check(r.until(a, "!__T.RW", 10), 'it ends by itself', a)
+    tr = a.js('__trace'); a.js('clearInterval(__tr)')
+    r.check(len([x for x in tr[1:] if x[2]]) == 4, 'Nolf’s four moves, one at a time (%s)' % [x[0] for x in tr])
+    time.sleep(1)
+    r.check(a.js("JSON.stringify(__T.stacks)") == before and a.js("__T.G.phase") == 'offered' and a.js("__T.G.offerReady") and r.status(a) == said,
+            'back as it stands, the double waiting (%s)' % r.status(a), a)
+    r.check(r.doc(a) == doc0, 'nothing was written to the shared game')
+    r.check(a.js(SHOWN), 'the words are there to tap again')
+    r.screen(a, 'after watching')
+    watch_again(a); time.sleep(0.7)
+    c = centre(a, '#cubeFloat'); a.tap(*c); time.sleep(0.6); a.js('clearInterval(__tr)')
+    r.check(a.js("!__T.RW && __T.G.phase === 'offered'") and a.js("JSON.stringify(__T.stacks)") == before, 'a touch on the die ends it at once', a)
+    time.sleep(0.8)
+    carry(a, pw(a) * 3.0, 0.5)
+    r.check(r.until(a, "__T.G.cube.v === 2 && __T.G.cube.owner === __T.ME", 6), 'and the double can still be taken', a)
+    close(a)
+
+
 # ---------- their double: carried right to take, left to pass ----------
 def carry(p, dx, hold_s=0.0, steps=12, lift=True, dy=0):
     """touch the die on the bar, carry it dx pixels sideways, wait hold_s there, let go (lift=False: keep holding)"""
@@ -1141,7 +1180,7 @@ def offer_carry(r):
         close(a)
 
 
-SCENARIOS = [offer_carry, invite_new_match, invite_old_friend, elo_after_match,offer_upright, offer_rotate_twice, open_variants, reopen_variants, wiped_pictures, rollout_variants, pinch_variants, rewind_move, rewind_mid_turn, rewind_computer,
+SCENARIOS = [offer_carry, invite_new_match, invite_old_friend, elo_after_match,offer_upright, offer_rotate_twice, open_variants, reopen_variants, wiped_pictures, rollout_variants, pinch_variants, rewind_move, rewind_mid_turn, rewind_computer, rewind_offered,
              double_take_back, double_too_late, double_reload, double_ahead, double_ahead_taken_back, double_after_own_throw, double_own_phone, double_computer, double_accounts, rollout_pace,
              undo_one_die, closed_out_skip, closed_out_double, closed_out_computer, end_card_challenge, end_always_seen,
              rollout_hold, replay_hold, rollout_unspoiled, rollout_double, rollout_double_follow, rollout_left]
