@@ -50,12 +50,20 @@
 
 ## Kept on the phone (localStorage)
 `bgEnd:<gid>_<game>:<seat>` end card seen · `bgRo:` roll-out seen · `bgSeen:` turns seen · `bgDec:` decline shown ·
-`newMatch` last match setup · `myChecker` · `railSide` · `skySpin` · `duoSeat` · `mock:*` test store.
+`bgBot:<player>` the Computer's game · `bgBotM:<player>` its finished matches · `newMatch` last match setup · `myChecker` · `railSide` · `skySpin` · `duoSeat` · `mock:*` test store.
 
 ## The Computer
-`bot` player, plays on the phone only, nothing saved. Moves and cube from GNU Backgammon in a worker
-(`docs/engine/engine.worker.mjs`, section "The Computer's brain"); falls back to the simple stand-in ("Luca") if the
-engine fails.
+`bot` player (home `BOT`), opened with `BG.open({bot: true, …})`, plays on the phone only. Moves and cube from GNU
+Backgammon in a worker (`docs/engine/engine.worker.mjs`, section "The Computer's brain"); falls back to the simple
+stand-in ("Luca") if the engine fails.
+- Kept on the phone (game.html section "The Computer's game, kept on this phone"): `botSave(at)` at every quiet moment
+  (`start`, `rolled`, `openingResult`, `finishTurn`, `endAi`, `aiOffer`, `takeDouble`, its answer to yours, `gameOver`)
+  writes `bgBot:<MYID|local>`; `botOpen` → game in memory, else `botResume` of the kept one, else a new match.
+  Mid-turn moves are not kept (the turn restarts with the same dice). Not kept: a double put in ahead, a roll-out
+  under way (both start again from the turn's beginning).
+- Finished matches: `bgBotM:<player>`, shown on its card via `BG.botMatches()`; never in `MATCHES` (Elo).
+- Home reads it through `BG.botGame()` (`botGame`/`matchesWith` in app_shell); the board calls `window.onBotSaved`
+  after each save so the orb follows.
 
 ## Deploy
 GitHub Pages serves `/docs` from `main` on the public repo AleQuad43/backgammon. `docs/sw.js` is network-first.

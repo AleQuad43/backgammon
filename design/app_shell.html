@@ -413,7 +413,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   if (CLOUD) { if (!firebase.apps.length) firebase.initializeApp(window.FB_CONFIG); AUTH = firebase.auth(); FS = firebase.firestore(); }
   var ME = { id: 'qu', n: 'Quad', i: 'QU', elo: 1500, d: 0, ck: { m: 'bone', t: 2, f: 'rosette', i: 'brass', a: 0.2, s: 4242 } };
   var P = [ME, { id: 'no', n: 'Nolf', i: 'NO', elo: 1500, d: 0, on: true, ck: { m: 'marble', t: 2, f: 'star', i: 'pearl', a: 0.45, s: 7719 } }];
-  /* A computer opponent for trying the app alone: it plays on this device, nothing is saved. */
+  /* The Computer: always there to play. It plays on this phone, where its game is kept until it is finished (the board's
+     section "The Computer's game, kept on this phone"); nothing about it is shared, and it has no Elo. */
   var BOT = { id: 'bot', n: 'Computer', i: 'bot', elo: 1500, d: 0, bot: true, ck: { m: 'marble', t: 1, f: 'star8', i: 'none', a: 0, s: 28756 } };
   if (CLOUD) { ME = null; P = []; }
   else P.push(BOT);
@@ -483,7 +484,27 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (!endSeen(g.key, g.seat)) return Object.assign({}, g, { s: 'yours', hidden: true, board: g.pre || g.board, dice: null, sc: g.sc0 || g.sc });
     return g.decided ? null : g;
   }
-  function gameOf(id) { return gview(GAMES.filter(function (x) { return x.p === id; })[0]); }
+  function gameOf(id) { return id === BOT.id ? botGame() : gview(GAMES.filter(function (x) { return x.p === id; })[0]); }
+  /* The game against the Computer, as the board keeps it, in the shape of a friend's game (seat A = you). It never
+     counts among the games waiting for you: the Computer is never kept waiting. */
+  function botGame() {
+    var s = window.BG && window.BG.botGame && window.BG.botGame(); if (!s) return null;
+    var dl = s.dice ? (s.dice[0] === s.dice[1] ? s.dice.concat(s.dice) : s.dice) : null, own = { me: 'A', them: 'B' };
+    return { p: BOT.id, s: s.at === 'ai' ? 'them' : 'yours', sc: [s.score.me, s.score.them], to: s.to, when: '', seat: 'A',
+      phase: s.at, hidden: s.at === 'over' && !s.seen, col: { A: s.tone, B: 1 - s.tone },
+      board: { pts: s.pts, bar: { A: s.bar.me, B: s.bar.them }, off: { A: s.off.me, B: s.off.them } },
+      dice: dl ? { by: s.at === 'ai' ? 'B' : 'A', list: dl.map(function (v) { return { v: v, used: false }; }) } : null,
+      cube: { v: s.cube.v, owner: own[s.cube.owner] || null } };
+  }
+  /* finished matches with this player, shown on their card (the Computer's are kept on this phone, apart from the Elo) */
+  function matchesWith(id) {
+    var me = ME ? ME.id : UID;
+    if (id !== BOT.id) return shownMatches();
+    return (window.BG && window.BG.botMatches ? window.BG.botMatches() : []).map(function (m) {
+      return { winner: m.won ? me : BOT.id, loser: m.won ? BOT.id : me, to: m.to, score: m.won ? m.score : [m.score[1], m.score[0]], t0: m.t0, t: m.t };
+    });
+  }
+  window.onBotSaved = function () { markOrbs(); if (OPENP === BOT.id) refreshCard(); };
   function hiddenMatch(m) { return !!m.id && GAMES.some(function (g) { return (g.key === m.id && g.phase === 'over' && !endSeen(g.key, g.seat)) || (g.prevKey === m.id && !endSeen(g.prevKey, g.seat)); }); }
   function shownMatches() { return MATCHES.filter(function (m) { return !hiddenMatch(m); }); }
   /* Elo, worked out on each phone from every finished match, in the order they ended (nothing about it is stored, so
@@ -506,7 +527,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   window.__ratings = ratings;
   function h2h(id) {
     var me = ME ? ME.id : UID, w = 0, l = 0;
-    shownMatches().forEach(function (m) { if (m.winner === me && m.loser === id) w++; else if (m.winner === id && m.loser === me) l++; });
+    matchesWith(id).forEach(function (m) { if (m.winner === me && m.loser === id) w++; else if (m.winner === id && m.loser === me) l++; });
     return { w: w, l: l };
   }
   var HIST = [];
@@ -598,7 +619,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
         /* the Computer's engine is free software (GPL), and says where it comes from */
         (p.bot ? '<p class="quiet credit">Its moves come from <a href="https://github.com/AleQuad43/backgammon/blob/main/NOTICE.md" target="_blank" rel="noopener">GNU Backgammon</a>, free software under the GPL.</p>' : '') + '</div>';
     /* every finished match, newest first */
-    var me = ME ? ME.id : UID, ms = shownMatches().filter(function (m) { return (m.winner === me && m.loser === id) || (m.winner === id && m.loser === me); })
+    var me = ME ? ME.id : UID, ms = matchesWith(id).filter(function (m) { return (m.winner === me && m.loser === id) || (m.winner === id && m.loser === me); })
       .sort(function (a, b) { return (b.t || 0) - (a.t || 0); });
     if (ms.length) out += '<div class="sec"><div class="label">Past matches</div><div class="past">' + ms.map(function (m) { return matchTile(m, me); }).join('') + '</div></div>';
     return out;
@@ -829,7 +850,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   function openGame(pid) {
     var raw = GAMES.filter(function (x) { return x.p === pid; })[0], g = gview(raw), p = byId[pid];
     closeAll();
-    if (p.bot) { window.BG.open({ id: pid, name: p.n, ini: pid, to: ng.to, pips: ng.pips, col: ng.col, level: LEVELS[ng.lv][0] }); return; }
+    if (p.bot) { window.BG.open({ id: pid, bot: true, name: p.n, ini: pid, to: ng.to, pips: ng.pips, col: ng.col, level: LEVELS[ng.lv][0] }); return; }
     if (CLOUD) {
       var seat = UID < pid ? 'A' : 'B', seats = {};
       seats[seat] = { name: ME.n, ini: UID }; seats[seat === 'A' ? 'B' : 'A'] = { name: p.n, ini: pid };

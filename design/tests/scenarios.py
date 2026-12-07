@@ -868,6 +868,64 @@ def closed_out_computer(r):
     close(a)
 
 
+BOT = "BG.open({id: 'bot', bot: true, name: 'Computer', ini: 'bot', to: 5, pips: true, level: 'beginner'})"
+KEPT = "JSON.parse(localStorage.getItem('bgBot:' + (window.MYID || 'local')) || 'null')"
+
+
+def computer_kept(r):
+    """A game against the Computer is never lost: reloaded with your dice out, reloaded while it plays, left for another
+    game and opened again, it goes on where it was, with the same dice; a finished match goes to its card at home."""
+    a = r.phone('A')
+    a.js("Object.keys(localStorage).forEach(function(k){ if (/^bgBot/.test(k)) localStorage.removeItem(k); })")
+    a.js(BOT); time.sleep(4)
+    for _ in range(40):   # the opening roll (again after a tie), then play until your dice are out
+        if a.js("__T.G.phase === 'move' && !__T.G.rolling && __T.remaining().length > 0"): break
+        if a.js("__T.canThrow()"): a.js("__T.myThrow(null)")
+        time.sleep(1)
+    r.check(a.js("__T.G.phase === 'move'"), 'your dice are out (%s)' % a.js('__T.G.phase'), a)
+    k = a.js(KEPT)
+    r.check(bool(k) and k['at'] == 'move' and k['dice'], 'the game is kept: your throw (%s)' % (k and [k['at'], k['dice']]), a)
+    dice, counts = a.js("__T.remaining().map(function(d){return d.v}).sort().join()"), a.js(COUNTS)
+    # one checker moved, then the app is closed: the turn comes back as it began, with the same dice
+    a.js("var p=__T.plays(__T.state(),__T.ME,__T.remaining().map(function(d){return d.v}),1)[0].path; if (p.length) { __T.stepMove(p[0].from,p[0].to,p[0].d); __T.afterMyMove(); }")
+    a.go(APP + '?mock&t=%d' % (time.time() * 1000)); time.sleep(1.5)
+    r.check(a.js("(document.querySelector('.star[aria-label^=Computer] .st')||{}).textContent === 'your move'"), 'home: the Computer’s orb says your move', a)
+    a.js(BOT); time.sleep(3)
+    r.check(a.js("__T.G.phase === 'move'") and a.js("__T.remaining().map(function(d){return d.v}).sort().join()") == dice,
+            'reopened: your same dice (%s, %s)' % (a.js("__T.remaining().map(function(d){return d.v}).join()"), dice), a)
+    r.check(a.js(COUNTS) == counts, 'the board as the turn began', a)
+    r.screen(a, 'reopened with your dice out')
+    # play it and hand over; close the app while the Computer plays
+    a.js("(function(){for(var n=0;n<4;n++){var p=__T.plays(__T.state(),__T.ME,__T.remaining().map(function(d){return d.v}),1);if(!p||!p[0].path.length)break;var m=p[0].path[0];__T.stepMove(m.from,m.to,m.d);__T.afterMyMove()}if(__T.canPass())__T.handOver(null)})()")
+    r.check(r.until(a, "__T.G.phase === 'ai'", 6), 'the Computer is playing', a)
+    r.check(a.js(KEPT)['at'] == 'ai', 'kept: its turn')
+    a.go(APP + '?mock&t=%d' % (time.time() * 1000)); time.sleep(1.5)
+    r.check(a.js("(document.querySelector('.star[aria-label^=Computer] .st')||{}).textContent === 'their move'"), 'home: the Computer’s move', a)
+    a.js(BOT)
+    r.check(r.until(a, "__T.G.phase === 'roll' && __T.G.turn === __T.ME", 25), 'reopened: it plays its turn and yours comes (%s)' % a.js('__T.G.phase'), a)
+    r.check(a.js(KEPT)['at'] == 'roll', 'kept: your throw')
+    time.sleep(1.5); r.screen(a, 'its turn played after reopening')
+    # another game on the board, then the Computer again: the same position
+    counts = a.js(COUNTS)
+    a.js("BG.open({id: 'ai', name: 'Luca', ini: 'LU', to: 3})"); time.sleep(2)
+    a.js(BOT); time.sleep(3)
+    r.check(a.js("__T.G.phase === 'roll'") and a.js(COUNTS) == counts, 'back from another game: as it was (%s)' % a.js('__T.G.phase'), a)
+    # the last checker off wins the match: its end card, then it is kept on the Computer's card at home
+    a.js("(function(){var k=%s; k.at='move'; k.dice=[2,1]; k.score={me:4,them:2}; k.to=5; k.pts=[0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-3,-3,-3,-2,-2,-1]; k.bar={me:0,them:0}; k.off={me:14,them:1};"
+         "localStorage.setItem('bgBot:' + (window.MYID || 'local'), JSON.stringify(k));})()" % KEPT)
+    a.go(APP + '?mock&t=%d' % (time.time() * 1000)); time.sleep(1); a.js(BOT); time.sleep(3)
+    r.check(a.js("__T.G.phase === 'move' && __T.stacks['off-me'].length === 14"), 'a kept position near the end opens', a)
+    a.js(WIN)
+    r.check(r.until(a, ENDCARD, 6), 'the match ends on its card', a)
+    k = a.js(KEPT); ms = a.js("JSON.parse(localStorage.getItem('bgBotM:' + (window.MYID || 'local')) || '[]')")
+    r.check(k['at'] == 'over' and k['seen'] and len(ms) == 1 and ms[0]['won'] and ms[0]['score'] == [5, 2], 'kept: the end, seen, and the match (%s)' % ms, a)
+    a.go(APP + '?mock&t=%d' % (time.time() * 1000)); time.sleep(1.5)
+    r.check(a.js("BG.botGame() === null"), 'no game left on the table: the next is a new match', a)
+    a.js(BOT); time.sleep(3)
+    r.check(a.js("__T.G.score.me === 0 && __T.G.score.them === 0 && __T.G.phase === 'opening'"), 'opening the Computer starts a new match (%s)' % a.js('[__T.G.phase, __T.G.score]'), a)
+    close(a)
+
+
 def final_doc(**kw):
     last = board({1: 1, 19: -3, 20: -3, 21: -3, 22: -2, 23: -2, 24: -2}); last['off']['A'] = 14
     return gdoc(phase='move', turn='A', by='A', board=last,
@@ -1182,7 +1240,7 @@ def offer_carry(r):
 
 SCENARIOS = [offer_carry, invite_new_match, invite_old_friend, elo_after_match,offer_upright, offer_rotate_twice, open_variants, reopen_variants, wiped_pictures, rollout_variants, pinch_variants, rewind_move, rewind_mid_turn, rewind_computer, rewind_offered,
              double_take_back, double_too_late, double_reload, double_ahead, double_ahead_taken_back, double_after_own_throw, double_own_phone, double_computer, double_accounts, rollout_pace,
-             undo_one_die, closed_out_skip, closed_out_double, closed_out_computer, end_card_challenge, end_always_seen,
+             undo_one_die, closed_out_skip, closed_out_double, closed_out_computer, computer_kept, end_card_challenge, end_always_seen,
              rollout_hold, replay_hold, rollout_unspoiled, rollout_double, rollout_double_follow, rollout_left]
 
 if __name__ == '__main__':

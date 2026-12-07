@@ -73,7 +73,7 @@ api = r"""
   function showBoard() { $('gv').hidden = false; layout(); paintSky(skyA); if (!(history.state && history.state.bg)) try { history.pushState({ bg: 1 }, ''); } catch (e) {} }
   window.BG = {
     open: function (o) {
-      showBoard();
+      showBoard(); BOTG.on = false;
       /* Real accounts: one shared game per pair of friends, seat decided by the app. */
       if (o.gid && !NODB) {
         if (!DB) { PENDING = function () { window.BG.open(o); }; say('Connecting to the shared game…'); return; }
@@ -105,6 +105,8 @@ api = r"""
       var fresh = CUR !== o.id || !G; CUR = o.id; OPP = o; setNames();
       /* the Computer: its level from its card, and its engine loading now, so it's ready by its first move */
       if (o.level) LEVEL = o.level; gnu();
+      /* its game is kept on this phone and goes on where it was (see "The Computer's game, kept on this phone") */
+      BOTG.on = !!o.bot; if (o.bot) { botOpen(o, fresh); return; }
       if (fresh) { CASE.fresh = true; G = null; SHOWPIPS = o.pips !== false; TONE = o.col === 1 ? { me: 1, them: 0 } : { me: 0, them: 1 }; if (o.to) { MATCH = o.to; $('scTo').textContent = 'match to ' + MATCH; } start(); }
     },
     close: function () {
@@ -119,9 +121,13 @@ api = r"""
     bearOff: function () { tryBearOff(); },
     restart: function () { if (DUO) newGame(true); else { G = null; start(); } },
     current: function () { return DUO && !DUO.gid ? 'no' : CUR; },
+    /* home's view of the Computer: the game kept on this phone (null when none is on the table) and its finished matches */
+    botGame: function () { return botOnTable(); },
+    botMatches: function () { return botMatches(); },
     ready: function () { return !!G && $('over').hidden && !$('gv').hidden && (CUR !== 'duo' || !!(DUO && DUO.lastDoc)); }
   };
   window.addEventListener('popstate', function () { if (!$('gv').hidden) { window.BG.close(); if (window.onBoardClosed) window.onBoardClosed(); } });
+  if (window.onBotSaved) window.onBotSaved();   /* home can show the kept game now that the board is here */
 """
 sub("\n  /* ---------- start ---------- */", api + "\n  /* ---------- start ---------- */")
 

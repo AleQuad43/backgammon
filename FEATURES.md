@@ -32,6 +32,17 @@ rewrite starts.
 - No match on: set one up here (below).
 - Your own card: same layout, plus sign out.
 
+## The Computer
+- Always on home among the friends, to play alone. Its card: the same as a friend's, plus how strongly it plays (six
+  levels, from GNU Backgammon); no rank, its Elo stays 1500 and its matches never count for anyone's Elo.
+- No invitation: Play starts the match at once, with the opening roll.
+- Its game is never lost: going home, opening a friend's game, closing the app or restarting the phone, it waits on
+  this phone exactly where it was (board, score, cube, level, colours, a double of its waiting). A turn you had not
+  handed over comes back as it began, with the same dice; its own turn goes on with its dice. One game at a time.
+- On home: its orb says "your move" while a game is on; its card shows the match as a small board, and past matches
+  as tiles. It never counts among the games waiting for you.
+- Kept on the phone only (not shared, not on your other devices).
+
 ## Starting a match (the invitation)
 - On the friend's card: points to win on a sliding selector (1, 3, 5, 7, 9, 11, 15), Pip counts on/off, your colour
   (white or black: the two checkers turning like coins on a strip of wood), then Play. Last choices remembered.

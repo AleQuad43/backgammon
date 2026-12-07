@@ -39,7 +39,7 @@ Still to do:
 - [ ] The Computer on a real iPhone, above all the speed at World class.
 
 ## Decisions
-- [ ] Approve or correct FEATURES.md before any clean-up rewrite. The Computer opponent is missing from it.
+- [ ] Approve or correct FEATURES.md before any clean-up rewrite (the Computer section is new: 6 December).
 - [ ] Early double: confirm that, with a double waiting, you can't roll until you take it back.
 - [ ] Turn change on the board: make it more noticeable (idea still missing).
 - [ ] Hints for hidden gestures (pinch to give up, flick the dice to end the turn).
