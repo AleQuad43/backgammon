@@ -215,6 +215,9 @@ print('docs/index.html', len(web))
 import shutil
 shutil.copytree(HERE / 'board', docs / 'board', dirs_exist_ok=True, ignore=shutil.ignore_patterns('src', '*.py'))
 print('docs/board copied')
+# So do the recorded sounds (cut by design/sounds/make_sounds.py).
+shutil.copytree(HERE / 'sounds', docs / 'sounds', dirs_exist_ok=True, ignore=shutil.ignore_patterns('src', '*.py'))
+print('docs/sounds copied')
 
 # The map of the source files for Claude (notes/code-map.md): sections, line ranges, functions.
 import codemap

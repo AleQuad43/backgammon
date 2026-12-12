@@ -11,7 +11,7 @@ name = sys.argv[2] if len(sys.argv) > 2 else 'sim_app.html'
 
 speed = """<script>
 /* the Computer's engine lives next to app.html (design/engine), one folder up from here */
-window.ENGINE_DIR = '../engine/';
+window.ENGINE_DIR = '../engine/'; window.SOUND_DIR = '../sounds/';
 (function () { var k = +((location.search.match(/[?&]speed=([\\d.]+)/) || [])[1]) || 1; if (k === 1) return;
   var st = window.setTimeout; window.setTimeout = function (f, ms) { var a = [].slice.call(arguments, 2); return st.apply(window, [f, (+ms || 0) / k].concat(a)); }; })();
 /* ?reduce: the phone asks for reduced motion (the board then skips throws, glides and replays) */
@@ -24,7 +24,7 @@ window.addEventListener('error', function (e) { window.__errors.push(String(e.me
 </script>
 """
 hook = """
-  window.__T = { get G() { return G; }, get D() { return D; }, get DUO() { return DUO; }, get stacks() { return stacks; }, get REPL() { return REPL; }, get FOLD() { return FOLD; }, get RW() { return RW; }, canRewind: canRewind, get TONE() { return typeof TONE === 'undefined' ? null : TONE; },
+  window.__T = { get G() { return G; }, get D() { return D; }, get DUO() { return DUO; }, get stacks() { return stacks; }, get REPL() { return REPL; }, get FOLD() { return FOLD; }, get RW() { return RW; }, get SFX() { return typeof SFX === 'undefined' ? null : SFX; }, canRewind: canRewind, get TONE() { return typeof TONE === 'undefined' ? null : TONE; },
     ME: ME, TH: TH, state: state, plays: plays, legal: legal, remaining: remaining, anyMove: anyMove, canThrow: canThrow, canPass: canPass, canForfeit: canForfeit,
     myThrow: myThrow, stepMove: stepMove, afterMyMove: afterMyMove, handOver: handOver, takeDouble: takeDouble, dropDouble: dropDouble, offerMine: offerMine,
     undoFrom: undoFrom, stepsOf: stepsOf, takeBack: takeBack, canQueue: canQueue, canOfferNow: canOfferNow, myQueued: myQueued, cubeDropped: cubeDropped, get CUBE() { return CUBE; }, forfeit: forfeit, canDouble: canDouble, isRace: isRace, closedOut: closedOut, tapMove: tapMove,

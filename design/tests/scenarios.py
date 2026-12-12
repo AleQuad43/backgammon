@@ -3,7 +3,7 @@
   python3 -m http.server 8771 --directory design   (in another terminal)
   python3 design/tests/scenarios.py [name ...]     (no names: all of them)
 Screenshots of failures go to design/tests/shots/."""
-import json, os, sys, time, traceback
+import json, os, pathlib, sys, time, traceback
 sys.path.insert(0, os.path.dirname(__file__))
 from phones import Chrome
 
@@ -1238,10 +1238,63 @@ def offer_carry(r):
         close(a)
 
 
+# ---------- sounds ----------
+HEAR = """window.__heard = []; (function () { var P = AudioBufferSourceNode.prototype, st = P.start; P.start = function (w, o, l) {
+  window.__heard.push([Math.round(performance.now()), +o.toFixed(3), +l.toFixed(3)]); return st.apply(this, arguments); }; })()"""
+
+
+def dice_sounds(r):
+    """The recorded dice: one throw sound per throw, on both phones; a straight flick doesn't rattle, dice shaken in the
+    hand do; nothing is heard on a phone nobody has touched yet, nor late; a page without the sounds still plays."""
+    tab = json.loads((pathlib.Path(__file__).resolve().parent.parent / 'sounds' / 'sounds.json').read_text())
+    group = lambda h: [g for g in tab for c in tab[g] if abs(c[0] - h[1]) < 0.002][0]
+    heard = lambda p: [group(h) for h in p.js('__heard')]
+    a, b = r.phone('A'), r.phone('B')
+    r.seed(a, gdoc(phase='roll', turn='A'))
+    r.open(a); r.open(b)
+    for p in (a, b): p.js(HEAR); r.until(p, "__T.G && (__T.G.phase === 'roll' || __T.G.phase === 'remote' || __T.G.phase === 'wait')", 8)
+    a.tap(5, 5); time.sleep(1.5)   # the first touch wakes the sound (Nolf's phone is not touched)
+    r.check(heard(a) == [], 'a touch alone makes no sound')
+    box = a.js("(function(){var r=document.getElementById('board').getBoundingClientRect();return [r.left,r.top,r.width,r.height];})()")
+    at = lambda u, w: {'x': box[0] + box[2] * u, 'y': box[1] + box[3] * w}
+    def finger(pts):
+        a.ws.call('Input.dispatchTouchEvent', type='touchStart', touchPoints=[at(*pts[0])])
+        for q in pts[1:]: a.ws.call('Input.dispatchTouchEvent', type='touchMove', touchPoints=[at(*q)]); time.sleep(0.03)
+        a.ws.call('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
+    shake = [(0.8 + (0.05 if (i // 3) % 2 else -0.05) * ((i % 3) / 2), 0.5) for i in range(24)]
+    finger(shake + [(0.8 - 0.05 * i, 0.5) for i in range(5)])
+    r.check(r.until(a, "__T.G.phase !== 'roll' && __T.G.phase !== 'rolling'", 6), 'shaken and thrown', a)
+    h = heard(a)
+    r.check(h.count('shake') >= 3 and h.count('throw') == 1 and 'shake' not in h[h.index('throw'):], 'the dice rattle in the hand, then one throw (%s)' % h, a)
+    r.check(r.until(b, "__T.SFX.n.throw === 1", 6), 'Nolf’s phone asks for the throw too')
+    r.check(heard(b) == [], 'but makes no sound: nobody has touched it')
+    b.tap(5, 5); time.sleep(1.2)
+    r.check(heard(b) == [], 'and touching it later doesn’t play the old throw')
+    close(a, b)
+    a, b = r.phone('A'), r.phone('B')
+    r.seed(a, gdoc(phase='roll', turn='A')); r.open(a); r.open(b)
+    for p in (a, b): p.js(HEAR); p.tap(5, 5)
+    time.sleep(2)
+    finger([(0.85 - 0.04 * i, 0.5 + 0.01 * i) for i in range(7)])
+    r.until(a, "__T.G.phase !== 'roll' && __T.G.phase !== 'rolling'", 6); time.sleep(0.5)
+    r.check(heard(a).count('throw') == 1 and 'shake' not in heard(a), 'a straight flick: the throw, no rattle (%s)' % heard(a), a)
+    r.until(b, '__heard.length > 0', 5); time.sleep(0.3)   # his phone gets the throw a moment later
+    r.check(heard(b).count('throw') == 1, 'Nolf hears it as well (%s)' % heard(b), b)
+    r.screen(a, 'after the throw')
+    close(a, b)
+    a = r.phone('A')
+    r.seed(a, gdoc(phase='roll', turn='A', game=11, t0=11)); r.open(a)
+    a.js("window.fetch = function () { return Promise.reject(new Error('offline')); }")
+    a.tap(5, 5); time.sleep(0.4); a.js('__T.myThrow(null)')
+    r.check(r.until(a, "__T.G.phase === 'move'", 6) or a.js("__T.G.phase !== 'rolling'"), 'no sounds to be had: the throw goes on', a)
+    r.check(not a.js('window.__errors.length'), 'and no errors (%s)' % a.js('window.__errors'))
+    close(a)
+
+
 SCENARIOS = [offer_carry, invite_new_match, invite_old_friend, elo_after_match,offer_upright, offer_rotate_twice, open_variants, reopen_variants, wiped_pictures, rollout_variants, pinch_variants, rewind_move, rewind_mid_turn, rewind_computer, rewind_offered,
              double_take_back, double_too_late, double_reload, double_ahead, double_ahead_taken_back, double_after_own_throw, double_own_phone, double_computer, double_accounts, rollout_pace,
              undo_one_die, closed_out_skip, closed_out_double, closed_out_computer, computer_kept, end_card_challenge, end_always_seen,
-             rollout_hold, replay_hold, rollout_unspoiled, rollout_double, rollout_double_follow, rollout_left]
+             rollout_hold, replay_hold, rollout_unspoiled, rollout_double, rollout_double_follow, rollout_left, dice_sounds]
 
 if __name__ == '__main__':
     want = sys.argv[1:]

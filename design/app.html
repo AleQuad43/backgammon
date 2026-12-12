@@ -2626,13 +2626,13 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       var vx = from ? from.vx * (1 + (i ? 0.12 : -0.08)) : dir * (650 + Math.random() * 350), vy = from ? from.vy + (i ? 60 : -60) : -dir * (180 + Math.random() * 260) * (i ? 0.6 : 1);
       D.push(newDie(side, rnd6(), x, y, vx, vy));
     }
-    G.throwCb = cb; G.rolling = true;
+    G.throwCb = cb; G.rolling = true; SFX.thrown(D.slice(-n));
   }
   /* The other device's throw, replayed from its start: mirrored, because the opponent sits across the board. */
   function throwVec(side, vals, t, cb) {
     var R = play(), rw = R.x1 - R.x0;
     vals.forEach(function (v, i) { var q = t[i] || t[0]; D.push(newDie(side, v, R.x1 - q.u * rw, L.y0 + (1 - q.w) * L.fh, -q.vu * rw, -q.vw * L.fh)); });
-    G.throwCb = cb; G.rolling = true;
+    G.throwCb = cb; G.rolling = true; SFX.thrown(D.slice(-vals.length));
   }
   function vecOf(d) { var R = play(), rw = R.x1 - R.x0; return { u: (d.x - R.x0) / rw, w: (d.y - L.y0) / L.fh, vu: d.vx / rw, vw: d.vy / L.fh }; }
   function placeDie(side, v) { var d = newDie(side, v, 0, 0, 0, 0); d.settled = true; d.face = v; d.tidy = true; d.a = 0; D.push(d); var p = tidyPos(d); d.x = p[0]; d.y = p[1]; return d; }
@@ -2660,16 +2660,16 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
         var R = play(), h = L.ds / 2 + 3, sp = Math.hypot(d.vx, d.vy);
         if (sp > 0) { var dec = Math.min(sp, (420 + sp * 2.2) * dt); d.vx -= d.vx / sp * dec; d.vy -= d.vy / sp * dec; }
         d.x += d.vx * dt; d.y += d.vy * dt; d.a += d.va * dt; d.va *= Math.exp(-2.4 * dt);
-        if (d.x < R.x0 + h) { d.x = R.x0 + h; d.vx = Math.abs(d.vx) * 0.55; d.va += (Math.random() - 0.5) * 12; }
-        if (d.x > R.x1 - h) { d.x = R.x1 - h; d.vx = -Math.abs(d.vx) * 0.55; d.va += (Math.random() - 0.5) * 12; }
-        if (d.y < L.y0 + h) { d.y = L.y0 + h; d.vy = Math.abs(d.vy) * 0.55; d.va += (Math.random() - 0.5) * 12; }
-        if (d.y > L.y0 + L.fh - h) { d.y = L.y0 + L.fh - h; d.vy = -Math.abs(d.vy) * 0.55; d.va += (Math.random() - 0.5) * 12; }
+        if (d.x < R.x0 + h) { SFX.knock(-d.vx); d.x = R.x0 + h; d.vx = Math.abs(d.vx) * 0.55; d.va += (Math.random() - 0.5) * 12; }
+        if (d.x > R.x1 - h) { SFX.knock(d.vx); d.x = R.x1 - h; d.vx = -Math.abs(d.vx) * 0.55; d.va += (Math.random() - 0.5) * 12; }
+        if (d.y < L.y0 + h) { SFX.knock(-d.vy); d.y = L.y0 + h; d.vy = Math.abs(d.vy) * 0.55; d.va += (Math.random() - 0.5) * 12; }
+        if (d.y > L.y0 + L.fh - h) { SFX.knock(d.vy); d.y = L.y0 + L.fh - h; d.vy = -Math.abs(d.vy) * 0.55; d.va += (Math.random() - 0.5) * 12; }
         /* the wooden bar stands proud of the playing field: a die that reaches it slowly knocks against it and comes back;
            a hard one hops over (each die its own throw, so one may bounce and the other not) */
         var bc = L.barX + L.bw / 2, bh = L.bw / 2 + h * 0.8, px = d.px == null ? d.x : d.px;
         if (!d.over && ((px <= bc - bh && d.x > bc - bh && d.vx > 0) || (px >= bc + bh && d.x < bc + bh && d.vx < 0))) {
           if (!d.jump) d.jump = 600 * (W / 640) * (0.82 + Math.random() * 0.36);
-          if (Math.abs(d.vx) < d.jump) { d.x = d.vx > 0 ? bc - bh : bc + bh; d.vx = -d.vx * 0.42; d.vy *= 0.85; d.va += (Math.random() - 0.5) * 16; d.knock = now; }
+          if (Math.abs(d.vx) < d.jump) { SFX.knock(Math.abs(d.vx)); d.x = d.vx > 0 ? bc - bh : bc + bh; d.vx = -d.vx * 0.42; d.vy *= 0.85; d.va += (Math.random() - 0.5) * 16; d.knock = now; }
           else { d.over = now; d.vx *= 0.8; d.va += (Math.random() - 0.5) * 6; }
         }
         if (d.over && Math.abs(d.x - bc) > bh + 2) d.over = 0;
@@ -2691,11 +2691,11 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       var dx = b.x - a.x, dy = b.y - a.y, dd = Math.hypot(dx, dy), m = L.ds * 1.05;
       if (dd < m && dd > 0.01) {
         var nx = dx / dd, ny = dy / dd, pu = (m - dd) / 2; a.x -= nx * pu; a.y -= ny * pu; b.x += nx * pu; b.y += ny * pu;
-        var rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (rv < 0) { a.vx += rv * nx * 0.8; a.vy += rv * ny * 0.8; b.vx -= rv * nx * 0.8; b.vy -= rv * ny * 0.8; }
+        var rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (rv < 0) { SFX.knock(-rv); a.vx += rv * nx * 0.8; a.vy += rv * ny * 0.8; b.vx -= rv * nx * 0.8; b.vy -= rv * ny * 0.8; }
       }
     }
     if (G.rolling && !moving) {
-      G.rolling = false;
+      G.rolling = false; SFX.still();
       /* thrown dice never rest where they stopped (on a checker, say): they slide to their place in the middle strip */
       D.forEach(function (d) { if (d.live && d.settled) d.tidy = true; });
       D.sort(function (a, b) { return b.v - a.v; });
@@ -2736,6 +2736,75 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     return out;
   }
 
+  /* ---------- sounds: real dice, recorded ---------- */
+  /* One file holds every sound (design/sounds/make_sounds.py cuts it from the recordings). A throw plays a whole real
+     throw, a hard one a longer one, never the same twice in a row, and it fades if the dice stop first. On top of it a
+     single knock when a die really meets the frame, the bar or the other die. Dice shaken in the hand click at each turn
+     of the finger. Like any sound on a web page it starts with the first touch; on iPhone it plays over other music and
+     keeps quiet on silent. */
+  var SFX = (function () {
+    var AC = window.AudioContext || window.webkitAudioContext, ac = null, out = null, buf = null, tab = null, last = {}, roll = null, knockT = 0, VOL = 0.75;
+    var n = { throw: 0, knock: 0, shake: 0 }; /* how many were asked for (read by the tests) */
+    function load() {
+      var dir = window.SOUND_DIR || 'sounds/', get = function (f) { return fetch(dir + f).then(function (r) { if (!r.ok) throw r.status; return r; }); };
+      Promise.all([get('sounds.json').then(function (r) { return r.json(); }), get('sounds.wav').then(function (r) { return r.arrayBuffer(); })]).then(function (a) {
+        return new Promise(function (ok, no) { ac.decodeAudioData(a[1], ok, no); }).then(function (b) { tab = a[0]; buf = b; });
+      }).catch(function () {}); /* no sounds here: the game is simply silent */
+    }
+    function wake() {
+      if (!AC) return;
+      if (!ac) {
+        try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {}
+        try { ac = new AC(); } catch (e) { AC = null; return; }
+        out = ac.createGain(); out.gain.value = VOL; out.connect(ac.destination); load();
+      }
+      if (ac.state !== 'running' && !document.hidden) { var p = ac.resume(); if (p && p.catch) p.catch(function () {}); }
+    }
+    ['pointerup', 'touchend', 'click', 'keydown'].forEach(function (t) { document.addEventListener(t, wake, true); });
+    document.addEventListener('visibilitychange', function () {
+      if (!ac) return;
+      if (document.hidden) { var p = ac.suspend(); if (p && p.catch) p.catch(function () {}); } else wake();
+    });
+    /* one sound of a group, at random among picks (all of them when not given), not the one just heard */
+    function play(g, vol, picks) {
+      n[g]++;
+      if (!ac || !buf || document.hidden) return null;
+      picks = (picks || tab[g].map(function (x, i) { return i; })).filter(function (i, k, all) { return all.length < 2 || i !== last[g]; });
+      var i = last[g] = picks[Math.floor(Math.random() * picks.length)], cut = tab[g][i], asked = performance.now(), v = ac.createGain();
+      v.gain.value = vol; v.connect(out);
+      var go = function () {
+        if (performance.now() - asked > 200) return; /* the sound was still waking up: too late for this one */
+        var s = ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = 0.97 + Math.random() * 0.06; s.connect(v); s.start(0, cut[0], cut[1]);
+      };
+      if (ac.state === 'running') go(); else { var p = ac.resume(); if (p && p.then) p.then(go, function () {}); }
+      return v;
+    }
+    return {
+      n: n,
+      /* dice leave the hand: how many, and how fast the fastest goes (px/s) */
+      thrown: function (dice) {
+        var sp = Math.max.apply(null, dice.map(function (d) { return Math.hypot(d.vx, d.vy); })), hard = Math.min(1, sp / 1100);
+        roll = play('throw', (0.45 + 0.55 * hard) * (dice.length > 1 ? 1 : 0.6), dice.length < 2 || sp < 550 ? [0, 1] : sp > 950 ? [2, 3] : null);
+        knockT = performance.now() + 70; /* the landing itself is in the throw */
+      },
+      /* a die meets something at speed v (px/s, straight into it) */
+      knock: function (v) {
+        var now = performance.now(); if (v < 90 || now < knockT) return;
+        knockT = now + 45; play('knock', Math.min(0.9, 0.12 + v / 900));
+      },
+      /* every die has stopped: whatever is left of the throw dies away */
+      still: function () { if (roll && ac) { roll.gain.setTargetAtTime(0, ac.currentTime + 0.05, 0.09); roll = null; } },
+      /* dice in the hand follow the finger: q keeps where it last turned. A click at each sharp turn. */
+      shake: function (q, x, y) {
+        var s = q.shk || (q.shk = { x: x, y: y, dx: 0, dy: 0, t: 0 }), dx = x - s.x, dy = y - s.y, m = Math.hypot(dx, dy), now = performance.now();
+        if (m < 7) return;
+        dx /= m; dy /= m;
+        if (dx * s.dx + dy * s.dy < -0.2 && now - s.t > 55) { play('shake', Math.min(1, 0.5 + m / 60)); s.t = now; }
+        s.x = x; s.y = y; s.dx = dx; s.dy = dy;
+      }
+    };
+  })();
+
   /* ---------- Handing over the dice ----------
      When your moves are done, pick up your dice and flick them across, toward the other player: that ends your turn.
      It counts as a real flick that starts on the dice and goes their way (left or up), or as carrying the dice over to
@@ -2758,6 +2827,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (navigator.vibrate) try { navigator.vibrate(6); } catch (e) {}
   }
   function moveDice(x, y) {
+    SFX.shake(pass, x, y);
     pass.hist.push({ x: x, y: y, t: performance.now() }); if (pass.hist.length > 10) pass.hist.shift();
     if (Math.hypot(x - pass.x0, y - pass.y0) > 6) pass.moved = true;
     /* the dice gather a little in the hand */
@@ -3127,7 +3197,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       if (BH.on) { sideDrag(e.clientX); return; }
       if (Math.hypot(p[0] - BH.x, p[1] - BH.y) > 10) BH = null;
     }
-    if (flick) { flick.hist.push({ x: p[0], y: p[1], t: performance.now() }); if (flick.hist.length > 6) flick.hist.shift(); return; }
+    if (flick) { SFX.shake(flick, p[0], p[1]); flick.hist.push({ x: p[0], y: p[1], t: performance.now() }); if (flick.hist.length > 6) flick.hist.shift(); return; }
     if (hold) {
       if (!hold.slide) { if (Math.hypot(p[0] - hold.x, p[1] - hold.y) > 10) hold = null; }
       else { hold.k = Math.max(0, Math.min(1, (p[0] - hold.x) / SLIDE_W)); placeSlide(); paintSky(skyA + 2 * Math.PI * ease(hold.k)); }

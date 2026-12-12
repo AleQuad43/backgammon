@@ -10,6 +10,8 @@
 - `design/navigation.html`, `design/elo-notes.html` — early design studies, not in the app.
 - `design/board/make_board.py` — cuts `board/src/board_drawn.png` (the old inlaid case) into `points.webp` and the other
   pieces the board reassembles at exact geometry. `design/make_icons.py` → app icon (shesh besh 6–5 on marquetry).
+- `design/sounds/` — `src/` the recordings (dice: Nolf), `make_sounds.py` cuts them into `sounds.wav` + `sounds.json`
+  (where each cut is), played by `SFX` in game.html (section "sounds"). New sound: a cut there, a `play` in SFX.
 - `design/copy_engine.py` — copies GNU Backgammon (gnubg-web, GPL v3) into `docs/engine/`. The app is GPL v3 too
   (`LICENSE`, `NOTICE.md`).
 
@@ -19,7 +21,7 @@
 2. Scopes game.html's CSS under the app, pastes the checker code.
 3. Writes `design/app.html` (+ `preview.html`, `double-demo.html`, `over-demo.html` = same page with `window.DEMO`).
 4. Writes `docs/index.html` = app + `WEB_HEAD` (PWA meta, Firebase compat SDK, `fbDb` adapter, service worker);
-   copies `design/board` → `docs/board`; rewrites `notes/code-map.md`.
+   copies `design/board` → `docs/board` and `design/sounds` → `docs/sounds`; rewrites `notes/code-map.md`.
 
 ## Modes of the same page
 - No Firebase (inside Claude, local server): sample players Quad and Nolf + the Computer; nothing shared.

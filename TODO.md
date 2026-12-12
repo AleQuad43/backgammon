@@ -18,13 +18,12 @@ Still to do:
 - [ ] The invitation problem seen from the end card was not reproduced exactly: check that it is gone.
 
 ## Sound effects
-- [ ] Set up the recording together: phone or computer microphone (guided).
-- [ ] Record our own sounds: dice, checkers, board, cube. Cards: still to decide. One long recording is fine, to be cut
-      into single sounds afterwards.
-- [ ] Cut and level the recordings, several takes per sound.
-- [ ] Build the sound player and connect it to the game, replays included.
-- [ ] iPhone: play over other music, stay quiet on silent.
-- [ ] Mute switch, offline copy, FEATURES.md.
+- [x] Dice: Nolf's four recordings cut, levelled and in the game (throw, knocks, shaking in the hand).
+- [ ] Quad and Nolf listen: does it fit, too loud, too hard? (`VOL` in game.html, `PEAK` in make_sounds.py)
+- [ ] Still to record, same set-up as the dice, a few takes each: checker put down on the wood, checker on a checker,
+      checker hit and put on the bar, checker borne off into the tray, one die thrown alone (opening), dice slid across
+      the board, the doubling die put down, the board closing. Cards: still to decide.
+- [ ] Mute switch, FEATURES.md.
 - [ ] Run the tests, try on a real iPhone, ship.
 
 ## Fixed 2 December
