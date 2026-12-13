@@ -2373,6 +2373,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   /* The case has depth: each leaf carries its three outer sides (top, bottom, far edge) as walls standing back from
      its face, and its back panel sits that far behind; they show while it turns. */
   var EDGES = '<i class="ed et"></i><i class="ed eb"></i><i class="ed eo"></i>';
+  var SHUT = 0.9; /* the fraction of a closing (ease in and out) after which the halves look shut: the last degree */
   function caseT() { return Math.round(Math.max(8, Math.min(W, H) * 0.045)); }
   function caseFold() {
     if (!W || !cv.width) return;
@@ -2395,6 +2396,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     var T = openOnly ? [0, 0, 150, 950] : [0, 600, 850, 1650], t0 = performance.now(), a = CASE.a = {};
     /* The checkers start scattered on the open board and are put in place one by one, quicker and quicker (see scatter). */
     CASE.placeAt = t0 + T[2] + 350; CASE.until = CASE.placeAt + 1500;
+    if (!openOnly && !reduce) SFX.shut(T[1] * SHUT);
     var gentle = function (u) { return 0.5 - 0.5 * Math.cos(Math.PI * u); };
     function angle(ms) {
       if (ms < T[1]) return -180 * ease(ms / T[1]);
@@ -2439,7 +2441,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     order.forEach(function (c, i) {
       var cell = cells[i], cx = x0 + (cell % cols + 0.2 + 0.6 * Math.random()) * cw, cy = y0 + (Math.floor(cell / cols) + 0.2 + 0.6 * Math.random()) * rh;
       if (cx > L.barX - L.r && cx < L.rx + L.r) cx += (cx < L.barX + L.bw / 2 ? -1 : 1) * (L.bw + L.r);
-      c.born = false; c.x = cx; c.y = cy;
+      c.born = false; c.at = null; c.x = cx; c.y = cy;
       var dur = 260 - 120 * i / Math.max(1, n - 1);
       c.place = { t0: t, dur: dur, fx: cx, fy: cy };
       t += gap; gap *= ratio;
@@ -2736,15 +2738,20 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     return out;
   }
 
-  /* ---------- sounds: real dice, recorded ---------- */
-  /* One file holds every sound (design/sounds/make_sounds.py cuts it from the recordings). A throw plays a whole real
-     throw, a hard one a longer one, never the same twice in a row, and it fades if the dice stop first. On top of it a
-     single knock when a die really meets the frame, the bar or the other die. Dice shaken in the hand click at each turn
-     of the finger. Like any sound on a web page it starts with the first touch; on iPhone it plays over other music and
-     keeps quiet on silent. */
+  /* ---------- sounds: the real board, recorded ---------- */
+  /* One file holds every sound (design/sounds/make_sounds.py cuts it from the recordings). Each is tied to what the
+     board does, at the moment it happens on screen:
+     - a throw plays a whole real throw (two dice or one; a hard one longer), never the same twice in a row, and fades if
+       the dice stop first; on top, a single knock when a die really meets the frame, the bar or the other die;
+     - dice in the hand click at each turn of the finger; gathered up and put down they touch the wood;
+     - dice sliding on the wood hush as loud as they go fast, every frame (slide);
+     - a checker sounds when it reaches its place (landed, in drawFrame): on the board, on the bar, in the tray;
+     - the doubling die when it comes down, the board when its halves meet (shut).
+     Like any sound on a web page it starts with the first touch; on iPhone it plays over other music and keeps quiet on
+     silent. */
   var SFX = (function () {
-    var AC = window.AudioContext || window.webkitAudioContext, ac = null, out = null, buf = null, tab = null, last = {}, roll = null, knockT = 0, VOL = 0.75;
-    var n = { throw: 0, knock: 0, shake: 0 }; /* how many were asked for (read by the tests) */
+    var AC = window.AudioContext || window.webkitAudioContext, ac = null, out = null, buf = null, tab = null, last = {}, roll = null, knockT = 0, downT = {}, VOL = 0.75, sl = null;
+    var n = {}; /* how many of each were asked for (read by the tests) */
     function load() {
       var dir = window.SOUND_DIR || 'sounds/', get = function (f) { return fetch(dir + f).then(function (r) { if (!r.ok) throw r.status; return r; }); };
       Promise.all([get('sounds.json').then(function (r) { return r.json(); }), get('sounds.wav').then(function (r) { return r.arrayBuffer(); })]).then(function (a) {
@@ -2765,26 +2772,35 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       if (!ac) return;
       if (document.hidden) { var p = ac.suspend(); if (p && p.catch) p.catch(function () {}); } else wake();
     });
-    /* one sound of a group, at random among picks (all of them when not given), not the one just heard */
-    function play(g, vol, picks) {
-      n[g]++;
-      if (!ac || !buf || document.hidden) return null;
-      picks = (picks || tab[g].map(function (x, i) { return i; })).filter(function (i, k, all) { return all.length < 2 || i !== last[g]; });
+    /* there is sound, and the board is on screen to make it */
+    function can(g) { return !!(ac && buf && tab[g] && !document.hidden && cv.clientWidth); }
+    /* One sound of a group, at random among those fit() allows (by [start, length]; all when not given), not the one
+       just heard. meet: for a cut with its hit inside, the milliseconds from now to that hit. */
+    function play(g, vol, fit, meet) {
+      n[g] = (n[g] || 0) + 1;
+      if (!can(g)) return null;
+      var picks = tab[g].map(function (c, i) { return i; }).filter(function (i) { return !fit || fit(tab[g][i], i); }).filter(function (i, k, all) { return all.length < 2 || i !== last[g]; });
       var i = last[g] = picks[Math.floor(Math.random() * picks.length)], cut = tab[g][i], asked = performance.now(), v = ac.createGain();
       v.gain.value = vol; v.connect(out);
       var go = function () {
-        if (performance.now() - asked > 200) return; /* the sound was still waking up: too late for this one */
-        var s = ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = 0.97 + Math.random() * 0.06; s.connect(v); s.start(0, cut[0], cut[1]);
+        var late = performance.now() - asked;
+        if (late > 200) return; /* the sound was still waking up: too late for this one */
+        var s = ac.createBufferSource(), wait = 0, skip = 0; s.buffer = buf; s.connect(v);
+        if (meet != null) { wait = Math.max(0, meet - late) / 1000 - cut[2]; if (wait < 0) { skip = -wait; wait = 0; } }
+        else { var f = tab[g].length > 1 ? 0.03 : 0.06; s.playbackRate.value = 1 - f + Math.random() * 2 * f; } /* never quite the same twice */
+        if (skip) { v.gain.setValueAtTime(0, ac.currentTime); v.gain.linearRampToValueAtTime(vol, ac.currentTime + 0.012); }
+        s.start(wait ? ac.currentTime + wait : 0, cut[0] + skip, cut[1] - skip);
       };
       if (ac.state === 'running') go(); else { var p = ac.resume(); if (p && p.then) p.then(go, function () {}); }
       return v;
     }
     return {
       n: n,
+      play: play,
       /* dice leave the hand: how many, and how fast the fastest goes (px/s) */
       thrown: function (dice) {
-        var sp = Math.max.apply(null, dice.map(function (d) { return Math.hypot(d.vx, d.vy); })), hard = Math.min(1, sp / 1100);
-        roll = play('throw', (0.45 + 0.55 * hard) * (dice.length > 1 ? 1 : 0.6), dice.length < 2 || sp < 550 ? [0, 1] : sp > 950 ? [2, 3] : null);
+        var sp = Math.max.apply(null, dice.map(function (d) { return Math.hypot(d.vx, d.vy); })), hard = Math.min(1, sp / 1100), two = dice.length > 1;
+        roll = play(two ? 'throw' : 'one', 0.45 + 0.55 * hard, function (c) { return sp < 550 ? c[1] < (two ? 0.8 : 0.5) : sp > 950 ? c[1] > (two ? 0.8 : 0.45) : true; });
         knockT = performance.now() + 70; /* the landing itself is in the throw */
       },
       /* a die meets something at speed v (px/s, straight into it) */
@@ -2801,9 +2817,41 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
         dx /= m; dy /= m;
         if (dx * s.dx + dy * s.dy < -0.2 && now - s.t > 55) { play('shake', Math.min(1, 0.5 + m / 60)); s.t = now; }
         s.x = x; s.y = y; s.dx = dx; s.dy = dy;
-      }
+      },
+      /* dice gathered up by the hand, or put down again */
+      hand: function (up) { play('pick', up ? 0.8 : 0.6, function (c, i) { return up ? i < 2 : i === 2; }); },
+      /* a checker has reached its place (soft: one of the many put out for a new game). Many at once: a patter. */
+      landed: function (loc, soft) {
+        var now = performance.now(), g = /^bar/.test(loc) ? 'bar' : /^off/.test(loc) ? 'off' : 'wood';
+        if (now - (downT[g] || 0) < 28) return;
+        downT[g] = now; play(g, (soft ? 0.4 : 0.8) + Math.random() * 0.15);
+      },
+      /* The fastest die sliding on the wood, px/s, told every frame. If the frames stop, it dies away by itself. */
+      slide: function (v) {
+        if (!sl && v < 60) return;
+        if (!can('slide') || ac.state !== 'running') return;
+        var t = ac.currentTime, c = tab.slide[0];
+        if (!sl) {
+          n.slide = (n.slide || 0) + 1;
+          sl = { s: ac.createBufferSource(), v: ac.createGain(), t: t };
+          sl.v.gain.value = 0; sl.s.buffer = buf; sl.s.loop = true; sl.s.loopStart = c[0]; sl.s.loopEnd = c[0] + c[1];
+          sl.s.connect(sl.v); sl.v.connect(out); sl.s.start(0, c[0] + Math.random() * c[1] * 0.9);
+        }
+        if (v >= 60) sl.t = t; else if (t - sl.t > 0.3) { sl.s.stop(); sl.v.disconnect(); sl = null; return; }
+        var k = Math.max(0, Math.min(1, (v - 60) / 900));
+        sl.s.playbackRate.setTargetAtTime(0.85 + 0.3 * k, t, 0.03);
+        sl.v.gain.cancelScheduledValues(t); sl.v.gain.setTargetAtTime(k, t, 0.02); sl.v.gain.setTargetAtTime(0, t + 0.12, 0.04);
+      },
+      /* the board folds: its halves meet ms from now */
+      shut: function (ms) { play('close', 0.85, null, ms); }
     };
   })();
+  /* When an animation with a cubic-bezier easing gets to y (0 to 1) of its way: the fraction of its time. */
+  function easeAt(x1, y1, x2, y2, y) {
+    var b = function (p, q, t) { return 3 * p * t * (1 - t) * (1 - t) + 3 * q * t * t * (1 - t) + t * t * t; }, lo = 0, hi = 1;
+    for (var i = 0; i < 30; i++) { var m = (lo + hi) / 2; if (b(y1, y2, m) < y) lo = m; else hi = m; }
+    return b(x1, x2, lo);
+  }
 
   /* ---------- Handing over the dice ----------
      When your moves are done, pick up your dice and flick them across, toward the other player: that ends your turn.
@@ -2822,7 +2870,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   function grabDice(x, y) {
     var ds = D.filter(function (d) { return d.live; });
     pass = { hist: [{ x: x, y: y, t: performance.now() }], x0: x, y0: y, moved: false, ds: ds.map(function (d) { return { d: d, ox: d.x - x, oy: d.y - y }; }) };
-    ds.forEach(function (d) { d.held = true; });
+    ds.forEach(function (d) { d.held = true; }); SFX.hand(true);
     BH = null; /* holding the dice is never a hold on the bar */
     if (navigator.vibrate) try { navigator.vibrate(6); } catch (e) {}
   }
@@ -2852,7 +2900,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       var flung = sp > 380 && dist > 18 && ang > -45 && ang < 105, carried = over;
       if (flung || carried) { if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {} handOver([vx, vy]); return; }
     }
-    ps.ds.forEach(function (q) { q.d.tidy = true; });
+    ps.ds.forEach(function (q) { q.d.tidy = true; }); SFX.hand(false);
     if (!ps.moved && G.phase === 'move') { var t = performance.now(); ps.ds.forEach(function (q) { q.d.popT = t; }); say(passHint()); }
   }
   function handOver(v) { if (G.turn !== ME || G.phase !== 'move') return; spawnPass(v); finishTurn(); }
@@ -3061,6 +3109,19 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     try { if (W && G && stacks) drawFrame(now, last0, dt); } catch (e) { console.error(e); }
     requestAnimationFrame(frame);
   }
+  /* How fast the fastest die slides on the wood (px/s), from where it was a frame ago: dice going over to the other
+     player (not while they hop over the bar), dice coming over to you, thrown dice moving to their place. */
+  function slideSpeed(gh, now, dt) {
+    var v = 0, see = function (o, x, y, on) { if (on && o.sx != null && dt > 0) v = Math.max(v, Math.hypot(x - o.sx, y - o.sy) / dt); o.sx = on ? x : null; o.sy = y; };
+    D.forEach(function (d) { see(d, d.x, d.y, d.live && d.settled && d.tidy && !d.held); });
+    PASSD.forEach(function (p) {
+      var hop = p.over && now - p.over < 260;
+      if (p.over && !hop && !p.down) { p.down = true; SFX.knock(300); } /* down again past the bar */
+      see(p, p.x, p.y, !p.settled && !hop);
+    });
+    if (GIN && gh[0]) see(GIN, gh[0].x, gh[0].y, true);
+    return v;
+  }
   function drawFrame(now, last0, dt) {
     rewindUI();
     READY = !pass && canPass();
@@ -3070,19 +3131,26 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       if (drag && drag.moved && hover) highlight(hover.rel, hover.kind);
       var k = 1 - Math.exp(-dt * 11), draggedId = drag && drag.moved ? drag.id : -1;
+      /* c.at: where a checker last lay. Each one that gets to a new place is heard there (see sounds); when the whole
+         board changes at once nobody is moving checkers by hand, so that is silent. */
+      if (ck.filter(function (c) { return !c.place && c.at !== undefined && c.at !== c.loc; }).length > 6) ck.forEach(function (c) { if (!c.place) c.at = c.loc; });
+      if (draggedId >= 0) ck[draggedId].at = null;
       Object.keys(stacks).forEach(function (key) {
         var loc = isNaN(+key) ? key : +key, st = stacks[key];
         st.forEach(function (id, i) {
           var c = ck[id], p = posOf(loc, i, st.length);
-          if (c.born) { c.x = p[0]; c.y = p[1]; c.born = false; }
+          if (c.born) { c.x = p[0]; c.y = p[1]; c.born = false; c.at = loc; }
           if (c.place) {
             var u = (now - c.place.t0) / c.place.dur;
             c.fly = u > 0 && u < 1;
-            if (u >= 1) { c.place = null; c.fly = false; c.x = p[0]; c.y = p[1]; }
+            if (u >= 1) { c.place = null; c.fly = false; c.x = p[0]; c.y = p[1]; if (c.at !== loc) { SFX.landed(String(loc), c.at === null && CASE.a); c.at = loc; } }
             else if (u > 0) { var e = ease(u); c.x = c.place.fx + (p[0] - c.place.fx) * e; c.y = c.place.fy + (p[1] - c.place.fy) * e; }
             return;
           }
-          if (id !== draggedId) { c.x += (p[0] - c.x) * k; c.y += (p[1] - c.y) * k; }
+          if (id !== draggedId) {
+            c.x += (p[0] - c.x) * k; c.y += (p[1] - c.y) * k;
+            if (c.at !== loc && Math.hypot(p[0] - c.x, p[1] - c.y) < L.r * 0.5) { if (c.at !== undefined) SFX.landed(String(loc)); c.at = loc; }
+          }
         });
       });
       var offs = [], ons = [];
@@ -3092,7 +3160,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       ons.forEach(function (c) { if (c.fly) drawChecker(c, c.x, c.y, true); });
       D.forEach(function (d) { if (d.live) drawDie(d, now, false); });
       passTick(now);
-      if (!NOTE.on) ghosts().forEach(function (g) { drawDie(g, now, true); });
+      var gh = NOTE.on ? [] : ghosts(); gh.forEach(function (g) { drawDie(g, now, true); });
+      SFX.slide(slideSpeed(gh, now, (now - last0) / 1000));
       if (draggedId >= 0) drawChecker(ck[draggedId], drag.x, drag.y, true);
       drawOffer(now);
       holdTick(now);
@@ -3884,7 +3953,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (F.wl + F.wr >= 135) {
       F.side = F.wr >= F.wl ? 'l' : 'r';
       var l1 = F.side === 'l' ? 0 : 180, r1 = 180 - l1, far = Math.max(Math.abs(l1 - F.al), Math.abs(r1 - F.ar));
-      foldTo(l1, r1, Math.min(560, 200 + 2.4 * far), easeInOut, foldAsk);
+      var ms = Math.min(560, 200 + 2.4 * far);
+      foldTo(l1, r1, ms, easeInOut, foldAsk); SFX.shut(reduce ? 0 : ms * SHUT);
     } else foldOpen(380, function () { foldEnd(); turnHooks(); });
   }
   function foldAsk() {
@@ -4321,7 +4391,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     var r = el.getBoundingClientRect(), fl = $('cubeFloat'), p = devPos(r.left + r.width / 2, r.top + Math.min(r.height, 60) / 2);
     fl.classList.add('home'); fl.style.left = (p[0] - 25) + 'px'; fl.style.top = (p[1] - 25) + 'px'; $('cfIn').style.transition = 'transform .35s ease'; $('cfIn').style.transform = ''; $('floatDie').style.transition = 'transform .35s ease'; $('floatDie').style.transform = oriStr(dori(G.cube.v));
     clearTimeout(floatHome.tm);
-    floatHome.tm = setTimeout(function () { fl.hidden = true; fl.classList.remove('home'); $('cfIn').style.transition = ''; $('floatDie').style.transition = ''; if (done) done(); }, 380);
+    var tm = floatHome.tm = setTimeout(function () { fl.hidden = true; fl.classList.remove('home'); $('cfIn').style.transition = ''; $('floatDie').style.transition = ''; if (done) done(); }, 380);
+    setTimeout(function () { if (floatHome.tm === tm && fl.classList.contains('home')) SFX.play('double', 0.4); }, 230); /* put down beside its owner */
   }
   /* Let go on the table: the die drops, rolls over once in the direction you were moving, and settles on the doubled face. */
   function rollDown(vx, done) {
@@ -4338,7 +4409,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       { transform: 'translateY(0) scale(1) ' + end }
     ], { duration: T, easing: easing, fill: 'forwards' });
     sh.animate([{ transform: 'scale(0.75)', opacity: 0.5 }, { transform: 'scale(1)', opacity: 1, offset: 0.55 }, { transform: 'scale(1)', opacity: 1 }], { duration: T, fill: 'forwards' });
-    if (navigator.vibrate) setTimeout(function () { try { navigator.vibrate(8); } catch (e) {} }, T * 0.55);
+    /* it touches the wood at 0.55 of its way, which the easing reaches early */
+    setTimeout(function () { SFX.play('double', 0.85); if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {} }, T * easeAt(.25, .6, .3, 1, 0.55));
     a.onfinish = function () {
       fl.style.left = (x0 + dist) + 'px'; die.style.transform = end;
       fl.getAnimations().forEach(function (x) { x.cancel(); }); a.cancel(); sh.getAnimations().forEach(function (x) { x.cancel(); });
@@ -4383,7 +4455,11 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       { transform: 'rotateY(' + (dir * 9) + 'deg)' + oriStr(o), offset: 0.9 }, { transform: oriStr(o) }],
       { duration: T, easing: ease });
     sh.animate([{ opacity: 0.4, transform: 'scale(0.9)' }, { opacity: 0.2, transform: 'scale(0.7) translateY(30px)', offset: 0.48 }, { opacity: 1, transform: 'scale(1)', offset: 0.8 }, { opacity: 1, transform: 'scale(1)' }], { duration: T });
-    if (navigator.vibrate) setTimeout(function () { try { navigator.vibrate([14, 70, 8]); } catch (e) {} }, T * 0.8);
+    /* down on the wood: when its size (how high it is) is back at 0.8 of the way */
+    setTimeout(function () {
+      if (G !== g || g.phase !== 'offered' || fl.hidden) return;
+      SFX.play('double', 1); if (navigator.vibrate) try { navigator.vibrate([14, 70, 8]); } catch (e) {}
+    }, T * easeAt(.42, 0, .58, 1, 0.8));
     g.offerT = setTimeout(function () { if (G === g && g.phase === 'offered') offerLanded(); }, T + OFFER.settle);
   }
   /* landed: it can be picked up now; every few seconds it leans a little to each side, as a hint */
@@ -4493,6 +4569,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     var pick = e.type === 'pointercancel' ? 0 : o.armed;
     if (!pick || G.phase !== 'offered') {
       pickShow(false); parkOffer(true);
+      setTimeout(function () { if (!odrag && G.phase === 'offered') SFX.play('double', 0.5); }, 200); /* back on the bar */
       if (o.zone && !pick) say('Hold it there a moment, then let go.');
       return;
     }

@@ -12,6 +12,7 @@
   pieces the board reassembles at exact geometry. `design/make_icons.py` → app icon (shesh besh 6–5 on marquetry).
 - `design/sounds/` — `src/` the recordings (dice: Nolf), `make_sounds.py` cuts them into `sounds.wav` + `sounds.json`
   (where each cut is), played by `SFX` in game.html (section "sounds"). New sound: a cut there, a `play` in SFX.
+  Checkers are heard by one rule in `drawFrame` (`c.at`, where each last lay), so every move, undo and replay has it.
 - `design/copy_engine.py` — copies GNU Backgammon (gnubg-web, GPL v3) into `docs/engine/`. The app is GPL v3 too
   (`LICENSE`, `NOTICE.md`).
 

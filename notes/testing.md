@@ -27,6 +27,9 @@ Run long ones under `caffeinate -is` and ask Quad to keep the lid open: a sleepi
   overlay). `make_cloud.py` → `sim_cloud.html`: deployed page with `fake_firebase.js` (sign in with `?as=<uid>`).
 - `phones.py` — each phone its own headless Chrome tab: phone-sized, turn upright/sideways, background, reload, shots.
 
+- Sounds: scenarios `dice_sounds` and `board_sounds` record what is really played (`HEAR`) and where things are on screen at
+  that moment.
+
 ## Traps
 - Background tabs and hidden windows are throttled: separate windows + disable-backgrounding flags. The Browser pane is
   often hidden, so use `run_headless.py`, not the pane, for timing.

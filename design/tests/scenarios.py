@@ -1240,21 +1240,116 @@ def offer_carry(r):
 
 # ---------- sounds ----------
 HEAR = """window.__heard = []; (function () { var P = AudioBufferSourceNode.prototype, st = P.start; P.start = function (w, o, l) {
-  window.__heard.push([Math.round(performance.now()), +o.toFixed(3), +l.toFixed(3)]); return st.apply(this, arguments); }; })()"""
+  window.__heard.push([performance.now() + (w ? (w - this.context.currentTime) * 1000 : 0), o, l || 0, window.__probe ? window.__probe() : null]); return st.apply(this, arguments); }; })(); 0"""
+SOUNDS = json.loads((pathlib.Path(__file__).resolve().parent.parent / 'sounds' / 'sounds.json').read_text())
+
+
+def which(h):
+    """the group and the cut a heard sound came from"""
+    return [(g, c) for g in SOUNDS for c in SOUNDS[g] if c[0] - 0.002 <= h[1] < c[0] + c[1]][0]
+
+
+def heard(p, *groups): return [which(h)[0] for h in p.js('__heard') if not groups or which(h)[0] in groups]
+
+
+def board_sounds(r):
+    """Every other recorded sound, and when it is heard against what the screen shows at that moment: checkers on the
+    wood, on the bar and off, dice gathered up and slid across, one die thrown alone, the doubling die, the board shut."""
+    first = lambda p, g: [h for h in p.js('__heard') if which(h)[0] == g][0]
+    gap = """(function(id){var c=__T.ck[id],st=__T.stacks[c.loc],q=__T.posOf(c.loc,st.indexOf(id),st.length);return Math.hypot(c.x-q[0],c.y-q[1])/__T.L.r;})"""
+    # a checker tapped to a point where Nolf has one alone: it lands, his goes to the bar
+    a, b = r.phone('A'), r.phone('B')
+    r.seed(a, move_doc('A', (5, 1))); r.open(a); r.open(b)
+    for p in (a, b): p.js(HEAR); p.tap(5, 5)
+    r.until(a, "__T.G.phase === 'move'", 10); time.sleep(4); a.js('__heard = []'); b.js('__heard = []')
+    ids = a.js("[__T.stacks[8].slice(-1)[0], __T.stacks[3][0]]")
+    a.js('window.__probe = function () { return [%s(%d), %s(%d)]; }; 0' % (gap, ids[0], gap, ids[1]))
+    a.js("__T.stepMove(8, 3, 5); __T.afterMyMove()"); time.sleep(1.2)
+    r.check(sorted(heard(a)) == ['bar', 'wood'], 'a hit: one checker on the wood, one on the bar (%s)' % heard(a), a)
+    d = [first(a, 'wood')[3][0], first(a, 'bar')[3][1]]
+    r.check(max(d) < 0.55, 'each heard as it covers its place (%.2f and %.2f of a checker away)' % tuple(d), a)
+    r.until(b, '__heard.length >= 2', 4); time.sleep(0.5)
+    r.check(sorted(heard(b)) == ['bar', 'wood'], 'Nolf hears the same (%s)' % heard(b), b)
+    # picked up and put back: heard once; held: silent
+    a.js('window.__probe = null; __heard = []')
+    xy = a.js("(function(){var c=__T.ck[__T.stacks[6].slice(-1)[0]];return __T.cvClient(c.x,c.y);})()")
+    a.ws.call('Input.dispatchTouchEvent', type='touchStart', touchPoints=[{'x': xy[0], 'y': xy[1]}])
+    for i in range(1, 9): a.ws.call('Input.dispatchTouchEvent', type='touchMove', touchPoints=[{'x': xy[0] - 3 * i, 'y': xy[1] - 8 * i}]); time.sleep(0.03)
+    r.check(heard(a) == [], 'a checker in the hand is silent (%s)' % heard(a), a)
+    a.ws.call('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[]); time.sleep(0.9)
+    r.check(heard(a) == ['wood'], 'put back on its point: heard once (%s)' % heard(a), a)
+    # the dice gathered up and carried over, slid to the other side
+    a.js("var S=__T.state(), p=__T.plays(S, __T.ME, [1], 1)[0].path; p.forEach(function(m){__T.stepMove(m.from,m.to,m.d)}); __T.afterMyMove(); 0"); time.sleep(1.5)
+    a.js('__heard = []'); b.js('__heard = []')
+    f = a.js("(function(){var d=__T.D.filter(function(d){return d.live})[0];return __T.cvClient(d.x,d.y);})()")
+    w = a.js("document.getElementById('board').getBoundingClientRect().width")
+    drag(a, f, [f[0] - w * 0.35, f[1]], 8); time.sleep(1.2)
+    h = heard(a, 'pick', 'slide')
+    r.check(a.js("__T.G.turn === __T.TH") and h[:2] == ['pick', 'slide'], 'the dice are gathered up, then slide over (%s)' % heard(a), a)
+    r.check(r.until(b, "__T.G.phase === 'roll'", 5), 'Nolf’s turn'); time.sleep(1.2)
+    r.check('slide' in heard(b), 'Nolf hears them slide in (%s)' % heard(b), b)
+    r.screen(a, 'after handing over'); r.screen(b, 'with the dice')
+    close(a, b)
+    # bearing off
+    a = r.phone('A'); home = board({6: 2, 5: 3, 4: 3, 3: 3, 2: 2, 1: 2, 24: -2, 23: -3, 22: -3, 21: -3, 20: -2, 19: -2})
+    r.seed(a, gdoc(phase='move', turn='A', by='A', board=home, dice={'by': 'A', 'n': 'n1', 't': None, 'list': [{'v': 6, 'used': False}, {'v': 1, 'used': False}]}))
+    r.open(a); a.js(HEAR); a.tap(5, 5); time.sleep(4); a.js('__heard = []')
+    a.js("__T.stepMove(6, 0, 6); __T.afterMyMove()"); time.sleep(1.2)
+    r.check(heard(a) == ['off'], 'borne off: the tray (%s)' % heard(a), a)
+    # the board folded shut by two hands: the halves meet when the sound says so
+    bx = a.js("(function(){var r=document.getElementById('board').getBoundingClientRect();return [r.left,r.top,r.width,r.height]})()")
+    P = lambda u, i: {'x': bx[0] + bx[2] * u, 'y': bx[1] + bx[3] * 0.5, 'id': i}
+    a.js('__heard = []')
+    a.ws.call('Input.dispatchTouchEvent', type='touchStart', touchPoints=[P(.08, 1)]); a.ws.call('Input.dispatchTouchEvent', type='touchStart', touchPoints=[P(.08, 1), P(.92, 2)])
+    for i in range(1, 17): a.ws.call('Input.dispatchTouchEvent', type='touchMove', touchPoints=[P(.08 + .39 * i / 16, 1), P(.92 - .39 * i / 16, 2)]); time.sleep(0.02)
+    # when the closing ends by the game's own clock: headless Chrome freezes now and then while it draws the fold
+    a.js("window.__shut = 0; (function w() { var F = __T.FOLD; if (F && !F.live && F.tw) __shut = F.tw.t0 + F.tw.dur; else requestAnimationFrame(w); })(); 0")
+    a.ws.call('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[]); time.sleep(1.3)
+    r.check(heard(a) == ['close'], 'folding the board shut: heard (%s)' % heard(a), a)
+    h = first(a, 'close'); c = which(h)[1]; off = h[0] + (c[0] + c[2] - h[1]) * 1000 - a.js('__shut')
+    r.check(abs(off) < 70, "the halves meet together with their sound (%d ms apart; %s, shut %s)" % (off, h, a.js("__shut")), a)
+    close(a)
+    # the opening die, thrown alone; then a new game: the old board is folded away
+    a = r.phone('A'); a.js("BG.open({id:'bot',bot:true,name:'Computer',ini:'co',to:5,pips:true,col:0,level:'beginner'})")
+    a.js(HEAR); a.tap(5, 5); time.sleep(4.5)
+    r.check(a.js("__T.G.phase === 'opening'"), 'the opening (%s)' % a.js('__T.G.phase'), a)
+    n = len(heard(a, 'wood')); r.check(n >= 8 and set(heard(a)) == {'wood'}, 'the checkers are put out one by one (%d heard)' % n, a)
+    a.js('__heard = []; __T.myThrow(null)'); time.sleep(0.5)
+    r.check(heard(a, 'one', 'throw') == ['one'], 'one die: a single die is heard (%s)' % heard(a), a)
+    time.sleep(2)
+    a.js("""__heard = []; window.__shut = 0; __bg.setup(); (function w() { var l = document.querySelector('.case .leaf'); var m = l && /rotateY\\(([-0-9.]+)/.exec(l.style.transform);
+      if (m && +m[1] < -178 && !__shut) __shut = performance.now(); if (!__shut) requestAnimationFrame(w); })(); 0""".replace('\\\\', '\\'))
+    time.sleep(1.5); h = first(a, 'close'); c = which(h)[1]; off = h[0] + (c[0] + c[2] - h[1]) * 1000 - a.js('__shut')
+    r.check(abs(off) < 70, 'a new game: the board shuts together with its sound (%d ms apart)' % off, a)
+    close(a)
+    # their double comes down on the bar; picked up and let go, it goes back there
+    size = "(function(){return +(/matrix\\(([0-9.]+)/.exec(getComputedStyle(document.getElementById('cfIn')).transform)||[0,9])[1];})"
+    a = r.phone('A'); r.seed(a, gdoc(phase='roll', turn='B')); r.open(a); a.js(HEAR); a.tap(5, 5); time.sleep(3); a.js('__heard = []')
+    r.seed(a, gdoc(phase='offered', turn='B', offerBy='B', offerN='o1', by='B')); close(a)
+    a = r.phone('A'); r.seed(a, gdoc(phase='offered', turn='B', offerBy='B', offerN='o1', by='B')); a.js(HEAR); a.js('window.__probe = %s; 0' % size); a.tap(5, 5); time.sleep(0.5); r.open(a)
+    r.check(r.until(a, '__T.G && __T.G.offerReady === true', 10), 'their double lands', a)
+    h = [x for x in a.js('__heard') if which(x)[0] == 'double']
+    r.check(len(h) == 1 and abs(h[0][3] - 1.4) < 0.12, 'heard once, as it touches the wood (size %s, resting 1.4)' % [x[3] for x in h], a)
+    a.js('__heard = []'); carry(a, pw(a) * 1.0, 0.3); time.sleep(0.6)
+    r.check(heard(a) == ['double'], 'let go early: back on the bar (%s)' % heard(a), a)
+    close(a)
+    # your own double, dropped on the board
+    a = r.phone('A'); r.seed(a, gdoc(phase='roll', turn='A')); r.open(a); a.js(HEAR); a.tap(5, 5); time.sleep(4); a.js('__heard = []')
+    drop_die(a); time.sleep(1.5)
+    r.check(heard(a) == ['double'] and a.js("__T.G.phase === 'wait'"), 'your die dropped on the board: heard once (%s)' % heard(a), a)
+    errs = a.js('window.__errors'); r.check(not errs, 'no script errors (%s)' % errs)
+    close(a)
 
 
 def dice_sounds(r):
     """The recorded dice: one throw sound per throw, on both phones; a straight flick doesn't rattle, dice shaken in the
     hand do; nothing is heard on a phone nobody has touched yet, nor late; a page without the sounds still plays."""
-    tab = json.loads((pathlib.Path(__file__).resolve().parent.parent / 'sounds' / 'sounds.json').read_text())
-    group = lambda h: [g for g in tab for c in tab[g] if abs(c[0] - h[1]) < 0.002][0]
-    heard = lambda p: [group(h) for h in p.js('__heard')]
     a, b = r.phone('A'), r.phone('B')
     r.seed(a, gdoc(phase='roll', turn='A'))
     r.open(a); r.open(b)
     for p in (a, b): p.js(HEAR); r.until(p, "__T.G && (__T.G.phase === 'roll' || __T.G.phase === 'remote' || __T.G.phase === 'wait')", 8)
     a.tap(5, 5); time.sleep(1.5)   # the first touch wakes the sound (Nolf's phone is not touched)
-    r.check(heard(a) == [], 'a touch alone makes no sound')
+    r.check(heard(a, 'throw', 'one', 'knock', 'shake') == [], 'a touch alone makes no dice sound (%s)' % heard(a))   # (the checkers being put out are heard)
     box = a.js("(function(){var r=document.getElementById('board').getBoundingClientRect();return [r.left,r.top,r.width,r.height];})()")
     at = lambda u, w: {'x': box[0] + box[2] * u, 'y': box[1] + box[3] * w}
     def finger(pts):
@@ -1269,7 +1364,7 @@ def dice_sounds(r):
     r.check(r.until(b, "__T.SFX.n.throw === 1", 6), 'Nolf’s phone asks for the throw too')
     r.check(heard(b) == [], 'but makes no sound: nobody has touched it')
     b.tap(5, 5); time.sleep(1.2)
-    r.check(heard(b) == [], 'and touching it later doesn’t play the old throw')
+    r.check(heard(b, 'throw', 'one', 'knock') == [], 'and touching it later doesn’t play the old throw (%s)' % heard(b))   # (dice still sliding to their place are)
     close(a, b)
     a, b = r.phone('A'), r.phone('B')
     r.seed(a, gdoc(phase='roll', turn='A')); r.open(a); r.open(b)
@@ -1278,7 +1373,7 @@ def dice_sounds(r):
     finger([(0.85 - 0.04 * i, 0.5 + 0.01 * i) for i in range(7)])
     r.until(a, "__T.G.phase !== 'roll' && __T.G.phase !== 'rolling'", 6); time.sleep(0.5)
     r.check(heard(a).count('throw') == 1 and 'shake' not in heard(a), 'a straight flick: the throw, no rattle (%s)' % heard(a), a)
-    r.until(b, '__heard.length > 0', 5); time.sleep(0.3)   # his phone gets the throw a moment later
+    r.until(b, '__T.SFX.n.throw === 1', 5); time.sleep(0.3)   # his phone gets the throw a moment later
     r.check(heard(b).count('throw') == 1, 'Nolf hears it as well (%s)' % heard(b), b)
     r.screen(a, 'after the throw')
     close(a, b)
@@ -1294,7 +1389,7 @@ def dice_sounds(r):
 SCENARIOS = [offer_carry, invite_new_match, invite_old_friend, elo_after_match,offer_upright, offer_rotate_twice, open_variants, reopen_variants, wiped_pictures, rollout_variants, pinch_variants, rewind_move, rewind_mid_turn, rewind_computer, rewind_offered,
              double_take_back, double_too_late, double_reload, double_ahead, double_ahead_taken_back, double_after_own_throw, double_own_phone, double_computer, double_accounts, rollout_pace,
              undo_one_die, closed_out_skip, closed_out_double, closed_out_computer, computer_kept, end_card_challenge, end_always_seen,
-             rollout_hold, replay_hold, rollout_unspoiled, rollout_double, rollout_double_follow, rollout_left, dice_sounds]
+             rollout_hold, replay_hold, rollout_unspoiled, rollout_double, rollout_double_follow, rollout_left, dice_sounds, board_sounds]
 
 if __name__ == '__main__':
     want = sys.argv[1:]
