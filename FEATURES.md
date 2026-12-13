@@ -17,6 +17,7 @@ rewrite starts.
 ## Home
 - No tab bar, no drill-in/back navigation.
 - Friends as floating checkers (orbs); height = Elo. Pull them around: water/air physics (Quad's tuned values).
+- The Elo scale: at every 100, two of the board's points lying on their side, one from each edge, tips at that height.
 - Sky follows the time of day (aurora pools, Bubble app feel).
 - Your-turn signal: that friend's checker slowly flips with a lit edge.
 

@@ -44,24 +44,24 @@ Read one section: Read(file, offset=start, limit=end-start+1). One function: gre
 - 4024–4215 Opening roll between phones; seats, test store, connecting: applyOpening duoOpenThrow settleSync checkOpening setNames joinDuo resync leaveDuo pickSeat mockDb connect
 - 4216–4258 start: start goFull onFullChange
 
-## design/app_shell.html — home (orbs), friend card, invitations, avatar editor, accounts; the board is pasted in by build_app.py (1469 lines)
-5–302 CSS · 303–315 script · 337–339 script · 362–1468 script
+## design/app_shell.html — home (orbs), friend card, invitations, avatar editor, accounts; the board is pasted in by build_app.py (1491 lines)
+5–305 CSS · 306–318 script · 341–343 script · 366–1490 script
 - 6–22 (start of the CSS)
-- 23–242 home
-- 243–301 board
-- 368–408 Sky by the clock (moods from the Bubble app): hueMix hourNow clockHour dayTick window.skyShift window.skyHour
-- 409–437 friends (sample data until the real accounts exist): esc
-- 438–454 checkers as avatars: drawn once per look, reused as images: ckSrc av window.ckAv
-- 455–561 home data: games, matches, Elo, head-to-head, list rows: samplePts endSeen roSeen gview gameOf botGame matchesWith window.onBotSaved hiddenMatch shownMatches ratings h2h updateTitle gameRow histRow toast declined
-- 562–640 player card: grows from where you tapped: openCard closeAll playerCard ordinal dDay dTime matchTile
-- 641–745 the board in a friend's card: the real position, drawn small, on the…: miniCk miniGrain drawMini paintCard
-- 746–818 your colour for a new match: colourHint colourRow pickColour colourSpins showPlayer refreshCard
-- 819–848 new game sheet: lvHint saveNg window.ngPrefs toHint sheetHTML openSheet
-- 849–899 opening a board: openGame firstOther whenBoard
-- 900–968 your checker: one screen, no scrolling: openEditor closeEditor edStage edDraw edSwatches
-- 969–1072 the orbs: each friend floats at their Elo; the height is a water surface: xOf starLabel addStar syncStars online markOrbs eloFrac yOf buildRanks eloRange worldH clampPan layoutB restX
-- 1073–1300 your move: the checker flips over like a real disc: flipFrame tex flipStep skyB smoothstep step panStep rubber endPan loopB
-- 1301–1467 accounts: name, email and a 4-digit PIN. Forgot it? Firebase emails a…: window.onMatchEnd window.onEndSeen
+- 23–245 home
+- 246–304 board
+- 372–412 Sky by the clock (moods from the Bubble app): hueMix hourNow clockHour dayTick window.skyShift window.skyHour
+- 413–441 friends (sample data until the real accounts exist): esc
+- 442–458 checkers as avatars: drawn once per look, reused as images: ckSrc av window.ckAv
+- 459–565 home data: games, matches, Elo, head-to-head, list rows: samplePts endSeen roSeen gview gameOf botGame matchesWith window.onBotSaved hiddenMatch shownMatches ratings h2h updateTitle gameRow histRow toast declined
+- 566–644 player card: grows from where you tapped: openCard closeAll playerCard ordinal dDay dTime matchTile
+- 645–749 the board in a friend's card: the real position, drawn small, on the…: miniCk miniGrain drawMini paintCard
+- 750–822 your colour for a new match: colourHint colourRow pickColour colourSpins showPlayer refreshCard
+- 823–852 new game sheet: lvHint saveNg window.ngPrefs toHint sheetHTML openSheet
+- 853–903 opening a board: openGame firstOther whenBoard
+- 904–972 your checker: one screen, no scrolling: openEditor closeEditor edStage edDraw edSwatches
+- 973–1094 the orbs: each friend floats at their Elo; the height is a water surface: xOf starLabel addStar syncStars online markOrbs eloFrac yOf buildRanks eloRange worldH clampPan layoutB drawPoints restX
+- 1095–1322 your move: the checker flips over like a real disc: flipFrame tex flipStep skyB smoothstep step panStep rubber endPan loopB
+- 1323–1489 accounts: name, email and a 4-digit PIN. Forgot it? Firebase emails a…: window.onMatchEnd window.onEndSeen
 
 ## design/checkers.html — the checker workshop (materials, faces, inlays, wear) (499 lines)
 9–46 CSS · 70–497 script

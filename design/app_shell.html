@@ -8,7 +8,7 @@
 :root {
   --page: #E6ECEA; --ink: #1F2D2E; --muted: #4A5859; --line: rgba(31,45,46,0.14);
   --glass: rgba(250,252,251,0.52); --glass-strong: rgba(250,252,251,0.82); --sheet: #F4F6F5;
-  --accent: #2F5D62; --on-accent: #FFFFFF;
+  --accent: #2F5D62; --on-accent: #FFFFFF; --pale: #FFFDF6;
   --warm: oklch(0.74 0.11 55); --warm-ink: oklch(0.38 0.08 50); --win: oklch(0.66 0.09 160); --loss: oklch(0.68 0.10 25);
   --p1: oklch(0.90 0.065 80); --p2: oklch(0.90 0.06 165); --p3: oklch(0.89 0.06 240); --sky: oklch(0.925 0.03 150);
   --g1: oklch(0.76 0.09 45); --g2: oklch(0.76 0.09 350); --g3: oklch(0.76 0.09 290);
@@ -29,12 +29,15 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 .bhead span { font-size: 14px; color: var(--muted); }
 .field { top: 0; bottom: 0; touch-action: none; }
 /* a crowded field scrolls; checkers fade softly under the title and at the bottom edge when there's more that way */
-.field.up { -webkit-mask-image: linear-gradient(to bottom, transparent 70px, #000 135px); mask-image: linear-gradient(to bottom, transparent 70px, #000 135px); }
-.field.down { -webkit-mask-image: linear-gradient(to top, transparent 0, #000 70px); mask-image: linear-gradient(to top, transparent 0, #000 70px); }
-.field.up.down { -webkit-mask-image: linear-gradient(to bottom, transparent 70px, #000 135px, #000 calc(100% - 70px), transparent); mask-image: linear-gradient(to bottom, transparent 70px, #000 135px, #000 calc(100% - 70px), transparent); }
-.axis { position: absolute; left: 10px; top: 0; bottom: 0; width: 40px; pointer-events: none; }
+.field.up, .scale.up { -webkit-mask-image: linear-gradient(to bottom, transparent 70px, #000 135px); mask-image: linear-gradient(to bottom, transparent 70px, #000 135px); }
+.field.down, .scale.down { -webkit-mask-image: linear-gradient(to top, transparent 0, #000 70px); mask-image: linear-gradient(to top, transparent 0, #000 70px); }
+.field.up.down, .scale.up.down { -webkit-mask-image: linear-gradient(to bottom, transparent 70px, #000 135px, #000 calc(100% - 70px), transparent); mask-image: linear-gradient(to bottom, transparent 70px, #000 135px, #000 calc(100% - 70px), transparent); }
+.scale, .axis { position: absolute; inset: 0; pointer-events: none; }
 .axis span { position: absolute; left: 0; font-size: 11px; font-weight: 600; color: var(--muted); opacity: .7; font-variant-numeric: tabular-nums; }
-.axis span::after { content: ""; position: absolute; left: 34px; top: 8px; width: 480px; border-top: 1px dashed var(--line); }
+/* the board's points lying on their side, a facing pair at every 100 Elo: glass, one light and one dark, bases at the screen's edges */
+.axis svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.pt-l stop { stop-color: var(--pale); stop-opacity: .62; } .pt-l stop + stop { stop-opacity: .20; }
+.pt-d stop { stop-color: var(--accent); stop-opacity: .34; } .pt-d stop + stop { stop-opacity: .12; }
 .star { position: absolute; left: 0; top: 0; width: 86px; border: none; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; will-change: transform; touch-action: none; cursor: grab; }
 .star.held { cursor: grabbing; z-index: 2; }
 .star .orb { transition: transform .25s cubic-bezier(.2,.8,.2,1); }
@@ -317,7 +320,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 <div id="home">
   <div class="sky" id="sky"></div>
   <div class="col bhead"><b id="bTitle"></b><span>Higher up means higher Elo. Tap anyone, or pull them around.</span></div>
-  <div class="col field" id="field"><div class="axis" id="axis"></div></div>
+  <div class="scale" id="scale"><div class="axis" id="axis"></div></div>
+  <div class="col field" id="field"></div>
   <button class="scrim" id="scrim" aria-label="Close"></button>
   <div class="col card" id="card" role="dialog" aria-modal="true"><div id="cardIn"></div></div>
   <div class="col sheet" id="sheet" role="dialog" aria-modal="true"></div>
@@ -369,8 +373,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   var MOODS = [[0, .24, .055, [285, 310, 255]], [5, .36, .06, [300, 330, 255]], [6.5, .80, .065, [345, 60, 290]], [8, .92, .075, [350, 95, 200]],
     [12, .94, .05, [110, 200, 60]], [15, .91, .06, [90, 150, 230]], [18, .88, .07, [70, 30, 250]], [19.5, .76, .09, [45, 350, 290]],
     [20.5, .36, .06, [300, 330, 255]], [22, .24, .055, [285, 310, 255]], [24, .24, .055, [285, 310, 255]]];
-  var DARKV = { '--ink': '#E7EEEF', '--muted': '#A7B5B8', '--line': 'rgba(231,238,239,0.16)', '--glass': 'rgba(22,29,38,0.50)', '--glass-strong': 'rgba(26,33,42,0.86)', '--accent': '#8EC3C2', '--on-accent': '#10201F', '--sheet': '#1C232B', '--page': '#11161B', '--warm-ink': 'oklch(0.90 0.05 60)' };
-  var LIGHTV = { '--ink': '#1F2D2E', '--muted': '#4A5859', '--line': 'rgba(31,45,46,0.14)', '--glass': 'rgba(250,252,251,0.52)', '--glass-strong': 'rgba(250,252,251,0.82)', '--accent': '#2F5D62', '--on-accent': '#FFFFFF', '--sheet': '#F4F6F5', '--page': '#E6ECEA', '--warm-ink': 'oklch(0.38 0.08 50)' };
+  var DARKV = { '--ink': '#E7EEEF', '--muted': '#A7B5B8', '--line': 'rgba(231,238,239,0.16)', '--glass': 'rgba(22,29,38,0.50)', '--glass-strong': 'rgba(26,33,42,0.86)', '--accent': '#8EC3C2', '--pale': 'rgba(232,222,205,0.42)', '--on-accent': '#10201F', '--sheet': '#1C232B', '--page': '#11161B', '--warm-ink': 'oklch(0.90 0.05 60)' };
+  var LIGHTV = { '--ink': '#1F2D2E', '--muted': '#4A5859', '--line': 'rgba(31,45,46,0.14)', '--glass': 'rgba(250,252,251,0.52)', '--glass-strong': 'rgba(250,252,251,0.82)', '--accent': '#2F5D62', '--pale': '#FFFDF6', '--on-accent': '#FFFFFF', '--sheet': '#F4F6F5', '--page': '#E6ECEA', '--warm-ink': 'oklch(0.38 0.08 50)' };
   var pinH = (Q.match(/[?&]hour=([\d.]+)/) || [])[1], fast = /[?&]fastday/.test(Q), lastDark = null, root = document.documentElement;
   function hueMix(a, b, t) { var d = ((b - a + 540) % 360) - 180; return (a + d * t + 360) % 360; }
   /* HOFF: hours added on top of the clock (a double turns the day 12 hours over); HOUR: a pinned hour for demos. */
@@ -1062,12 +1066,30 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     eloRange();
     FW = field.clientWidth; VH = field.clientHeight; FH = worldH();
     PAN = clampPan(PAN);
-    var ticks = [], stepE = FH > VH * 1.2 ? 50 : 100; for (var v = Math.ceil(LO / stepE) * stepE; v <= HI; v += stepE) ticks.push(v);
-    $('axis').innerHTML = ticks.map(function (v) { return '<span style="top:' + (yOf(v, FH) - 8).toFixed(0) + 'px">' + v + '</span>'; }).join('');
-    $('axis').innerHTML = [1400, 1500, 1600].map(function (v) { return '<span style="top:' + (yOf(v, FH) - 8).toFixed(0) + 'px">' + v + '</span>'; }).join('');
+    drawPoints();
     stars.forEach(function (s) { s.hy = yOf(s.p.elo, FH); if (!s.placed) { s.x = xOf(s.p) * FW; s.y = s.hy; s.placed = true; } });
     restX();
     if (!layoutB.done && ME && FH > VH) { layoutB.done = true; var me = stars.filter(function (s) { return s.p === ME; })[0]; if (me) PAN = clampPan(me.hy - VH / 2); }
+  }
+  /* The Elo scale: the board's points on their side, a pair at every 100, their tips at its exact height. Light and dark
+     swap sides from one pair to the next, as on the board. They reach the screen's edges, wider than the field, so they
+     have a layer of their own that fades and scrolls with it. */
+  function drawPoints() {
+    var w = document.documentElement.clientWidth, ax = field.offsetLeft + 10, len = w / 2 - 7, pts = '', nums = '', vs = [];
+    for (var v = Math.ceil(LO / 100) * 100; v <= HI; v += 100) vs.push(v);
+    vs.forEach(function (v) {
+      /* half a base: slender, and never touching the next pair where a crowded scale brings them close */
+      var y = yOf(v, FH), h = Math.max(20, Math.min(34, w * 0.059));
+      vs.forEach(function (u) { if (u !== v) h = Math.min(h, Math.abs(yOf(u, FH) - y) * 0.4); });
+      [0, 1].forEach(function (side) {
+        var x = side ? w : 0, tip = side ? w - len : len;
+        pts += '<path d="M' + x + ' ' + (y - h).toFixed(1) + 'L' + tip + ' ' + y.toFixed(1) + 'L' + x + ' ' + (y + h).toFixed(1) + 'Z" fill="url(#pt' + ((side + v / 100) % 2 ? 'd' : 'l') + side + ')"/>';
+      });
+      nums += '<span style="left:' + ax + 'px;top:' + (y - 8).toFixed(0) + 'px">' + v + '</span>';
+    });
+    var defs = ['l', 'd'].map(function (k) { return [0, 1].map(function (side) {   /* fuller at the base, fading to the tip */
+      return '<linearGradient id="pt' + k + side + '" class="pt-' + k + '" x1="' + side + '" x2="' + (1 - side) + '"><stop offset="0"/><stop offset="1"/></linearGradient>'; }).join(''); }).join('');
+    $('axis').innerHTML = '<svg aria-hidden="true" width="' + w + '" height="' + FH + '"><defs>' + defs + '</defs>' + pts + '</svg>' + nums;
   }
   function restX() { var sx = 0; P.forEach(function (p) { sx += xOf(p); }); REST_X = (P.length ? sx / P.length : 0.5) * FW; }
   /* ---------- your move: the checker flips over like a real disc. A tiny 3D renderer: the carved face is mapped onto the
@@ -1286,7 +1308,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       var dt = Math.min(1 / 30, (now - lastT) / 1000), t = now / 1000, fl = TUNE.float;
       if (reduce) TUNE.float = 0;
       step(dt / 2, t); step(dt / 2, t); TUNE.float = fl;
-      panStep(dt); field.classList.toggle('up', PAN > 4); field.classList.toggle('down', PAN < FH - VH - 4); $('axis').style.transform = 'translateY(' + (-PAN).toFixed(1) + 'px)';
+      panStep(dt); [field, $('scale')].forEach(function (f) { f.classList.toggle('up', PAN > 4); f.classList.toggle('down', PAN < FH - VH - 4); }); $('axis').style.transform = 'translateY(' + (-PAN).toFixed(1) + 'px)';
       stars.forEach(function (s) { s.el.style.transform = 'translate(' + (s.x - OX).toFixed(1) + 'px,' + (s.y - PAN - OY).toFixed(1) + 'px)'; });
       skyB(dt, t); flipStep(now);
     }
