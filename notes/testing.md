@@ -34,5 +34,6 @@ Run long ones under `caffeinate -is` and ask Quad to keep the lid open: a sleepi
 - Background tabs and hidden windows are throttled: separate windows + disable-backgrounding flags. The Browser pane is
   often hidden, so use `run_headless.py`, not the pane, for timing.
 - Frames scrolled out of view stop drawing; headless draws ~10 fps, so give checkers time to arrive.
+- Two runs at once need their own `CDP_PORT`: on the same port both drive one page and print the same result.
 - `scenarios.py` closes its windows after each scenario; left open they made later scenarios fail at random.
 - Every failure is real until proven otherwise (a long-ignored "already there" failure was a live bug).

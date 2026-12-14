@@ -5411,6 +5411,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     G.deadSaved = false;
     if (d.game !== DUO.game) { resetLocal(d); fresh = true; }
     DUO.lastDoc = d;
+    /* an invitation on screen that is no longer waiting (accepted on this player's other device): its card goes */
+    if (!(d.phase === 'opening' && d.inv && d.inv !== DUO.seat) && $('over').querySelector('.card3.inv')) { $('over').hidden = true; $('over').innerHTML = ''; DUO.invShown = null; }
     if (RO && RO.game === d.game && d.ro) { roHear(d); return; }
     /* a dead throw passing by itself here ends once the game is anywhere but this player's move */
     if (!(d.phase === 'move' && d.turn === DUO.seat)) G.auto = false;
@@ -5906,7 +5908,10 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
         if (ECHO) { LOCAL[p] = j; setTimeout(function () { emit(p); }, 0); }
         return (CHAIN[p] = (CHAIN[p] || Promise.resolve()).then(function () { return new Promise(function (r) { setTimeout(function () { if (LOCAL[p] === j) delete LOCAL[p]; localStorage.setItem('mock:' + p, j); if (!ECHO) emit(p); r(); }, ECHO ? 150 + Math.random() * 450 : 120); }); }));
       },
-      update: function (d) { return new Promise(function (r, j) { setTimeout(function () { var v = read(p); if (!v) { j({ code: 'invalid_argument' }); return; } localStorage.setItem('mock:' + p, JSON.stringify(merge(v, d))); emit(p); r(); }, 120); }); },
+      update: function (d) {
+        var go = (CHAIN[p] || Promise.resolve()).then(function () { return new Promise(function (r, j) { setTimeout(function () { var v = JSON.parse(localStorage.getItem('mock:' + p)); if (!v) { j({ code: 'invalid_argument' }); return; } localStorage.setItem('mock:' + p, JSON.stringify(merge(v, d))); emit(p); r(); }, 120); }); });
+        CHAIN[p] = go.catch(function () {}); return go;
+      },
       onSnapshot: function (fn) { var s = { p: p, fn: fn }; subs.push(s); setTimeout(function () { fn(snap(p)); }, 60); return function () { subs = subs.filter(function (x) { return x !== s; }); }; }
     }; },
       /* like a Firebase transaction: read what the server holds now, and write in the same breath */
