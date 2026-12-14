@@ -64,11 +64,11 @@
       (function go(q, i, used, first) {
         var any = false;
         if (i < ord.length) for (var f = 25; f >= 1; f--) { var n = step(q, f, ord[i]); if (n) { any = true; go(n, i + 1, used + 1, first == null ? ord[i] : first); } }
-        if (!any) seqs.push({ k: key(q), n: q.mine[0] === 15 ? 99 : used, first: first });
+        if (!any) seqs.push({ k: key(q), n: used, won: q.mine[0] === 15, first: first });
       })(p, 0, 0, null);
     });
     var max = Math.max.apply(null, seqs.map(function (s) { return s.n; }));
-    var ok = seqs.filter(function (s) { return s.n === max; });
+    var ok = seqs.filter(function (s) { return s.n === max || s.won; }); /* a win may need fewer dice; it doesn't forbid the other full plays */
     if (max === 1 && dice.length === 2 && dice[0] !== dice[1]) { var hi = Math.max(dice[0], dice[1]); if (ok.some(function (s) { return s.first === hi; })) ok = ok.filter(function (s) { return s.first === hi; }); }
     var set = {}; ok.forEach(function (s) { set[s.k] = 1; }); return set;
   }
@@ -188,6 +188,8 @@
     });
     if (JSON.stringify(b.pts) !== JSON.stringify(d.board.pts)) fail('roll-out turns don’t lead to the final board');
   }
+  /* a move of its own still on the way: the shared game can't show it yet, so the check waits for it to land */
+  function sending(w) { var T = w && w.__T; return !!(T && T.DUO && T.DUO.out); }
   /* once things are quiet: each phone shows the shared board and score */
   function checkQuiet(w, d) {
     var T = w.__T; if (!T || !T.G || !T.stacks || !d || !d.board) return;
@@ -195,7 +197,6 @@
     if (d.phase === 'over' && !overOn(w)) return;
     if (T.DUO && (T.DUO.prevShow || T.DUO.nextDoc)) return;
     if (T.DUO && d.by !== w.__seat && T.DUO.lastDoc !== d && JSON.stringify(T.DUO.lastDoc) !== JSON.stringify(d)) {
-      if (T.DUO.q.length) return; /* its own write still on the way */
       fail(w.__seat + ': this phone’s last known game differs from the shared one (local v' + (T.DUO.lastDoc && T.DUO.lastDoc.v) + ' ' + (T.DUO.lastDoc && T.DUO.lastDoc.phase) + ', shared v' + d.v + ' ' + d.phase + ')');
       return;
     }
@@ -280,7 +281,7 @@
         (w.__errors || []).splice(0).forEach(function (e) { fail(s + ': script error: ' + e.slice(0, 300)); });
       });
       /* both phones settled for a while: they must agree with the shared game */
-      if (d && Date.now() - lastChange > 2500 && quietDone !== j) { quietDone = j; checkQuiet(A, d); checkQuiet(B, d); }
+      if (d && Date.now() - lastChange > 2500 && quietDone !== j && !sending(A) && !sending(B)) { quietDone = j; checkQuiet(A, d); checkQuiet(B, d); }
       /* what each phone shows: every 1.5 s a light check, and once things are quiet a full one (everything at rest) */
       ['A', 'B'].forEach(function (s) {
         var w = phones[s]; if (!w || !w.__screen) return;

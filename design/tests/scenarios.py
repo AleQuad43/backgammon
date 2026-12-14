@@ -277,6 +277,8 @@ def invite_new_match(r):
     b = cloud_phone(r, 'ub'); r.until(b, "document.querySelectorAll('.star').length >= 2", 10)
     tap_star = "(function(n){var s=[].filter.call(document.querySelectorAll('.star'),function(x){return (x.getAttribute('aria-label')||'').indexOf(n+',')===0})[0]; if(!s) return false; var o={bubbles:true,pointerId:1,clientX:0,clientY:0}; s.dispatchEvent(new PointerEvent('pointerdown',o)); s.dispatchEvent(new PointerEvent('pointerup',o)); return true;})"
     r.check(a.js(tap_star + "('Nolf')"), 'Quad taps Nolf on home', a)
+    # just after loading, headless Chrome can freeze over 0.4 s between finger down and up: that is a hold, not a tap
+    if not r.until(a, "!!document.querySelector('#card.open [data-act=board]')", 2): a.js(tap_star + "('Nolf')")
     r.check(r.until(a, "!!document.querySelector('#card.open [data-act=board]')", 5), 'Nolf’s card shows a Play button', a)
     r.check(r.until(a, "document.querySelectorAll('#card.open .cpick canvas').length === 2", 5), 'the card offers the white and black checkers', a)
     a.js("(function(){var b=document.querySelector('#card.open .cpick[data-c=\"1\"]'); b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:3,clientX:5})); b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:3,clientX:5}));})()")
@@ -316,6 +318,21 @@ def invite_new_match(r):
         time.sleep(0.5)
     r.check(a.js(started), 'Quad’s phone learns who starts after %.1f s (%s)' % (time.time() - t1, a.js("__T.G && __T.G.phase")), a)
     for p in (a, b): p.ws.call('Page.close')
+
+
+def invite_elsewhere(r):
+    """An invitation open on this phone is accepted on the player's other device: the card goes here too, whether the
+    game is still at the opening or already under way, and the board can be played."""
+    for what, then in (('accepted', {}), ('accepted and under way', {'phase': 'move', 'turn': 'B', 'by': 'B', 'dice': {'by': 'B', 'n': 'n1', 't': None, 'list': [{'v': 6, 'used': False}, {'v': 2, 'used': False}]}})):
+        b = r.phone('B'); d = gdoc(phase='opening', turn=None, by='A', inv='A', open={'A': {'v': 2, 'n': 'o1', 't': None}, 'B': None}, col={'A': 0, 'B': 1})
+        r.seed(b, d); r.open(b)
+        r.check(r.until(b, "__T.G && __T.G.phase === 'invite' && !!document.querySelector('#over .card3.inv')", 8), 'the invitation is up (%s)' % what, b)
+        time.sleep(1.2); r.check(b.js("!document.getElementById('over').hidden"), 'and it stays while nobody answers', b)
+        d = dict(d, v=11, inv=None, by='B', **{k: v for k, v in then.items() if k != 'by'})
+        b.js("(function(){var k='mock:games/%s', n=%s; localStorage.setItem(k,n); window.dispatchEvent(new StorageEvent('storage',{key:k,newValue:n}));})();0" % (GID, json.dumps(json.dumps(d))))
+        r.check(r.until(b, "document.getElementById('over').hidden", 5), what + ' on the other device: the card goes here too', b)
+        r.check(r.until(b, "__T.canThrow()" if not then else "__T.G.phase === 'move' && __T.G.turn === __T.ME", 5), 'and the board is his to play (%s)' % b.js('__T.G.phase'), b)
+        time.sleep(1.5); r.screen(b, what + ' elsewhere'); close(b)
 
 
 def invite_old_friend(r):
@@ -1411,7 +1428,7 @@ def home_music(r):
     r.check(r.until(a, "MUSIC.state === 'running' && MUSIC.level > 0.4", 10), 'the note turns it on again', a)
 
 
-SCENARIOS = [home_music, offer_carry, invite_new_match, invite_old_friend, elo_after_match,offer_upright, offer_rotate_twice, open_variants, reopen_variants, wiped_pictures, rollout_variants, pinch_variants, rewind_move, rewind_mid_turn, rewind_computer, rewind_offered,
+SCENARIOS = [home_music, offer_carry, invite_new_match, invite_elsewhere, invite_old_friend, elo_after_match,offer_upright, offer_rotate_twice, open_variants, reopen_variants, wiped_pictures, rollout_variants, pinch_variants, rewind_move, rewind_mid_turn, rewind_computer, rewind_offered,
              double_take_back, double_too_late, double_reload, double_ahead, double_ahead_taken_back, double_after_own_throw, double_own_phone, double_computer, double_accounts, rollout_pace,
              undo_one_die, closed_out_skip, closed_out_double, closed_out_computer, computer_kept, end_card_challenge, end_always_seen,
              rollout_hold, replay_hold, rollout_unspoiled, rollout_double, rollout_double_follow, rollout_left, dice_sounds, board_sounds]
