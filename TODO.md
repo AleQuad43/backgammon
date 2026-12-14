@@ -18,7 +18,7 @@ Still to do:
 - [ ] The invitation problem seen from the end card was not reproduced exactly: check that it is gone.
 
 ## Sound effects
-- [x] Nolf's recordings cut, levelled and in the game: dice (thrown, one alone, in the hand, gathered, sliding), checkers
+- [x] Nolf's recordings cut, levelled and in the game: dice (thrown, one alone, in the hand, gathered), checkers
       (wood, bar, off), the doubling die, the board folded shut.
 - [ ] Quad and Nolf listen: does it fit, too loud, too hard? (`VOL` in game.html, `PEAK` in make_sounds.py)
 - [ ] Still to record: 4 or 5 more takes of each checker (wood above all: the most heard sound, with one take) and of the

@@ -9,7 +9,7 @@ A new recording: put it in src/, add its cuts to CUTS (file, start, end in secon
 import json, pathlib, subprocess
 import numpy as np
 from scipy.io import wavfile
-from scipy.signal import butter, istft, sosfiltfilt, stft
+from scipy.signal import butter, sosfiltfilt
 
 HERE = pathlib.Path(__file__).resolve().parent
 SR, GAP = 32000, 0.05
@@ -68,26 +68,6 @@ def loud(y):
     return np.sqrt(np.convolve(y ** 2, np.ones(n) / n, 'full').max())
 
 
-def sliding(secs=1.5):
-    """Dice sliding on the wood, as one even sound that loops without a seam: the game gives it the loudness of the dice's
-    real speed. The recording is faint, so the room's hiss is taken out first; then short pieces of the slide, levelled,
-    are laid over each other around a circle."""
-    x = load('dice-slide-1', 300)
-    f, t, Z = stft(x, SR, nperseg=512, noverlap=384)
-    hiss = np.sqrt((abs(Z[:, (t > 1.6) & (t < 2.5)]) ** 2).mean(1, keepdims=True))
-    Z *= np.clip(1 - (1.6 * hiss / np.maximum(abs(Z), 1e-9)) ** 2, 0.05, 1)
-    x = istft(Z, SR, nperseg=512, noverlap=384)[1][int(1.0 * SR):int(1.285 * SR)]
-    k = int(0.03 * SR)
-    x = x / np.sqrt(np.convolve(x ** 2, np.ones(k) / k, 'same') + 1e-9)
-    rnd, n, g = np.random.default_rng(4), int(secs * SR), int(0.12 * SR)
-    out, win = np.zeros(n), np.hanning(g)
-    for at in range(0, n - n % (g // 2), g // 2):
-        s = rnd.integers(0, len(x) - g)
-        out[(at + np.arange(g)) % n] += x[s:s + g] * win
-    out /= np.sqrt((out ** 2).mean())
-    return np.tanh(out / 3) * 3 * 0.05
-
-
 out, table, t = [], {}, 0
 def add(group, y, *more):
     global t
@@ -102,7 +82,6 @@ for group, cuts in CUTS.items():
     k = PEAK[group] / max(abs(y).max() for y in ys)
     for y, (n, a, b) in zip(ys, cuts):
         add(group, y * k, *([MEET[n] - a] if n in MEET else []))
-add('slide', sliding())
 wav = np.concatenate(out)
 wavfile.write(HERE / 'sounds.wav', SR, np.round(wav * 32767).astype('<i2'))
 (HERE / 'sounds.json').write_text(json.dumps(table) + '\n')

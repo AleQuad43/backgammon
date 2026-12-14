@@ -1013,13 +1013,13 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
      - a throw plays a whole real throw (two dice or one; a hard one longer), never the same twice in a row, and fades if
        the dice stop first; on top, a single knock when a die really meets the frame, the bar or the other die;
      - dice in the hand click at each turn of the finger; gathered up and put down they touch the wood;
-     - dice sliding on the wood hush as loud as they go fast, every frame (slide);
+     - dice sliding over to the other player, or to their place, are silent: the hush of the wood was too much;
      - a checker sounds when it reaches its place (landed, in drawFrame): on the board, on the bar, in the tray;
      - the doubling die when it comes down, the board when its halves meet (shut).
      Like any sound on a web page it starts with the first touch; on iPhone it plays over other music and keeps quiet on
      silent. */
   var SFX = (function () {
-    var AC = window.AudioContext || window.webkitAudioContext, ac = null, out = null, buf = null, tab = null, last = {}, roll = null, knockT = 0, downT = {}, VOL = 0.75, sl = null;
+    var AC = window.AudioContext || window.webkitAudioContext, ac = null, out = null, buf = null, tab = null, last = {}, roll = null, knockT = 0, downT = {}, VOL = 0.75;
     var n = {}; /* how many of each were asked for (read by the tests) */
     function load() {
       var dir = window.SOUND_DIR || 'sounds/', get = function (f) { return fetch(dir + f).then(function (r) { if (!r.ok) throw r.status; return r; }); };
@@ -1094,22 +1094,6 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
         var now = performance.now(), g = /^bar/.test(loc) ? 'bar' : /^off/.test(loc) ? 'off' : 'wood';
         if (now - (downT[g] || 0) < 28) return;
         downT[g] = now; play(g, (soft ? 0.4 : 0.8) + Math.random() * 0.15);
-      },
-      /* The fastest die sliding on the wood, px/s, told every frame. If the frames stop, it dies away by itself. */
-      slide: function (v) {
-        if (!sl && v < 60) return;
-        if (!can('slide') || ac.state !== 'running') return;
-        var t = ac.currentTime, c = tab.slide[0];
-        if (!sl) {
-          n.slide = (n.slide || 0) + 1;
-          sl = { s: ac.createBufferSource(), v: ac.createGain(), t: t };
-          sl.v.gain.value = 0; sl.s.buffer = buf; sl.s.loop = true; sl.s.loopStart = c[0]; sl.s.loopEnd = c[0] + c[1];
-          sl.s.connect(sl.v); sl.v.connect(out); sl.s.start(0, c[0] + Math.random() * c[1] * 0.9);
-        }
-        if (v >= 60) sl.t = t; else if (t - sl.t > 0.3) { sl.s.stop(); sl.v.disconnect(); sl = null; return; }
-        var k = Math.max(0, Math.min(1, (v - 60) / 900));
-        sl.s.playbackRate.setTargetAtTime(0.85 + 0.3 * k, t, 0.03);
-        sl.v.gain.cancelScheduledValues(t); sl.v.gain.setTargetAtTime(k, t, 0.02); sl.v.gain.setTargetAtTime(0, t + 0.12, 0.04);
       },
       /* the board folds: its halves meet ms from now */
       shut: function (ms) { play('close', 0.85, null, ms); }
@@ -1378,19 +1362,6 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
     try { if (W && G && stacks) drawFrame(now, last0, dt); } catch (e) { console.error(e); }
     requestAnimationFrame(frame);
   }
-  /* How fast the fastest die slides on the wood (px/s), from where it was a frame ago: dice going over to the other
-     player (not while they hop over the bar), dice coming over to you, thrown dice moving to their place. */
-  function slideSpeed(gh, now, dt) {
-    var v = 0, see = function (o, x, y, on) { if (on && o.sx != null && dt > 0) v = Math.max(v, Math.hypot(x - o.sx, y - o.sy) / dt); o.sx = on ? x : null; o.sy = y; };
-    D.forEach(function (d) { see(d, d.x, d.y, d.live && d.settled && d.tidy && !d.held); });
-    PASSD.forEach(function (p) {
-      var hop = p.over && now - p.over < 260;
-      if (p.over && !hop && !p.down) { p.down = true; SFX.knock(300); } /* down again past the bar */
-      see(p, p.x, p.y, !p.settled && !hop);
-    });
-    if (GIN && gh[0]) see(GIN, gh[0].x, gh[0].y, true);
-    return v;
-  }
   function drawFrame(now, last0, dt) {
     rewindUI();
     READY = !pass && canPass();
@@ -1430,7 +1401,7 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
       D.forEach(function (d) { if (d.live) drawDie(d, now, false); });
       passTick(now);
       var gh = NOTE.on ? [] : ghosts(); gh.forEach(function (g) { drawDie(g, now, true); });
-      SFX.slide(slideSpeed(gh, now, (now - last0) / 1000));
+      PASSD.forEach(function (p) { if (p.over && !p.down && now - p.over >= 260) { p.down = true; SFX.knock(300); } }); /* down again past the bar */
       if (draggedId >= 0) drawChecker(ck[draggedId], drag.x, drag.y, true);
       drawOffer(now);
       holdTick(now);

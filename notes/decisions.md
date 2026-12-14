@@ -20,6 +20,8 @@ What FEATURES.md doesn't say: how it should feel, what he dislikes, what was rej
 
 - Sounds: our own recordings only, each tied to what is seen at that instant (a checker when it reaches its place, the
   thud when the halves meet); nothing plays without something moving.
+- Dice sliding over to the other player are silent: the hush of the wood was too much for Quad and Nolf. Maybe another
+  sound there later.
 
 ## Home
 - Friends float as checkers, height = Elo. Each Elo line is a water surface: pulled to the "air" side an orb falls
