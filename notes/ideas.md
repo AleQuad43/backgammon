@@ -27,7 +27,7 @@ TODO.md lists them; this file keeps the detail. Quad wants them raised when thei
 ## Sounds and music (TODO.md has the steps)
 - Sound effects recorded by Quad and Nolf (Voice Memos on an iPad, lossless, works well); cards undecided.
 - Sounds must fit the material principle. On iPhone: mix over other music, silent when the phone is on silent.
-- Music is low priority; never built in from Spotify (see decisions.md).
+- Music: never built in from Spotify (see decisions.md); Nolf plays the guitar.
 
 ## Open to everybody
 - Not only friends — not for now.

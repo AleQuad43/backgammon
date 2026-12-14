@@ -70,5 +70,5 @@ Still to do:
 - [ ] Photograph or film your own physical board with the phone camera and upload it into the app.
 
 ## Low priority
-- [ ] Music. A Spotify playlist can't be built into a game under Spotify's terms, so: a link to the playlist, or our
-      own tracks in the app (not decided).
+- [ ] More music by Nolf (other pieces for the home screen). When the notifications cog ships, consider moving the
+      music switch into its panel.

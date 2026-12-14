@@ -1385,7 +1385,33 @@ def dice_sounds(r):
     close(a)
 
 
-SCENARIOS = [offer_carry, invite_new_match, invite_old_friend, elo_after_match,offer_upright, offer_rotate_twice, open_variants, reopen_variants, wiped_pictures, rollout_variants, pinch_variants, rewind_move, rewind_mid_turn, rewind_computer, rewind_offered,
+def home_music(r):
+    """Nolf's guitar behind the home screen: from the first touch, not over a board, and the switch is remembered."""
+    tap = lambda p, x, y: [p.ws.call('Input.dispatchTouchEvent', type=t, touchPoints=q) for t, q in (('touchStart', [{'x': x, 'y': y}]), ('touchEnd', []))]
+    a = r.phone('A', True); a.js("localStorage.removeItem('bgMusic')"); a.go(APP + '?mock&t=%d' % (time.time() * 1000)); time.sleep(1)
+    r.check(a.js('MUSIC.state') == 'none', 'silent until the first touch', a)
+    tap(a, 8, 835)
+    r.check(r.until(a, "MUSIC.loaded && MUSIC.state === 'running' && MUSIC.level > 0.4", 10), 'a touch starts it, quietly rising to %.2f' % a.js('MUSIC.level'), a)
+    xy = a.js("(function(){var q=document.getElementById('mus').getBoundingClientRect();return [q.left+q.width/2,q.top+q.height/2]})()")
+    r.check(a.js("!!document.elementFromPoint(%f,%f).closest('#mus')" % tuple(xy)), 'the note is free to be tapped', a)
+    a.size(False); r.seed(a, gdoc(phase='roll', turn='A', by='B')); r.open(a)
+    r.check(r.until(a, "MUSIC.level < 0.02 && MUSIC.state === 'suspended'", 6), 'a board opens: it fades away and rests', a)
+    tap(a, 5, 5); time.sleep(0.6)
+    r.check(a.js('MUSIC.state') == 'suspended', 'a touch on the board doesn’t start it again', a)
+    a.js('BG.close()'); a.size(True)
+    r.check(r.until(a, "MUSIC.state === 'running' && MUSIC.level > 0.4", 8), 'back home it goes on', a)
+    xy = a.js("(function(){var q=document.getElementById('mus').getBoundingClientRect();return [q.left+q.width/2,q.top+q.height/2]})()")
+    tap(a, *xy)
+    r.check(r.until(a, "MUSIC.state === 'suspended'", 6) and a.js("document.getElementById('mus').getAttribute('aria-checked')") == 'false', 'the note turns it off', a)
+    tap(a, 8, 835); time.sleep(0.6)
+    r.check(a.js('MUSIC.state') == 'suspended', 'and it stays off', a)
+    a.go(APP + '?mock&t=%d' % (time.time() * 1000)); time.sleep(0.5); tap(a, 8, 835); time.sleep(1)
+    r.check(a.js('MUSIC.state') == 'none', 'also the next time the app is opened', a)
+    tap(a, *xy)
+    r.check(r.until(a, "MUSIC.state === 'running' && MUSIC.level > 0.4", 10), 'the note turns it on again', a)
+
+
+SCENARIOS = [home_music, offer_carry, invite_new_match, invite_old_friend, elo_after_match,offer_upright, offer_rotate_twice, open_variants, reopen_variants, wiped_pictures, rollout_variants, pinch_variants, rewind_move, rewind_mid_turn, rewind_computer, rewind_offered,
              double_take_back, double_too_late, double_reload, double_ahead, double_ahead_taken_back, double_after_own_throw, double_own_phone, double_computer, double_accounts, rollout_pace,
              undo_one_die, closed_out_skip, closed_out_double, closed_out_computer, computer_kept, end_card_challenge, end_always_seen,
              rollout_hold, replay_hold, rollout_unspoiled, rollout_double, rollout_double_follow, rollout_left, dice_sounds, board_sounds]

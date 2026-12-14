@@ -5,6 +5,8 @@ halves meet: [start, length, hit]). Needs ffmpeg, numpy and scipy.
 WAV on purpose: every phone decodes it to the exact sample, so the cuts stay where they are. 32 kHz: the recordings have
 nothing above 16 kHz, and the file is a quarter smaller.
 
+It also makes home.m4a, the guitar behind the home screen (compressed: here the exact sample doesn't matter).
+
 A new recording: put it in src/, add its cuts to CUTS (file, start, end in seconds; start just before the hit)."""
 import json, pathlib, subprocess
 import numpy as np
@@ -86,3 +88,11 @@ wav = np.concatenate(out)
 wavfile.write(HERE / 'sounds.wav', SR, np.round(wav * 32767).astype('<i2'))
 (HERE / 'sounds.json').write_text(json.dumps(table) + '\n')
 print('sounds.wav %.1f s, %d KB' % (len(wav) / SR, (HERE / 'sounds.wav').stat().st_size / 1024), {g: len(c) for g, c in table.items()})
+
+# Nolf's guitar for the home screen (14 December 2026): from the first note to the last one dying away, then a breath of
+# silence, because it plays round and round. AAC, no tags (the recording's own say when and on what it was made).
+A, B, TAIL, BREATH = 0.77, 78.4, 3.0, 3.5
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(HERE / 'src' / 'home-guitar.m4a'), '-map_metadata', '-1', '-fflags', '+bitexact', '-ac', '1', '-af',
+                'atrim=%g:%g,asetpts=PTS-STARTPTS,highpass=f=45,afade=t=in:d=0.03,afade=t=out:st=%g:d=%g,volume=3dB,apad=pad_dur=%g' % (A, B, B - A - TAIL, TAIL, BREATH),
+                '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', str(HERE / 'home.m4a')], check=True)
+print('home.m4a %.1f s, %d KB' % (B - A + BREATH, (HERE / 'home.m4a').stat().st_size / 1024))

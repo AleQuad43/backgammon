@@ -109,7 +109,8 @@ rewrite starts.
 - Showing who is online.
 - Open to everybody, not only friends (not for now).
 - Way later: photograph or film your own physical board and upload it into the app.
-- Low priority: music (a Spotify playlist can only be linked, not built in).
+- Music: Nolf's guitar behind the home screen, quiet; it fades away when a board opens. A small note, top right, turns
+  it off (the phone remembers).
 
 ## Test kit (stays)
 - design/tests: two-phone scenarios, whole-match simulator, end-of-game and fixes pages, static check. Run before

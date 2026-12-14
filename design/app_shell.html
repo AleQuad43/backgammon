@@ -243,6 +243,12 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 .toast div { background: var(--sheet); color: var(--ink); border-radius: 16px; padding: 12px 16px; font-size: 14px; font-weight: 500; box-shadow: 0 8px 22px rgba(10,15,30,0.18); }
 .toast.show { opacity: 1; transform: none; }
 
+/* ---------- music switch: a small note, top right (beside the cog, where there is one) ---------- */
+.mus { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top, 0px) + 24px); right: max(10px, calc(50% - 270px)); width: 40px; height: 40px; border: none; border-radius: 50%; background: none; padding: 0; color: var(--muted); display: flex; align-items: center; justify-content: center; opacity: .8; }
+#home:has(.cog) .mus { right: calc(max(10px, calc(50% - 270px)) + 40px); }
+.mus .no { stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset .35s ease; }
+.mus[aria-checked="false"] { opacity: .55; } .mus[aria-checked="false"] .no { stroke-dashoffset: 0; }
+#home:has(.mus) .bhead { padding-right: 62px; } #home:has(.cog):has(.mus) .bhead { padding-right: 102px; }
 /* ---------- board ---------- */
 #gv { position: fixed; left: 0; right: 0; top: 0; height: var(--appH, 100%); z-index: 40; background: var(--sky); }
 #gv .device { position: absolute; inset: 0; overflow: hidden; color: var(--ink);
@@ -320,6 +326,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 <div id="home">
   <div class="sky" id="sky"></div>
   <div class="col bhead"><b id="bTitle"></b><span>Higher up means higher Elo. Tap anyone, or pull them around.</span></div>
+  <button class="mus" id="mus" role="switch" aria-label="Music" aria-checked="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.5V6l9-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="15.5" cy="15.5" r="2.5"/><path class="no" d="M4 4l16 16"/></svg></button>
   <div class="scale" id="scale"><div class="axis" id="axis"></div></div>
   <div class="col field" id="field"></div>
   <button class="scrim" id="scrim" aria-label="Close"></button>
@@ -849,6 +856,47 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     sh.innerHTML = sheetHTML(); s.classList.add('show');
     requestAnimationFrame(function () { requestAnimationFrame(function () { s.classList.add('open'); sh.classList.add('open'); }); });
   }
+
+  /* ---------- home music: Nolf's guitar ---------- */
+  /* Plays round and round behind the home screen, quietly; fades away when a board opens (there only the real board is
+     heard) and goes on from the same note back home. Like any sound on a web page it starts with the first touch; on
+     iPhone it keeps quiet on silent. The note, top right, turns it off and on; the phone remembers. */
+  var MUSIC = window.MUSIC = (function () {
+    var AC = window.AudioContext || window.webkitAudioContext, ac = null, g = null, src = null, loading = false, pause = 0, VOL = 0.5, on = true, b = $('mus');
+    try { on = localStorage.getItem('bgMusic') !== 'off'; } catch (e) {}
+    function wanted() { return on && !document.hidden && $('gv').hidden; }
+    function load() {
+      if (src || loading) return; loading = true;
+      fetch((window.SOUND_DIR || 'sounds/') + 'home.m4a').then(function (r) { if (!r.ok) throw r.status; return r.arrayBuffer(); })
+        .then(function (a) { return new Promise(function (ok, no) { ac.decodeAudioData(a, ok, no); }); })
+        .then(function (d) { src = ac.createBufferSource(); src.buffer = d; src.loop = true; src.connect(g); src.start(); update(); })
+        .catch(function () { loading = false; }); /* no music here: the next touch tries again */
+    }
+    function fade(to, s) { var t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(to, t, s / 3); }
+    function still(p) { if (p && p.catch) p.catch(function () {}); }
+    function update() {
+      if (!ac) return; clearTimeout(pause);
+      if (wanted()) { load(); if (ac.state !== 'running') still(ac.resume()); fade(src ? VOL : 0, 2.4); }
+      else if (document.hidden) still(ac.suspend());
+      else { fade(0, 0.9); pause = setTimeout(function () { if (!wanted()) still(ac.suspend()); }, 1500); }
+    }
+    function wake() {
+      if (!AC || !wanted() || (ac && ac.state === 'running' && (src || loading))) return;
+      if (!ac) {
+        try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {}
+        try { ac = new AC(); } catch (e) { AC = null; return; }
+        g = ac.createGain(); g.gain.value = 0; g.connect(ac.destination);
+      }
+      update();
+    }
+    function show() { b.setAttribute('aria-checked', String(on)); }
+    b.addEventListener('click', function () { on = !on; try { localStorage.setItem('bgMusic', on ? 'on' : 'off'); } catch (e) {} show(); if (on) wake(); update(); });
+    ['pointerup', 'touchend', 'click', 'keydown'].forEach(function (t) { document.addEventListener(t, function (e) { if (!(e.target.closest && e.target.closest('#mus'))) wake(); }); });
+    document.addEventListener('visibilitychange', update);
+    new MutationObserver(update).observe($('gv'), { attributes: true, attributeFilter: ['hidden'] });
+    show();
+    return { get level() { return g ? g.gain.value : 0; }, get state() { return ac ? ac.state : 'none'; }, get loaded() { return !!src; } };
+  })();
 
   /* ---------- opening a board ---------- */
   function openGame(pid) {
