@@ -58,8 +58,8 @@ class WS:
 
 
 class Chrome:
-    def __init__(self, port=9344):
-        self.port = port
+    def __init__(self, port=None):
+        self.port = port = port or int(os.environ.get('PHONES_PORT', 9344))
         self.open = []
         self.prof = tempfile.mkdtemp(prefix='bgphones')
         self.proc = subprocess.Popen([CHROME, '--headless=new', '--remote-debugging-port=%d' % port, '--user-data-dir=' + self.prof,
