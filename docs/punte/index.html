@@ -96,7 +96,8 @@ var B_CSS = '.gb-l stop{stop-color:var(--pale);stop-opacity:.70}.gb-l stop+stop{
 /* ---------- C · Due piani: a whole half-board far below, big, soft and made of the sky; crisp Elo marks in front ---------- */
 var C = function drawPoints() {
   var w = document.documentElement.clientWidth, ax = field.offsetLeft + 10, far = '', near = '', nums = '', vs = [];
-  var n = Math.max(4, Math.round(FH / 150)), b = FH / n, fl = w * 0.47;
+  /* the far half-board lives in the sky itself (fixed, not scrolling) and only bends its light: soft-light over the moving pools */
+  var H = VH || FH, n = Math.max(4, Math.round(H / 150)), b = H / n, fl = w * 0.47;
   for (var i = -1; i <= n; i++) {
     var y = (i + 0.5) * b;
     [0, 1].forEach(function (side) {
@@ -104,6 +105,8 @@ var C = function drawPoints() {
       far += '<path class="' + ((i + side + 2) % 2 ? 'fd' : 'fl') + '" d="M' + x + ' ' + (y - b / 2).toFixed(1) + 'L' + tip.toFixed(1) + ' ' + y.toFixed(1) + 'L' + x + ' ' + (y + b / 2).toFixed(1) + 'Z"/>';
     });
   }
+  var fs = document.getElementById('farsky'); if (!fs) { fs = document.createElement('div'); fs.id = 'farsky'; $('sky').appendChild(fs); }
+  fs.innerHTML = '<svg aria-hidden="true" width="' + w + '" height="' + H + '"><defs><filter id="fb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter></defs><g filter="url(#fb)">' + far + '</g></svg>';
   for (var v = Math.ceil(LO / 100) * 100; v <= HI; v += 100) vs.push(v);
   vs.forEach(function (v) {
     var y = yOf(v, FH), h = Math.max(8, Math.min(13, w * 0.034)), len = w / 2 - 12;
@@ -116,11 +119,10 @@ var C = function drawPoints() {
   });
   var defs = ['l', 'd'].map(function (k) { return [0, 1].map(function (side) {
     return '<linearGradient id="pc' + k + side + '" class="pc-' + k + '" x1="' + side + '" x2="' + (1 - side) + '"><stop offset="0"/><stop offset="1"/></linearGradient>'; }).join(''); }).join('');
-  $('axis').innerHTML = '<svg class="farsvg" aria-hidden="true" width="' + w + '" height="' + FH + '"><defs><filter id="fb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter></defs><g filter="url(#fb)">' + far + '</g></svg>' +
-    '<svg aria-hidden="true" width="' + w + '" height="' + FH + '"><defs>' + defs + '</defs>' + near + '</svg>' + nums;
+  $('axis').innerHTML = '<svg aria-hidden="true" width="' + w + '" height="' + FH + '"><defs>' + defs + '</defs>' + near + '</svg>' + nums;
 };
-var C_CSS = '.axis svg.farsvg{animation:sway 28s ease-in-out infinite alternate}@keyframes sway{from{transform:translateY(-9px)}to{transform:translateY(9px)}}' +
-  '.axis .fl{fill:var(--pale);opacity:.30}.axis .fd{fill:var(--p3);opacity:.85}' +
+var C_CSS = '#farsky{position:absolute;inset:0;mix-blend-mode:soft-light;animation:sway 28s ease-in-out infinite alternate;pointer-events:none}#farsky svg{display:block}@keyframes sway{from{transform:translateY(-9px)}to{transform:translateY(9px)}}' +
+  '#farsky .fl{fill:#fff;opacity:.55}#farsky .fd{fill:#000;opacity:.45}' +
   '.pc-l stop{stop-color:var(--pale);stop-opacity:.85}.pc-l stop+stop{stop-opacity:.25}.pc-d stop{stop-color:var(--accent);stop-opacity:.6}.pc-d stop+stop{stop-opacity:.15}' +
   '.axis .hl{stroke:var(--pale);stroke-opacity:.9;stroke-width:.8;fill:none}';
 
@@ -128,7 +130,7 @@ var V = [
   { t: 'Oggi', p: 'Una coppia di punte ogni 100 Elo.', f: null, css: '' },
   { t: 'A · Il pettine', p: 'Il lato intero di una tavola: le punte si toccano alla base lungo i bordi, come sul tavoliere, in tre lunghezze come un righello. Le centinaia arrivano al centro, le altre restano ai bordi.', f: A, css: A_CSS },
   { t: 'B · Vetro vero', p: 'Le stesse coppie, più larghe, fatte di vetro vero: lo spessore sotto il bordo, uno smusso che prende la luce, un’ombra sul cielo e un riflesso che scorre piano. Le mezze centinaia come schegge corte.', f: B, css: B_CSS },
-  { t: 'C · Due piani', p: 'Sotto, lontana, una mezza tavola intera: punte grandi e sfocate fatte del cielo stesso, che ondeggiano piano come sott’acqua. Sopra, le tacche Elo sottili e nitide.', f: C, css: C_CSS }
+  { t: 'C · Due piani', p: 'Sotto, lontana, una mezza tavola intera fatta solo di luce: non copre il cielo, ne piega i colori, che continuano a girare quando muovi le pedine. Sopra, le tacche Elo sottili e nitide.', f: C, css: C_CSS }
 ];
 
 var SRC = null, START = '  function drawPoints() {', END = '  function restX()';
