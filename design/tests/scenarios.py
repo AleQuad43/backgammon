@@ -1256,8 +1256,9 @@ def offer_carry(r):
 
 
 # ---------- sounds ----------
+# heard: the board's sounds only (each starts at its cut in sounds.wav; the home music starts at its beginning)
 HEAR = """window.__heard = []; (function () { var P = AudioBufferSourceNode.prototype, st = P.start; P.start = function (w, o, l) {
-  window.__heard.push([performance.now() + (w ? (w - this.context.currentTime) * 1000 : 0), o, l || 0, window.__probe ? window.__probe() : null]); return st.apply(this, arguments); }; })(); 0"""
+  if (o != null) window.__heard.push([performance.now() + (w ? (w - this.context.currentTime) * 1000 : 0), o, l || 0, window.__probe ? window.__probe() : null]); return st.apply(this, arguments); }; })(); 0"""
 SOUNDS = json.loads((pathlib.Path(__file__).resolve().parent.parent / 'sounds' / 'sounds.json').read_text())
 
 
