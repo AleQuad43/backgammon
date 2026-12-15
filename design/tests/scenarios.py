@@ -1429,10 +1429,73 @@ def home_music(r):
     r.check(r.until(a, "MUSIC.state === 'running' && MUSIC.level > 0.4", 10), 'the note turns it on again', a)
 
 
+def dice_in_hand(r):
+    """Your throw, finger held on the board: the waiting dice gather round it and circle it; let go off the board they go
+    back, on the board they are thrown from where they are; a quick tap just throws; a second finger closing the board lets go."""
+    a = r.phone('A'); r.seed(a, gdoc(phase='roll', turn='A')); r.open(a); time.sleep(5); a.js(HEAR); a.tap(5, 5); time.sleep(0.5)
+    b = a.js("(function(){var q=document.getElementById('board').getBoundingClientRect();return [q.left,q.top,q.width,q.height]})()")
+    P = lambda u, w, i=0: {'x': b[0] + b[2] * u, 'y': b[1] + b[3] * w, 'id': i}
+    T = lambda t, *p: a.ws.call('Input.dispatchTouchEvent', type=t, touchPoints=list(p))
+    look = "(function(){var h=__T.HAND;return h&&{th:h.th,ds:h.ds.map(function(d){return [(d.x-__T.W*.6)/__T.L.ds,(d.y-__T.H*.55)/__T.L.ds]})}})()"
+    T('touchStart', P(.6, .55)); time.sleep(1.2); h1 = a.js(look); time.sleep(0.6); h2 = a.js(look)
+    far = [(x * x + y * y) ** .5 for x, y in (h1 or {'ds': []})['ds']]
+    r.check(len(far) == 2 and all(1.1 < f < 2.6 for f in far), 'held still: both dice round the finger (%s dice away)' % far, a)
+    r.check(bool(h1 and h2) and 0.8 < h2['th'] - h1['th'] < 3, 'and going round it, slowly', a)
+    r.check('shake' not in heard(a), 'without a rattle while the finger rests (%s)' % heard(a), a)
+    for i in range(1, 7): T('touchMove', {'x': b[0] + b[2] * .6, 'y': b[1] + b[3] * .55 + (b[1] + b[3] * .45 + 6) * i / 6}); time.sleep(0.03)
+    T('touchMove', {'x': b[0] + b[2] * .6, 'y': b[1] + b[3] + 8}); time.sleep(0.05); T('touchEnd'); time.sleep(1.5)
+    r.check(a.js("__T.G.phase === 'roll' && !__T.HAND && !__T.D.length"), 'let go off the board: nothing thrown, the dice are back', a)
+    # two fingers closing the board while the dice are in the hand
+    T('touchStart', P(.1, .5, 1)); time.sleep(0.5); T('touchStart', P(.1, .5, 1), P(.9, .5, 2))
+    for i in range(1, 13): T('touchMove', P(.1 + .3 * i / 12, .5, 1), P(.9 - .3 * i / 12, .5, 2)); time.sleep(0.03)
+    r.check(a.js('!!__T.FOLD && !__T.HAND'), 'a pinch closes the board instead', a)
+    for i in range(12, 0, -1): T('touchMove', P(.1 + .3 * i / 12, .5, 1), P(.9 - .3 * i / 12, .5, 2))
+    time.sleep(0.3); T('touchEnd'); time.sleep(1.2)
+    r.check(a.js("!__T.FOLD && __T.G.phase === 'roll' && __T.canThrow()"), 'and open again it is still your throw', a)
+    # thrown from the hand
+    a.js("""window.__from = null; (function w() { var h = __T.HAND, d = __T.D.filter(function (d) { return d.live; });
+      if (d.length) { __from = [window.__h, d.map(function (q) { return [q.x, q.y]; })]; return; } window.__h = h && h.ds.map(function (q) { return [q.x, q.y]; }); requestAnimationFrame(w); })(); 0""")
+    T('touchStart', P(.6, .55)); time.sleep(0.8); T('touchEnd'); time.sleep(0.4)
+    f = a.js('__from'); gap = max(abs(f[0][i][k] - f[1][i][k]) for i in (0, 1) for k in (0, 1)) if f and f[0] else None
+    r.check(gap is not None and gap < 130, 'let go on the board: thrown from the hand (%s px from it in a frame)' % gap, a)
+    r.check(r.until(a, "__T.G.phase === 'move'", 6) and not a.js('__T.HAND'), 'and the throw counts', a)
+    r.screen(a, 'after a throw from the hand'); close(a)
+    a = r.phone('A'); r.seed(a, gdoc(phase='roll', turn='A')); r.open(a); time.sleep(5)
+    a.tap(b[0] + b[2] * .7, b[1] + b[3] * .5)
+    r.check(r.until(a, "__T.G.phase === 'move'", 6), 'a quick tap throws as before', a)
+    close(a)
+
+
+def board_shut(r):
+    """The board closed by two hands, either half on top: the lid covers the other half to its edges, the clasp is down and
+    on the lid's edge, the words clear of it; and checkers on a point touch."""
+    for side, (dl, dr) in (('r', (.39, .30)), ('l', (.30, .39))):
+        a = r.phone('A'); r.seed(a, gdoc(phase='roll', turn='A')); r.open(a); time.sleep(5)
+        gaps = a.js("[2,3,5].map(function(n){return Math.abs(__T.posOf(8,1,n)[1]-__T.posOf(8,0,n)[1])/__T.L.r})")
+        r.check(max(gaps) <= 2.1 and abs(gaps[0] - gaps[1]) < .01, 'checkers on a point touch (%s radii apart)' % gaps, a)
+        b = a.js("(function(){var q=document.getElementById('board').getBoundingClientRect();return [q.left,q.top,q.width,q.height]})()")
+        P = lambda u, i: {'x': b[0] + b[2] * u, 'y': b[1] + b[3] * .5, 'id': i}
+        T = lambda t, *p: a.ws.call('Input.dispatchTouchEvent', type=t, touchPoints=list(p))
+        T('touchStart', P(.08, 1)); T('touchStart', P(.08, 1), P(.92, 2))
+        for i in range(1, 17): T('touchMove', P(.08 + dl * i / 16, 1), P(.92 - dr * i / 16, 2)); time.sleep(0.03)
+        time.sleep(0.4); T('touchEnd'); time.sleep(2)
+        q = a.js("""(function(){var F=__T.FOLD;if(!F)return null;var R=function(e){var q=e.getBoundingClientRect();return [q.left,q.top,q.right,q.bottom]};
+          var top=F.side==='r'?F.lleaf:F.leaf, under=F.side==='r'?F.fr:F.lh;
+          return {side:F.side,lk:F.lk,lid:R(top.querySelector('.bk')),under:R(under),cl:R(top.querySelector('.cl')),note:R(F.note.querySelector('small')),on:F.note.classList.contains('on')}})()""")
+        r.check(bool(q) and q['side'] == side and q['on'], 'shut, the %s half below, and asking' % side, a)
+        d = [q['under'][0] - q['lid'][0], q['under'][1] - q['lid'][1], q['lid'][2] - q['under'][2], q['lid'][3] - q['under'][3]]
+        r.check(all(-0.6 < x < 8 for x in d), 'the lid covers the other half, edge to edge (%s px over)' % [round(x, 1) for x in d], a)
+        c, l, n = q['cl'], q['lid'], q['note']
+        edge = c[2] - l[2] if side == 'r' else l[0] - c[0]
+        r.check(q['lk'] > .98 and 0 < edge < 6, 'the clasp is down, on the edge (%.1f px past it)' % edge, a)
+        r.check(n[2] < c[0] if side == 'r' else n[0] > c[2], 'the words are clear of the clasp', a)
+        close(a)
+
+
 SCENARIOS = [home_music, offer_carry, invite_new_match, invite_elsewhere, invite_old_friend, elo_after_match,offer_upright, offer_rotate_twice, open_variants, reopen_variants, wiped_pictures, rollout_variants, pinch_variants, rewind_move, rewind_mid_turn, rewind_computer, rewind_offered,
              double_take_back, double_too_late, double_reload, double_ahead, double_ahead_taken_back, double_after_own_throw, double_own_phone, double_computer, double_accounts, rollout_pace,
              undo_one_die, closed_out_skip, closed_out_double, closed_out_computer, computer_kept, end_card_challenge, end_always_seen,
-             rollout_hold, replay_hold, rollout_unspoiled, rollout_double, rollout_double_follow, rollout_left, dice_sounds, board_sounds]
+             rollout_hold, replay_hold, rollout_unspoiled, rollout_double, rollout_double_follow, rollout_left, dice_sounds, board_sounds, dice_in_hand, board_shut]
 
 if __name__ == '__main__':
     want = sys.argv[1:]

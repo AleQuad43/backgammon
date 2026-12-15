@@ -56,7 +56,8 @@ rewrite starts.
 ## The board
 - Landscape. Wooden board, rail on one side (switchable), score on the sky, names and avatars, match length.
 - Board sky follows the real time of day; turn change = the pools rotate half a turn.
-- Dice: tap or flick to throw, real physics, result obvious.
+- Dice: tap or flick to throw, real physics, result obvious. Hold a finger on the board and the dice
+  circle it, rattling as they knock together at a sharp turn; let go to throw them from there.
 - Moves: tap a checker = higher die first (tap the dice to swap order); drag lights up only reachable points; next-door
   points warn and snap to the good one. Highlights in sky colours, lifted above the board.
 - Undo: drag a moved checker back, or double tap it. A double tap takes back one die at a time, also when one checker
@@ -82,7 +83,8 @@ rewrite starts.
   goes in by itself when your turn comes, even if your phone is closed.
 - Until the other player has answered, you can always take your double back: drag it off the board, or tap it twice.
 - Receiving: the sky turns to you at once; a second later the die drifts slowly (under 3 s) from the rail onto the bar in the middle of the board. Nothing answers it until it has landed. Then pick it up: Pass comes out on the left, Take on the right; carry it about two points to one side, hold until the line under the word fills (a quarter of a second), let go. Short of that it slides back onto the bar. A tap, a flick or a touch elsewhere never answers. Same for the Computer's doubles.
-- Give up the match: pinch the board shut with two fingers; only then it asks "Give up the match?".
+- Give up the match: pinch the board shut with two fingers; only then it asks "Give up the match?". The lid covers
+  the other half edge to edge, and a brass clasp comes down on it.
 
 ## Rules (the Israeli friend's)
 - Single 1, gammon (mars) 2, backgammon 3.

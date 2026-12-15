@@ -436,6 +436,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 #gv .case { position: absolute; inset: 0; z-index: 4; perspective: 2600px; }
 #gv .case canvas { position: absolute; top: 0; height: 100%; display: block; }
 #gv .case .lh { left: 0; border-radius: 14px 0 0 14px; }
+#gv .case .lleaf .lh { width: 100%; }
 #gv .case .leaf { position: absolute; top: 0; bottom: 0; transform-origin: 0 50%; transform-style: preserve-3d; }
 #gv .case .fr { left: 0; width: 100%; border-radius: 0 14px 14px 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 #gv .case .shade { position: absolute; inset: 0; background: #1A0E05; opacity: 0; border-radius: inherit; pointer-events: none; }
@@ -443,7 +444,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 #gv .case .bk { position: absolute; inset: 0; transform: translateZ(calc(-1 * var(--T, 10px))) rotateY(180deg); backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 14px 0 0 14px;
   background: repeating-linear-gradient(92deg, rgba(90,70,54,0.18) 0 1px, transparent 1px 9px), repeating-linear-gradient(88deg, rgba(10,6,4,0.25) 0 2px, transparent 2px 17px), linear-gradient(160deg, #33271F, #2A2019 60%, #211913);
   box-shadow: 0 14px 30px rgba(30,18,8,0.35), inset 0 0 0 4px #2A2019, inset 0 0 0 5px rgba(230,211,166,.85), inset 0 0 0 6px #2A2019, inset 0 0 0 7px rgba(185,80,58,.85), inset 0 0 0 8px #2A2019, inset 0 0 0 9px rgba(230,211,166,.85); }
-#gv .case .bk b { position: absolute; left: -6px; top: 50%; width: 14px; height: 46px; margin-top: -23px; border-radius: 5px; background: linear-gradient(90deg, #C9A45C, #E8CF8E 50%, #A9843E); box-shadow: 0 2px 5px rgba(0,0,0,0.35); }
+#gv .case .bk .cl { position: absolute; left: -3px; top: 50%; height: 18%; width: auto; aspect-ratio: 31 / 64; transform: translateY(-50%); overflow: visible; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5)); }
 #gv .case .bk .shade { border-radius: 14px 0 0 14px; }
 /* Closing the board with two fingers to give up: same case, above everything on the board, asking once it is shut. */
 #gv .case.fold { z-index: 6; touch-action: none; }
@@ -452,17 +453,28 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 #gv .case .lleaf > .lh, #gv .case .lleaf > .shade { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 #gv .case .lleaf > .shade { border-radius: 14px 0 0 14px; }
 #gv .case .bk.bl { border-radius: 0 14px 14px 0; }
-#gv .case .bk.bl b { left: auto; right: -6px; }
+#gv .case .bk.bl .cl { left: auto; right: -3px; transform: translateY(-50%) scaleX(-1); }
 #gv .case .bk.bl .shade { border-radius: 0 14px 14px 0; }
 #gv .case.fold .note { z-index: 7; }
 /* the case's sides: ebonised wood with the pinstripes running along them */
 #gv .case .ed { position: absolute; display: block; pointer-events: none;
   background: linear-gradient(var(--ga, 0deg), transparent 30%, rgba(230,211,166,.85) 30% 36%, rgba(185,80,58,.85) 36% 42%, rgba(230,211,166,.85) 42% 48%, transparent 48%),
     repeating-linear-gradient(calc(var(--ga, 0deg) + 90deg), rgba(90,70,54,.25) 0 1px, transparent 1px 7px), linear-gradient(var(--ga, 0deg), #2E231C, #1A1310); }
-#gv .case .leaf .et, #gv .case .lleaf .et { left: 0; right: 0; top: 0; height: var(--T); transform-origin: 50% 0; transform: rotateX(-90deg); --ga: 0deg; }
-#gv .case .leaf .eb, #gv .case .lleaf .eb { left: 0; right: 0; bottom: 0; height: var(--T); transform-origin: 50% 100%; transform: rotateX(90deg); --ga: 180deg; }
-#gv .case .leaf .eo { right: 0; top: 0; bottom: 0; width: var(--T); transform-origin: 100% 50%; transform: rotateY(-90deg); --ga: 90deg; }
-#gv .case .lleaf .eo { left: 0; top: 0; bottom: 0; width: var(--T); transform-origin: 0 50%; transform: rotateY(90deg); --ga: 270deg; }
+#gv .case .et { left: 0; right: 14px; top: 0; height: var(--T); transform-origin: 50% 0; transform: rotateX(-90deg); --ga: 0deg; }
+#gv .case .eb { left: 0; right: 14px; bottom: 0; height: var(--T); transform-origin: 50% 100%; transform: rotateX(90deg); --ga: 180deg; }
+#gv .case .lleaf .et, #gv .case .lleaf .eb { left: 14px; right: 0; }
+#gv .case .eo, #gv .case .eh { top: 0; bottom: 0; width: var(--T); }
+#gv .case .eo { top: 14px; bottom: 14px; }
+#gv .case .leaf .eo, #gv .case .lleaf .eh { right: 0; transform-origin: 100% 50%; transform: rotateY(-90deg); --ga: 90deg; }
+#gv .case .lleaf .eo, #gv .case .leaf .eh { left: 0; transform-origin: 0 50%; transform: rotateY(90deg); --ga: 270deg; }
+/* the rounded corners: short flat walls round the curve (placed by caseEdges) */
+#gv .case .ec { height: var(--T); transform-origin: 50% 0; --ga: 0deg; }
+/* the clasp's tongue, hinged on the far edge: it stands out from the lid, then comes down over the other half (--lk 1) */
+#gv .case .hs { position: absolute; top: 50%; height: 11.5%; width: calc(var(--T) * 1.35); margin: 0; visibility: hidden; pointer-events: none; }
+#gv .case .hs svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#gv .case .leaf .hs { left: 100%; transform-origin: 0 50%; transform: translateY(-50%) translateZ(calc(-1 * var(--T))) rotateY(calc(var(--lk, 0) * -82deg)); }
+#gv .case .lleaf .hs { right: 100%; transform-origin: 100% 50%; transform: translateY(-50%) translateZ(calc(-1 * var(--T))) rotateY(calc(var(--lk, 0) * 82deg)); }
+#gv .case .lleaf .hs svg { transform: scaleX(-1); }
 #gv .note .ask button.keep { background: rgba(255,250,240,0.92); color: #3A2414; text-shadow: none; border-color: rgba(255,250,240,0.92); }
 #gv #scTo.saving::after { content: " · saving…"; }
 
@@ -1303,7 +1315,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     for (var a = 1; a <= 24; a++) {
       var v = sA ? b.pts[a] : -b.pts[25 - a]; if (!v) continue;
       var top = a >= 13, col = top ? a - 13 : 12 - a, n = Math.abs(v), x = colX(col) + pw / 2;
-      var sp = n > 1 ? Math.min(2.2 * r, (fh / 2 - 2 * r - 3) / (n - 1)) : 0;
+      var sp = n > 1 ? Math.min(2.02 * r, (fh / 2 - 2 * r - 3) / (n - 1)) : 0;
       for (var k = 0; k < n; k++) ck(v > 0 ? mt : 1 - mt, x, top ? y0 + r + 1 + k * sp : y0 + fh - r - 1 - k * sp);
     }
     /* on the bar: theirs above the middle, yours below */
@@ -2447,7 +2459,30 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   var CASE = { fresh: true, a: null };
   /* The case has depth: each leaf carries its three outer sides (top, bottom, far edge) as walls standing back from
      its face, and its back panel sits that far behind; they show while it turns. */
-  var EDGES = '<i class="ed et"></i><i class="ed eb"></i><i class="ed eo"></i>';
+  function caseEdges(left) {
+    var h = '<i class="ed et"></i><i class="ed eb"></i><i class="ed eo"></i><i class="ed eh"></i>', R = 14, N = 5, half = Math.PI / 4 / N, w = 2 * R * Math.sin(half) + 0.8, m = left ? -1 : 1;
+    for (var b = 0; b < 2; b++) for (var i = 0; i < N; i++) {
+      var f = (b ? 0 : -Math.PI / 2) + (2 * i + 1) * half, rr = R * Math.cos(half), px = m * (rr * Math.cos(f) - R), py = rr * Math.sin(f) + (b ? -R : R);
+      h += '<i class="ed ec" style="width:' + w.toFixed(2) + 'px;margin-left:' + (-w / 2).toFixed(2) + 'px;left:' + (left ? 0 : 100) + '%;top:' + (b * 100) + '%;transform:translate(' + px.toFixed(2) + 'px,' + py.toFixed(2) + 'px) rotateZ(' + (m * (f * 180 / Math.PI + 90)).toFixed(2) + 'deg) rotateX(-90deg)"></i>';
+    }
+    return h + '<span class="hs">' + TONGUE + '</span>';
+  }
+  /* The clasp: an aged brass plate screwed to the lid, with a tongue hinged on the edge that folds down over the other
+     half once the case is shut. */
+  var BRASS = '<defs><linearGradient id="brs" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#E6CF96"/><stop offset=".4" stop-color="#C2A05C"/><stop offset="1" stop-color="#7E6233"/></linearGradient>' +
+    '<linearGradient id="brk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6B5228"/><stop offset=".45" stop-color="#F1DFAE"/><stop offset="1" stop-color="#7A5E30"/></linearGradient></defs>';
+  var CLASP = '<svg class="cl" viewBox="-3 0 31 64">' + BRASS +
+    '<path d="M0 5H8C11 5 11.5 7 11.5 10C11.5 18 21 21 26.5 32C21 43 11.5 46 11.5 54C11.5 57 11 59 8 59H0Z" fill="url(#brs)" stroke="#4A3717" stroke-width=".9"/>' +
+    '<path d="M2 7.2H7.6C9.2 7.2 9.4 8.4 9.4 10.4C9.4 19.4 18.6 22.6 23.6 32C18.6 41.4 9.4 44.6 9.4 53.6C9.4 55.6 9.2 56.8 7.6 56.8H2" fill="none" stroke="#FFF1C8" stroke-opacity=".45" stroke-width=".7"/>' +
+    [[5.6, 11.5, 35], [5.6, 52.5, -20], [17, 32, 70]].map(function (q) { return '<g transform="translate(' + q[0] + ' ' + q[1] + ') rotate(' + q[2] + ')"><circle r="2.5" fill="#B8965A" stroke="#4A3717" stroke-width=".6"/><path d="M-1.9 0H1.9" stroke="#3B2A10" stroke-width=".9"/></g>'; }).join('') +
+    [17, 27.2, 37.4].map(function (y) { return '<rect x="-3" y="' + y + '" width="6" height="9.4" rx="1.6" fill="url(#brk)" stroke="#4A3717" stroke-width=".6"/>'; }).join('') + '</svg>';
+  var TONGUE = '<svg viewBox="0 0 26 40" preserveAspectRatio="none">' + BRASS + '<path d="M0 3H12C20 3 25 11 25 20C25 29 20 37 12 37H0Z" fill="url(#brs)" stroke="#4A3717" stroke-width=".9"/>' +
+    '<rect x="11" y="13" width="5.4" height="14" rx="2.7" fill="#2A1D0C"/><rect x="12.6" y="16" width="2.2" height="8" rx="1.1" fill="#E6CF96"/></svg>';
+  /* The tray makes the right half wider than the left. A half shows its playing side up to 90° and its back after that, so
+     as it turns over it quietly takes the width of the half it comes down on, and the two meet edge to edge at any angle
+     (the widths of two halves adding up to 180° are always equal). */
+  function leafW(own, other, deg) { var u = Math.max(0, Math.min(1, (deg - 45) / 90)); return own + (other - own) * u * u * (3 - 2 * u); }
+  function claspAt(leaf, deg, lk) { var h = leaf.querySelector('.hs'); h.style.visibility = deg > 90 ? 'visible' : 'hidden'; h.style.setProperty('--lk', lk.toFixed(3)); }
   var SHUT = 0.9; /* the fraction of a closing (ease in and out) after which the halves look shut: the last degree */
   function caseT() { return Math.round(Math.max(8, Math.min(W, H) * 0.045)); }
   function caseFold() {
@@ -2456,7 +2491,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (CASE.a) return; /* already folding: the leaves will show the new board when they open */
     var hinge = L.barX + L.bw / 2, wrap = $('wrap'), el = document.createElement('div');
     el.className = 'case';
-    el.innerHTML = '<canvas class="lh"></canvas><div class="leaf"><canvas class="fr"></canvas><i class="shade"></i>' + EDGES + '<div class="bk"><b></b><i class="shade"></i></div></div>';
+    el.innerHTML = '<canvas class="lh"></canvas><div class="leaf"><canvas class="fr"></canvas><i class="shade"></i>' + caseEdges() + '<div class="bk">' + CLASP + '<i class="shade"></i></div></div>';
     el.style.setProperty('--T', caseT() + 'px');
     wrap.appendChild(el);
     var lh = el.querySelector('.lh'), leaf = el.querySelector('.leaf'), fr = el.querySelector('.fr'), sh = el.querySelectorAll('.shade');
@@ -2481,7 +2516,10 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     (function st(now) {
       var ms = reduce ? T[3] : now - t0, deg = angle(ms), k = Math.sin(-deg * Math.PI / 180);
       if (ms >= T[1]) snap(); /* closed or opening: show the board as it is now */
+      leaf.style.width = leafW(W - hinge, hinge, -deg).toFixed(2) + 'px';
       leaf.style.transform = 'rotateY(' + deg.toFixed(2) + 'deg)';
+      /* the clasp comes down as the halves meet, and is lifted just before they part */
+      claspAt(leaf, -deg, openOnly ? 0 : gentle(Math.max(0, Math.min(1, (ms - T[1] * SHUT) / 130, (T[2] + 60 - ms) / 110))));
       sh[0].style.opacity = (deg > -90 ? 0.45 * k : 0).toFixed(3); sh[1].style.opacity = (deg <= -90 ? 0.35 * k : 0).toFixed(3);
       if (ms < T[3]) { requestAnimationFrame(st); return; }
       cv.style.visibility = ''; lh.remove(); leaf.remove();
@@ -2535,9 +2573,9 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     var r = L.r;
     if (typeof loc === 'number') {
       var co = colOf(loc), cx = colX(co[0]) + L.pw / 2, maxLen = L.fh / 2 - L.ds / 2 - 6; /* tall stacks stop short of the dice strip down the middle */
-      /* a checker shows its turned side below its face, so neighbours sit a touch more than a diameter apart and
-         never overlap; only a stack too tall for the point closes up */
-      var sp = n <= 1 ? 0 : Math.min(2.2 * r, (maxLen - 2 * r) / (n - 1));
+      /* neighbours always touch: a checker is drawn 2.16 r tall (its turned side shows below its face) and its worn rim
+         is not quite round, so they sit a hair closer than that; a stack too tall for the point closes up further */
+      var sp = n <= 1 ? 0 : Math.min(2.02 * r, (maxLen - 2 * r) / (n - 1));
       return [cx, co[1] ? L.y0 + r + i * sp : L.y0 + L.fh - r - i * sp];
     }
     var bx0 = L.barX + L.bw / 2, sp2 = Math.min(2 * r - 4, (L.fh / 2 - 2 * r - 10) / Math.max(1, n - 1));
@@ -2701,7 +2739,10 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     for (var i = 0; i < n; i++) {
       var x = from ? from.x : (side === ME ? R.x1 - 24 : R.x0 + 24), y = from ? from.y + i * 10 : (side === ME ? L.y0 + L.fh - 30 - i * 40 : L.y0 + 30 + i * 40);
       var vx = from ? from.vx * (1 + (i ? 0.12 : -0.08)) : dir * (650 + Math.random() * 350), vy = from ? from.vy + (i ? 60 : -60) : -dir * (180 + Math.random() * 260) * (i ? 0.6 : 1);
-      D.push(newDie(side, rnd6(), x, y, vx, vy));
+      var h = from && from.dice && from.dice[i]; /* out of the hand: each from where it was going round the finger */
+      var d = h ? newDie(side, rnd6(), h.x, h.y, h.vx, h.vy) : newDie(side, rnd6(), x, y, vx, vy);
+      if (h) { d.a = h.a; d.face = h.face; }
+      D.push(d);
     }
     G.throwCb = cb; G.rolling = true; SFX.thrown(D.slice(-n));
   }
@@ -2800,9 +2841,9 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     ctx.restore();
   }
   function ghosts() {
-    if (!canThrow()) return [];
+    if (!canThrow() || HAND) return [];
     var n = G.phase === 'opening' ? 1 : 2, R = region(ME), sp = L.ds + 8, out = [];
-    var gu = GIN && n === 2 ? (performance.now() - GIN.t0) / 750 : 1, ge = ease(Math.min(1, Math.max(0, gu)));
+    var gu = GIN && GIN.from.length === n ? (performance.now() - GIN.t0) / 750 : 1, ge = ease(Math.min(1, Math.max(0, gu)));
     if (gu >= 1) GIN = null;
     for (var i = 0; i < n; i++) {
       var gs = diceSlot(R, i, n), g = { side: ME, x: gs[0], y: gs[1] + Math.sin(ghostT * 2 + i) * 2.5, a: Math.sin(ghostT * 1.3 + i * 2) * 0.08, settled: true };
@@ -2811,6 +2852,71 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       out.push(g);
     }
     return out;
+  }
+
+  /* ---------- Your dice round your finger before the throw ----------
+     While a finger is held on the board and it's yours to throw, the waiting dice lift off the wood, gather round it and
+     go round it, unhurried; the faster the finger moves the quicker they turn, and they trail a little behind it, having
+     weight. At a sharp turn of the finger they swing in and knock together: that is the rattle you hear, and the faces
+     change with it. Letting go throws them from where they are. Let go off the board (or the phone takes the touch away)
+     and they glide back to their place. A quick tap never picks them up. */
+  var HAND = null;
+  function handUp(q, now) {
+    var g = ghosts(); if (!g.length || NOTE.on) return;
+    var R = Math.max(L.ds * 1.5, 40);
+    HAND = { x: q.x, y: q.y, v: 0, w: 0, R: R, R0: R, vR: 0, t0: now, th: Math.atan2(g[0].y - q.y, g[0].x - q.x), hit: 0, snd: false, faceT: 0,
+      ds: g.map(function (d) { return { side: ME, x: d.x, y: d.y, sx: d.x, sy: d.y, a: d.a, va: 0, vx: 0, vy: 0, face: rnd6(), settled: false, held: true }; }) };
+    GIN = null;
+  }
+  function handTurn(d) { var f = rnd6(); d.face = f === d.face ? f % 6 + 1 : f; }
+  function handStep(o, q, dt, now) {
+    var ox = o.x, oy = o.y, k = 1 - Math.exp(-dt * 20), n = o.ds.length;
+    o.x += (q.x - o.x) * k; o.y += (q.y - o.y) * k;
+    o.v += (Math.hypot(o.x - ox, o.y - oy) / dt - o.v) * (1 - Math.exp(-dt * 9));
+    o.w += ((reduce ? 0 : 2.5 + Math.min(6, o.v / 110)) - o.w) * (1 - Math.exp(-dt * 4)); /* radians a second: a turn in 2.5 s at rest */
+    o.th += o.w * dt;
+    o.vR += ((o.R0 * (1 + Math.min(0.22, o.v / 3500)) - o.R) * 190 - o.vR * 17) * dt; o.R += o.vR * dt;
+    var close = n > 1 ? L.ds * 0.6 : L.ds * 0.9; /* two dice meet; one alone meets the finger */
+    if (o.R < close) {
+      o.R = close; o.vR = Math.abs(o.vR) * 0.3;
+      if (o.hit) { SFX.play('shake', o.hit); o.hit = 0; o.ds.forEach(function (d) { handTurn(d); d.va += (Math.random() - 0.5) * 14; }); }
+    }
+    var u = ease(Math.min(1, (now - o.t0) / 260)), h = L.ds / 2 + 3;
+    o.ds.forEach(function (d, i) {
+      var a = o.th + i * 2 * Math.PI / n, px = d.x, py = d.y;
+      d.x = Math.max(h, Math.min(W - h, d.sx + (o.x + Math.cos(a) * o.R - d.sx) * u)); d.y = Math.max(h, Math.min(H - h, d.sy + (o.y + Math.sin(a) * o.R - d.sy) * u));
+      d.vx = (d.x - px) / dt; d.vy = (d.y - py) / dt;
+      d.a += (o.w * 0.8 + d.va) * dt; d.va *= Math.exp(-5 * dt);
+    });
+    /* carried along fast, they tumble as they go */
+    if (o.v > 260 && now - o.faceT > 130) { o.faceT = now; handTurn(o.ds[Math.floor(Math.random() * n)]); }
+  }
+  /* each frame: pick them up once the finger has stayed or moved, carry them, or put them back */
+  function handTick(now, dt) {
+    if (flick && !HAND && canThrow() && (flick.moved || now - flick.t0 > 130)) handUp(flick, now);
+    if (!HAND) return;
+    if (!canThrow()) { HAND = null; return; }
+    if (!flick) { GIN = { t0: performance.now(), from: HAND.ds.map(function (d) { return [d.x, d.y]; }), spin: 0.6 }; HAND = null; return; }
+    if (!HAND.snd && now - HAND.t0 > 90) { HAND.snd = true; SFX.hand(true); }
+    for (var n = Math.max(1, Math.ceil(dt / 0.008)), i = 0; i < n; i++) handStep(HAND, flick, dt / n, now);
+    HAND.ds.forEach(function (d) { drawDie(d, now, false); });
+  }
+  /* The finger let go on the board: the dice leave with its speed, each keeping a little of its own turn round it. A hand
+     that had stopped tosses them gently toward the middle of the board. */
+  function handThrow(f) {
+    var hd = HAND, h = f.hist, b = h[h.length - 1], i = h.length - 1; HAND = null;
+    while (i > 0 && b.t - h[i - 1].t < 100) i--;
+    if (i === h.length - 1 && i > 0) i--;
+    var a = h[i], dt = Math.max(0.016, (b.t - a.t) / 1000), vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt, sp = Math.hypot(vx, vy);
+    if (performance.now() - b.t > 110 || sp < 60) {
+      var mx = L.barX + L.bw / 2 - b.x, my = (L.mid - b.y) * 0.6, m = Math.hypot(mx, my); if (Math.abs(mx) < W * 0.12) { mx = -W * 0.3; m = Math.hypot(mx, my); }
+      vx = mx / m * 620; vy = my / m * 620;
+    } else { var k = sp < 300 ? 300 / sp : sp > 1500 ? 1500 / sp : 1; vx *= k; vy *= k; }
+    var e = L.ds / 2 + 3, R = play();
+    myThrow({ x: b.x, y: b.y, vx: vx, vy: vy, dice: hd.ds.map(function (d, j) {
+      var t = hd.th + j * 2 * Math.PI / hd.ds.length, own = Math.min(160, hd.w * hd.R * 0.6);
+      return { x: Math.max(R.x0 + e, Math.min(R.x1 - e, d.x)), y: Math.max(L.y0 + e, Math.min(L.y0 + L.fh - e, d.y)), vx: vx - Math.sin(t) * own, vy: vy + Math.cos(t) * own, a: d.a, face: d.face };
+    }) });
   }
 
   /* ---------- sounds: the real board, recorded ---------- */
@@ -2885,12 +2991,13 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       },
       /* every die has stopped: whatever is left of the throw dies away */
       still: function () { if (roll && ac) { roll.gain.setTargetAtTime(0, ac.currentTime + 0.05, 0.09); roll = null; } },
-      /* dice in the hand follow the finger: q keeps where it last turned. A click at each sharp turn. */
-      shake: function (q, x, y) {
+      /* dice in the hand follow the finger: q keeps where it last turned. A click at each sharp turn,
+         or met(volume) when the dice on screen have to come together first. */
+      shake: function (q, x, y, met) {
         var s = q.shk || (q.shk = { x: x, y: y, dx: 0, dy: 0, t: 0 }), dx = x - s.x, dy = y - s.y, m = Math.hypot(dx, dy), now = performance.now();
         if (m < 7) return;
         dx /= m; dy /= m;
-        if (dx * s.dx + dy * s.dy < -0.2 && now - s.t > 55) { play('shake', Math.min(1, 0.5 + m / 60)); s.t = now; }
+        if (dx * s.dx + dy * s.dy < -0.2 && now - s.t > 55) { var v = Math.min(1, 0.5 + m / 60); if (met) met(v); else play('shake', v); s.t = now; }
         s.x = x; s.y = y; s.dx = dx; s.dy = dy;
       },
       /* dice gathered up by the hand, or put down again */
@@ -3207,6 +3314,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       D.forEach(function (d) { if (d.live) drawDie(d, now, false); });
       passTick(now);
       var gh = NOTE.on ? [] : ghosts(); gh.forEach(function (g) { drawDie(g, now, true); });
+      handTick(now, Math.min(0.1, Math.max(0.001, (now - last0) / 1000)));
       PASSD.forEach(function (p) { if (p.over && !p.down && now - p.over >= 260) { p.down = true; SFX.knock(300); } }); /* down again past the bar */
       if (draggedId >= 0) drawChecker(ck[draggedId], drag.x, drag.y, true);
       drawOffer(now);
@@ -3278,7 +3386,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (G.auto || G.asking || G.phase === 'auto') return;
     if (NOTE.on) hideNote();
     if (canThrow()) {
-      flick = { hist: [{ x: x, y: y, t: performance.now() }], x0: x, y0: y }; return;
+      flick = { hist: [{ x: x, y: y, t: performance.now() }], t0: performance.now(), x0: x, y0: y, x: x, y: y, moved: false }; return;
     }
     if (G.turn === ME && G.phase === 'roll' && myQueued()) { say('Your double is going in. Drag it back if you’d rather throw.'); armCheck(); return; }
     /* their double: only the die itself answers it (see offerGrab); a touch anywhere else says how */
@@ -3312,7 +3420,11 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       if (BH.on) { sideDrag(e.clientX); return; }
       if (Math.hypot(p[0] - BH.x, p[1] - BH.y) > 10) BH = null;
     }
-    if (flick) { SFX.shake(flick, p[0], p[1]); flick.hist.push({ x: p[0], y: p[1], t: performance.now() }); if (flick.hist.length > 6) flick.hist.shift(); return; }
+    if (flick) {
+      flick.x = p[0]; flick.y = p[1]; if (Math.hypot(p[0] - flick.x0, p[1] - flick.y0) > 10) flick.moved = true;
+      if (HAND) SFX.shake(flick, p[0], p[1], function (v) { HAND.hit = v; HAND.vR = Math.min(HAND.vR, -HAND.R0 * 22); }); /* they swing in and knock */
+      flick.hist.push({ x: p[0], y: p[1], t: performance.now() }); if (flick.hist.length > 6) flick.hist.shift(); return;
+    }
     if (hold) {
       if (!hold.slide) { if (Math.hypot(p[0] - hold.x, p[1] - hold.y) > 10) hold = null; }
       else { hold.k = Math.max(0, Math.min(1, (p[0] - hold.x) / SLIDE_W)); placeSlide(); paintSky(skyA + 2 * Math.PI * ease(hold.k)); }
@@ -3333,6 +3445,11 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (pass) { dropDice(false); return; }
     if (flick) {
       var f = flick, h = f.hist; flick = null;
+      if (HAND) {
+        var lp = h[h.length - 1];
+        if (lp.x < 0 || lp.x > W || lp.y < 0 || lp.y > H) { say('Let go on the board to throw.'); return; } /* the dice glide back (handTick) */
+        handThrow(f); return;
+      }
       var a = h[0], b = h[h.length - 1], dt = Math.max(0.016, (b.t - a.t) / 1000), vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt, sp = Math.hypot(vx, vy);
       /* A tap on your half throws. A swipe can start anywhere and throws when it ends on the board. */
       if (Math.hypot(b.x - f.x0, b.y - f.y0) < 10) { var Rg = play(); if (f.x0 > Rg.x0 && f.x0 < Rg.x1) myThrow(null); return; }
@@ -3933,15 +4050,15 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (lastTap) { clearTimeout(lastTap.tm); lastTap = null; }
     var hinge = L.barX + L.bw / 2, el = document.createElement('div');
     el.className = 'case fold';
-    el.innerHTML = '<div class="lleaf"><canvas class="lh"></canvas><i class="shade"></i>' + EDGES + '<div class="bk bl"><b></b><i class="shade"></i></div></div>' +
-      '<div class="leaf"><canvas class="fr"></canvas><i class="shade"></i>' + EDGES + '<div class="bk"><b></b><i class="shade"></i></div></div><div class="note" hidden></div>';
+    el.innerHTML = '<div class="lleaf"><canvas class="lh"></canvas><i class="shade"></i>' + caseEdges(true) + '<div class="bk bl">' + CLASP + '<i class="shade"></i></div></div>' +
+      '<div class="leaf"><canvas class="fr"></canvas><i class="shade"></i>' + caseEdges() + '<div class="bk">' + CLASP + '<i class="shade"></i></div></div><div class="note" hidden></div>';
     el.style.setProperty('--T', caseT() + 'px');
     $('wrap').appendChild(el);
     var F = FOLD = { el: el, lh: el.querySelector('.lh'), lleaf: el.querySelector('.lleaf'), leaf: el.querySelector('.leaf'), fr: el.querySelector('.fr'),
       lsh: el.querySelectorAll('.lleaf .shade'), sh: el.querySelectorAll('.leaf .shade'), note: el.querySelector('.note'),
       hinge: hinge, l: pc.l, r: pc.r, rl: Math.max(40, hinge - Math.max(0, PTS[pc.l].x0)), rr: Math.max(40, Math.min(W, PTS[pc.r].x0) - hinge), /* a finger beyond the board's edge counts from the edge */
-      al: 0, ar: 0, wl: 0, wr: 0, side: 'l', live: true, tw: null, snapped: false, down: false };
-    F.lh.style.width = hinge + 'px'; F.lleaf.style.width = hinge + 'px'; F.leaf.style.left = hinge + 'px'; F.leaf.style.width = (W - hinge) + 'px';
+      al: 0, ar: 0, wl: 0, wr: 0, side: 'l', live: true, tw: null, snapped: false, down: false, lk: 0, shut: false }; /* shut: the clasp is down */
+    F.lleaf.style.width = hinge + 'px'; F.leaf.style.left = hinge + 'px'; F.leaf.style.width = (W - hinge) + 'px';
     var cf = $('cubeFloat'); if (!cf.hidden) { F.cube = true; cf.style.visibility = 'hidden'; }
     /* once it's shut and asking: buttons answer, a tap anywhere else opens it again */
     el.addEventListener('pointerdown', function () { F.down = true; });
@@ -3964,6 +4081,9 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       } else if (F.live) { F.al += (F.wl - F.al) * 0.4; F.ar += (F.wr - F.ar) * 0.4; }
       if (FOLD !== F) return;
       var kl = Math.sin(F.al * Math.PI / 180), kr = Math.sin(F.ar * Math.PI / 180);
+      var wl = leafW(F.hinge, W - F.hinge, F.al), wr = leafW(W - F.hinge, F.hinge, F.ar), tk = reduce ? 1 : 1 - Math.exp(-Math.min(50, now - (F.tk || now)) / 60); F.tk = now;
+      F.lleaf.style.width = wl.toFixed(2) + 'px'; F.lleaf.style.left = (F.hinge - wl).toFixed(2) + 'px'; F.leaf.style.width = wr.toFixed(2) + 'px';
+      F.lk += ((F.shut ? 1 : 0) - F.lk) * tk; claspAt(F.lleaf, F.al, F.lk); claspAt(F.leaf, F.ar, F.lk);
       F.lleaf.style.transform = 'rotateY(' + F.al.toFixed(2) + 'deg)';
       F.leaf.style.transform = 'rotateY(' + (-F.ar).toFixed(2) + 'deg)';
       /* the half lifted further is the one that comes over the other */
@@ -3990,7 +4110,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     F.wl = wl; F.wr = wr;
   }
   function foldTo(l, r, dur, ez, done) { var F = FOLD; if (!F) return; F.tw = { l0: F.al, r0: F.ar, l1: l, r1: r, t0: performance.now(), dur: reduce ? 1 : dur, ease: ez, done: done }; }
-  function foldOpen(dur, done) { foldTo(0, 0, dur, easeOut, done); }
+  function foldOpen(dur, done) { if (FOLD) FOLD.shut = false; foldTo(0, 0, dur, easeOut, done); }
   var easeIn = function (u) { return u * u * u; }, easeOut = function (u) { return 1 - Math.pow(1 - u, 3); }, easeInOut = function (u) { return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
   function foldLetGo() {
     var F = FOLD; F.live = false;
@@ -4005,12 +4125,13 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   }
   function foldAsk() {
     var F = FOLD; if (!F) return;
+    F.shut = true;
     if (!canForfeit()) { foldOpen(420, function () { foldEnd(); turnHooks(); }); return; }
     if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
     var c = forfeitCost(), n = F.note;
     n.innerHTML = 'Give up the match?<small>' + esc(costText(c)) + '</small><div class="ask"><button data-g="1">Give up</button><button data-g="0" class="keep">Play on</button></div>';
     var lx = F.side === 'l' ? 0 : F.hinge, lw = F.side === 'l' ? F.hinge : W - F.hinge;
-    n.style.left = (lx + lw / 2) + 'px'; n.style.top = (H / 2) + 'px'; n.style.width = Math.round(lw - 64) + 'px';
+    n.style.left = (lx + lw / 2) + 'px'; n.style.top = (H / 2) + 'px'; n.style.width = Math.round(lw - 104) + 'px';
     n.hidden = false; requestAnimationFrame(function () { n.classList.add('on'); });
     F.askT = performance.now();
   }
