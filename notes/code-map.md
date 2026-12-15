@@ -45,8 +45,8 @@ Read one section: Read(file, offset=start, limit=end-start+1). One function: gre
 - 4118–4312 Opening roll between phones; seats, test store, connecting: applyOpening duoOpenThrow settleSync checkOpening setNames joinDuo resync leaveDuo pickSeat mockDb connect
 - 4313–4355 start: start goFull onFullChange
 
-## design/app_shell.html — home (orbs), friend card, invitations, avatar editor, accounts; the board is pasted in by build_app.py (1539 lines)
-5–311 CSS · 312–324 script · 348–350 script · 373–1538 script
+## design/app_shell.html — home (orbs), friend card, invitations, avatar editor, accounts; the board is pasted in by build_app.py (1559 lines)
+5–311 CSS · 312–324 script · 348–350 script · 373–1558 script
 - 6–22 (start of the CSS)
 - 23–245 home
 - 246–251 music switch: a small note, top right (beside the cog, where there is…
@@ -59,12 +59,12 @@ Read one section: Read(file, offset=start, limit=end-start+1). One function: gre
 - 652–756 the board in a friend's card: the real position, drawn small, on the…: miniCk miniGrain drawMini paintCard
 - 757–829 your colour for a new match: colourHint colourRow pickColour colourSpins showPlayer refreshCard
 - 830–859 new game sheet: lvHint saveNg window.ngPrefs toHint sheetHTML openSheet
-- 860–900 home music: Nolf's guitar
-- 901–951 opening a board: openGame firstOther whenBoard
-- 952–1020 your checker: one screen, no scrolling: openEditor closeEditor edStage edDraw edSwatches
-- 1021–1142 the orbs: each friend floats at their Elo; the height is a water surface: xOf starLabel addStar syncStars online markOrbs eloFrac yOf buildRanks eloRange worldH clampPan layoutB drawPoints restX
-- 1143–1370 your move: the checker flips over like a real disc: flipFrame tex flipStep skyB smoothstep step panStep rubber endPan loopB
-- 1371–1537 accounts: name, email and a 4-digit PIN. Forgot it? Firebase emails a…: window.onMatchEnd window.onEndSeen
+- 860–920 music: Nolf's guitar
+- 921–971 opening a board: openGame firstOther whenBoard
+- 972–1040 your checker: one screen, no scrolling: openEditor closeEditor edStage edDraw edSwatches
+- 1041–1162 the orbs: each friend floats at their Elo; the height is a water surface: xOf starLabel addStar syncStars online markOrbs eloFrac yOf buildRanks eloRange worldH clampPan layoutB drawPoints restX
+- 1163–1390 your move: the checker flips over like a real disc: flipFrame tex flipStep skyB smoothstep step panStep rubber endPan loopB
+- 1391–1557 accounts: name, email and a 4-digit PIN. Forgot it? Firebase emails a…: window.onMatchEnd window.onEndSeen
 
 ## design/checkers.html — the checker workshop (materials, faces, inlays, wear) (499 lines)
 9–46 CSS · 70–497 script
@@ -77,7 +77,7 @@ Read one section: Read(file, offset=start, limit=end-start+1). One function: gre
 - 445–496 canvases: prep feltWood ageName stage render $ mini opt buttons shelf randomChecker
 
 ## design/tests/scenarios.py — real-phone scenarios, run by name: python3 design/tests/scenarios.py NAME
-- 1406 home_music — Nolf's guitar behind the home screen: from the first touch, not over a board, and the switch is…
+- 1406 home_music — Nolf's guitar: home from the first touch, one of two softer pieces over a board, and the switch…
 - 1217 offer_carry — Nolf doubles Quad: nothing answers it while it arrives; a tap, a short carry or a flick don't;…
 - 267 invite_new_match — With accounts: Quad and Nolf have never played. Quad opens Nolf's card and taps Play. Nolf's…
 - 323 invite_elsewhere — An invitation open on this phone is accepted on the player's other device: the card goes here…

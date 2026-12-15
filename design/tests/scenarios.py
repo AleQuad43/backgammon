@@ -1258,7 +1258,7 @@ def offer_carry(r):
 # ---------- sounds ----------
 # heard: the board's sounds only (each starts at its cut in sounds.wav; the home music starts at its beginning)
 HEAR = """window.__heard = []; (function () { var P = AudioBufferSourceNode.prototype, st = P.start; P.start = function (w, o, l) {
-  if (o != null) window.__heard.push([performance.now() + (w ? (w - this.context.currentTime) * 1000 : 0), o, l || 0, window.__probe ? window.__probe() : null]); return st.apply(this, arguments); }; })(); 0"""
+  if (o != null && !this.__music) window.__heard.push([performance.now() + (w ? (w - this.context.currentTime) * 1000 : 0), o, l || 0, window.__probe ? window.__probe() : null]); return st.apply(this, arguments); }; })(); 0"""
 SOUNDS = json.loads((pathlib.Path(__file__).resolve().parent.parent / 'sounds' / 'sounds.json').read_text())
 
 
@@ -1404,7 +1404,7 @@ def dice_sounds(r):
 
 
 def home_music(r):
-    """Nolf's guitar behind the home screen: from the first touch, not over a board, and the switch is remembered."""
+    """Nolf's guitar: home from the first touch, one of two softer pieces over a board, and the switch is remembered."""
     tap = lambda p, x, y: [p.ws.call('Input.dispatchTouchEvent', type=t, touchPoints=q) for t, q in (('touchStart', [{'x': x, 'y': y}]), ('touchEnd', []))]
     a = r.phone('A', True); a.js("localStorage.removeItem('bgMusic')"); a.go(APP + '?mock&t=%d' % (time.time() * 1000)); time.sleep(1)
     r.check(a.js('MUSIC.state') == 'none', 'silent until the first touch', a)
@@ -1412,12 +1412,15 @@ def home_music(r):
     r.check(r.until(a, "MUSIC.loaded && MUSIC.state === 'running' && MUSIC.level > 0.4", 10), 'a touch starts it, quietly rising to %.2f' % a.js('MUSIC.level'), a)
     xy = a.js("(function(){var q=document.getElementById('mus').getBoundingClientRect();return [q.left+q.width/2,q.top+q.height/2]})()")
     r.check(a.js("!!document.elementFromPoint(%f,%f).closest('#mus')" % tuple(xy)), 'the note is free to be tapped', a)
-    a.size(False); r.seed(a, gdoc(phase='roll', turn='A', by='B')); r.open(a)
-    r.check(r.until(a, "MUSIC.level < 0.02 && MUSIC.state === 'suspended'", 6), 'a board opens: it fades away and rests', a)
-    tap(a, 5, 5); time.sleep(0.6)
-    r.check(a.js('MUSIC.state') == 'suspended', 'a touch on the board doesn’t start it again', a)
-    a.js('BG.close()'); a.size(True)
-    r.check(r.until(a, "MUSIC.state === 'running' && MUSIC.level > 0.4", 8), 'back home it goes on', a)
+    a.size(False); r.seed(a, gdoc(phase='roll', turn='A', by='B'))
+    for n, rnd in (('game2', 0.9), ('game1', 0.1)):
+        a.js('Math.random = function () { return %s; }; 0' % rnd); r.open(a)
+        r.check(r.until(a, "MUSIC.track === '%s' && MUSIC.level > 0.25" % n, 12) and a.js('MUSIC.level') < 0.32,
+                'a board opens: the home piece gives way to %s, softer (%.2f)' % (n, a.js('MUSIC.level')), a)
+        a.js('BG.close()'); a.size(True)
+        r.check(r.until(a, "MUSIC.track === 'home' && MUSIC.state === 'running' && MUSIC.level > 0.4", 8), 'back home the home piece goes on', a)
+        a.size(False)
+    a.size(True)
     xy = a.js("(function(){var q=document.getElementById('mus').getBoundingClientRect();return [q.left+q.width/2,q.top+q.height/2]})()")
     tap(a, *xy)
     r.check(r.until(a, "MUSIC.state === 'suspended'", 6) and a.js("document.getElementById('mus').getAttribute('aria-checked')") == 'false', 'the note turns it off', a)

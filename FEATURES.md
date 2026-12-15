@@ -111,8 +111,9 @@ rewrite starts.
 - Showing who is online.
 - Open to everybody, not only friends (not for now).
 - Way later: photograph or film your own physical board and upload it into the app.
-- Music: Nolf's guitar behind the home screen, quiet; it fades away when a board opens. A small note, top right, turns
-  it off (the phone remembers).
+- Music: Nolf's guitar. Behind the home screen one piece, quiet, going on where it stopped; behind a board one of two
+  other pieces, at random each time a board opens, softer still (when it ends, again one at random). The two fade
+  across. A small note, top right of the home, turns all music off (the phone remembers).
 
 ## Test kit (stays)
 - design/tests: two-phone scenarios, whole-match simulator, end-of-game and fixes pages, static check. Run before

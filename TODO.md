@@ -70,5 +70,5 @@ Still to do:
 - [ ] Photograph or film your own physical board with the phone camera and upload it into the app.
 
 ## Low priority
-- [ ] More music by Nolf (other pieces for the home screen). When the notifications cog ships, consider moving the
+- [ ] More music by Nolf (more pieces for home and board; game volume, now 0.3 against 0.5 at home, by ear). When the notifications cog ships, consider moving the
       music switch into its panel.

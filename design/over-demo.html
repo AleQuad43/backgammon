@@ -1454,35 +1454,54 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     requestAnimationFrame(function () { requestAnimationFrame(function () { s.classList.add('open'); sh.classList.add('open'); }); });
   }
 
-  /* ---------- home music: Nolf's guitar ---------- */
-  /* Plays round and round behind the home screen, quietly; fades away when a board opens (there only the real board is
-     heard) and goes on from the same note back home. Like any sound on a web page it starts with the first touch; on
-     iPhone it keeps quiet on silent. The note, top right, turns it off and on; the phone remembers. */
+  /* ---------- music: Nolf's guitar ---------- */
+  /* Behind the home screen one piece, round and round, going on from the same note each time you come back. Behind a
+     board one of two others, chosen at random each time a board opens, softer so the board's own sounds stay in front;
+     when it ends another is chosen. Between the two it fades across. Like any sound on a web page it starts with the
+     first touch; on iPhone it keeps quiet on silent. The note, top right of the home, turns all of it off and on; the
+     phone remembers. Each piece is fetched the first time it is wanted (then the phone keeps it). */
   var MUSIC = window.MUSIC = (function () {
-    var AC = window.AudioContext || window.webkitAudioContext, ac = null, g = null, src = null, loading = false, pause = 0, VOL = 0.5, on = true, b = $('mus');
+    var AC = window.AudioContext || window.webkitAudioContext, ac = null, on = true, b = $('mus'), pause = 0;
+    var VOL = { home: 0.5, game: 0.3 }, GAME = ['game1', 'game2'], BUF = {}, GETTING = {}, cur = null, pick = null, homeAt = 0;
     try { on = localStorage.getItem('bgMusic') !== 'off'; } catch (e) {}
-    function wanted() { return on && !document.hidden && $('gv').hidden; }
-    function load() {
-      if (src || loading) return; loading = true;
-      fetch((window.SOUND_DIR || 'sounds/') + 'home.m4a').then(function (r) { if (!r.ok) throw r.status; return r.arrayBuffer(); })
-        .then(function (a) { return new Promise(function (ok, no) { ac.decodeAudioData(a, ok, no); }); })
-        .then(function (d) { src = ac.createBufferSource(); src.buffer = d; src.loop = true; src.connect(g); src.start(); update(); })
-        .catch(function () { loading = false; }); /* no music here: the next touch tries again */
-    }
-    function fade(to, s) { var t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(to, t, s / 3); }
+    function scene() { return $('gv').hidden ? 'home' : 'game'; }
+    function random() { return GAME[Math.floor(Math.random() * GAME.length)]; }
     function still(p) { if (p && p.catch) p.catch(function () {}); }
+    function get(name) {
+      if (GETTING[name]) return; GETTING[name] = true;
+      fetch((window.SOUND_DIR || 'sounds/') + name + '.m4a').then(function (r) { if (!r.ok) throw r.status; return r.arrayBuffer(); })
+        .then(function (a) { return new Promise(function (ok, no) { ac.decodeAudioData(a, ok, no); }); })
+        .then(function (d) { BUF[name] = d; update(); })
+        .catch(function () { GETTING[name] = false; }); /* not here: the next touch tries again */
+    }
+    function start(name, sc) {
+      var d = BUF[name], src = ac.createBufferSource(), g = ac.createGain(), off = sc === 'home' ? homeAt % d.duration : 0;
+      src.buffer = d; src.loop = sc === 'home'; src.__music = true; g.gain.value = 0; src.connect(g); g.connect(ac.destination);
+      src.start(0, off); g.gain.setTargetAtTime(VOL[sc], ac.currentTime, 0.8);
+      cur = { name: name, sc: sc, src: src, g: g, t0: ac.currentTime, off: off };
+      src.onended = function () { if (cur && cur.src === src) { cur = null; pick = random(); update(); } };
+    }
+    function stop() {
+      var c = cur, t = ac.currentTime; cur = null; c.src.onended = null;
+      if (c.sc === 'home') homeAt = c.off + t - c.t0;
+      c.g.gain.cancelScheduledValues(t); c.g.gain.setTargetAtTime(0, t, 0.3); c.src.stop(t + 1.5);
+    }
     function update() {
       if (!ac) return; clearTimeout(pause);
-      if (wanted()) { load(); if (ac.state !== 'running') still(ac.resume()); fade(src ? VOL : 0, 2.4); }
-      else if (document.hidden) still(ac.suspend());
-      else { fade(0, 0.9); pause = setTimeout(function () { if (!wanted()) still(ac.suspend()); }, 1500); }
+      if (document.hidden) { still(ac.suspend()); return; }
+      var sc = on ? scene() : null;
+      if (sc !== 'game') pick = null; else if (!pick) pick = random();
+      if (cur && cur.sc !== sc) stop();
+      if (!sc) { pause = setTimeout(function () { if (!cur) still(ac.suspend()); }, 1500); return; }
+      if (ac.state !== 'running') still(ac.resume());
+      var name = sc === 'home' ? 'home' : pick;
+      if (!cur) { if (BUF[name]) start(name, sc); else get(name); }
     }
     function wake() {
-      if (!AC || !wanted() || (ac && ac.state === 'running' && (src || loading))) return;
+      if (!AC || !on || document.hidden || (ac && ac.state === 'running')) return;
       if (!ac) {
         try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {}
         try { ac = new AC(); } catch (e) { AC = null; return; }
-        g = ac.createGain(); g.gain.value = 0; g.connect(ac.destination);
       }
       update();
     }
@@ -1492,7 +1511,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     document.addEventListener('visibilitychange', update);
     new MutationObserver(update).observe($('gv'), { attributes: true, attributeFilter: ['hidden'] });
     show();
-    return { get level() { return g ? g.gain.value : 0; }, get state() { return ac ? ac.state : 'none'; }, get loaded() { return !!src; } };
+    return { get level() { return cur ? cur.g.gain.value : 0; }, get state() { return ac ? ac.state : 'none'; },
+             get track() { return cur ? cur.name : null; }, get loaded() { return !!cur; } };
   })();
 
   /* ---------- opening a board ---------- */
