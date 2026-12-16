@@ -58,7 +58,8 @@ Still to do:
 - [x] Show who is online: a green glow behind a friend's checker while their app is open, and "online" on their card.
 - [ ] Open the app to everybody, not only friends (not for now).
 - [ ] Pace of play: gentle nudges at day 1 and 3, claim the game at day 7.
-- [ ] Gentle notifications.
+- [ ] Gentle notifications: paused by Quad, maybe later. Code written, never live, on local branch `notifications-parked`.
+      The local-only `functions/` (with the VAPID private key) is kept outside the repo, in `../backgammon-notifications-local/`.
 - [ ] One-tap chat and reactions.
 - [ ] Dice calls after a roll (shesh besh, dubara…).
 - [ ] Replay speed slider for roll-outs.
