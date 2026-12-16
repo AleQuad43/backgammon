@@ -1506,9 +1506,10 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   /* ---------- music: Nolf's guitar ---------- */
   /* Behind the home screen one piece, round and round, going on from the same note each time you come back. Behind a
      board one of two others, chosen at random each time a board opens, softer so the board's own sounds stay in front;
-     when it ends another is chosen. Between the two it fades across. Like any sound on a web page it starts with the
-     first touch; on iPhone it keeps quiet on silent. The note, top right of the home, turns all of it off and on; the
-     phone remembers. Each piece is fetched the first time it is wanted (then the phone keeps it). */
+     when it ends another is chosen. Between the two it fades across. It is made ready as the app opens and rises from
+     nothing in a second and a half: there and then where the phone allows sound without a touch, else at the first
+     touch (iPhone: no web page sounds before one); on iPhone it keeps quiet on silent. The note, top right of the home,
+     turns all of it off and on; the phone remembers. Each piece is fetched the first time it is wanted (then the phone keeps it). */
   var MUSIC = window.MUSIC = (function () {
     var AC = window.AudioContext || window.webkitAudioContext, ac = null, on = true, b = $('mus'), pause = 0;
     var VOL = { home: 0.5, game: 0.3 }, GAME = ['game1', 'game2'], BUF = {}, GETTING = {}, cur = null, pick = null, homeAt = 0;
@@ -1526,14 +1527,14 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     function start(name, sc) {
       var d = BUF[name], src = ac.createBufferSource(), g = ac.createGain(), off = sc === 'home' ? homeAt % d.duration : 0;
       src.buffer = d; src.loop = sc === 'home'; src.__music = true; g.gain.value = 0; src.connect(g); g.connect(ac.destination);
-      src.start(0, off); g.gain.setTargetAtTime(VOL[sc], ac.currentTime, 0.8);
+      src.start(0, off); g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(VOL[sc], ac.currentTime + 1.5);
       cur = { name: name, sc: sc, src: src, g: g, t0: ac.currentTime, off: off };
       src.onended = function () { if (cur && cur.src === src) { cur = null; pick = random(); update(); } };
     }
     function stop() {
       var c = cur, t = ac.currentTime; cur = null; c.src.onended = null;
       if (c.sc === 'home') homeAt = c.off + t - c.t0;
-      c.g.gain.cancelScheduledValues(t); c.g.gain.setTargetAtTime(0, t, 0.3); c.src.stop(t + 1.5);
+      var v = c.g.gain.value; c.g.gain.cancelScheduledValues(t); c.g.gain.setValueAtTime(v, t); c.g.gain.setTargetAtTime(0, t, 0.3); c.src.stop(t + 1.5);
     }
     function update() {
       if (!ac) return; clearTimeout(pause);
@@ -1559,7 +1560,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     ['pointerup', 'touchend', 'click', 'keydown'].forEach(function (t) { document.addEventListener(t, function (e) { if (!(e.target.closest && e.target.closest('#mus'))) wake(); }); });
     document.addEventListener('visibilitychange', update);
     new MutationObserver(update).observe($('gv'), { attributes: true, attributeFilter: ['hidden'] });
-    show();
+    show(); wake(); /* ready from the start; heard as soon as the phone lets it */
     return { get level() { return cur ? cur.g.gain.value : 0; }, get state() { return ac ? ac.state : 'none'; },
              get track() { return cur ? cur.name : null; }, get loaded() { return !!cur; } };
   })();

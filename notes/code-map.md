@@ -46,8 +46,8 @@ Read one section: Read(file, offset=start, limit=end-start+1). One function: gre
 - 4220–4414 Opening roll between phones; seats, test store, connecting: applyOpening duoOpenThrow settleSync checkOpening setNames joinDuo resync leaveDuo pickSeat mockDb connect
 - 4415–4457 start: start goFull onFullChange
 
-## design/app_shell.html — home (orbs), friend card, invitations, avatar editor, accounts; the board is pasted in by build_app.py (1559 lines)
-5–311 CSS · 312–324 script · 348–350 script · 373–1558 script
+## design/app_shell.html — home (orbs), friend card, invitations, avatar editor, accounts; the board is pasted in by build_app.py (1560 lines)
+5–311 CSS · 312–324 script · 348–350 script · 373–1559 script
 - 6–22 (start of the CSS)
 - 23–245 home
 - 246–251 music switch: a small note, top right (beside the cog, where there is…
@@ -60,12 +60,12 @@ Read one section: Read(file, offset=start, limit=end-start+1). One function: gre
 - 652–756 the board in a friend's card: the real position, drawn small, on the…: miniCk miniGrain drawMini paintCard
 - 757–829 your colour for a new match: colourHint colourRow pickColour colourSpins showPlayer refreshCard
 - 830–859 new game sheet: lvHint saveNg window.ngPrefs toHint sheetHTML openSheet
-- 860–920 music: Nolf's guitar
-- 921–971 opening a board: openGame firstOther whenBoard
-- 972–1040 your checker: one screen, no scrolling: openEditor closeEditor edStage edDraw edSwatches
-- 1041–1162 the orbs: each friend floats at their Elo; the height is a water surface: xOf starLabel addStar syncStars online markOrbs eloFrac yOf buildRanks eloRange worldH clampPan layoutB drawPoints restX
-- 1163–1390 your move: the checker flips over like a real disc: flipFrame tex flipStep skyB smoothstep step panStep rubber endPan loopB
-- 1391–1557 accounts: name, email and a 4-digit PIN. Forgot it? Firebase emails a…: window.onMatchEnd window.onEndSeen
+- 860–921 music: Nolf's guitar
+- 922–972 opening a board: openGame firstOther whenBoard
+- 973–1041 your checker: one screen, no scrolling: openEditor closeEditor edStage edDraw edSwatches
+- 1042–1163 the orbs: each friend floats at their Elo; the height is a water surface: xOf starLabel addStar syncStars online markOrbs eloFrac yOf buildRanks eloRange worldH clampPan layoutB drawPoints restX
+- 1164–1391 your move: the checker flips over like a real disc: flipFrame tex flipStep skyB smoothstep step panStep rubber endPan loopB
+- 1392–1558 accounts: name, email and a 4-digit PIN. Forgot it? Firebase emails a…: window.onMatchEnd window.onEndSeen
 
 ## design/checkers.html — the checker workshop (materials, faces, inlays, wear) (499 lines)
 9–46 CSS · 70–497 script
@@ -78,7 +78,7 @@ Read one section: Read(file, offset=start, limit=end-start+1). One function: gre
 - 445–496 canvases: prep feltWood ageName stage render $ mini opt buttons shelf randomChecker
 
 ## design/tests/scenarios.py — real-phone scenarios, run by name: python3 design/tests/scenarios.py NAME
-- 1453 home_music — Nolf's guitar: home from the first touch, one of two softer pieces over a board, and the switch…
+- 1453 home_music — Nolf's guitar: home as the app opens (rising from nothing), one of two softer pieces over a…
 - 1264 offer_carry — Nolf doubles Quad: nothing answers it while it arrives; a tap, a short carry or a flick don't;…
 - 267 invite_new_match — With accounts: Quad and Nolf have never played. Quad opens Nolf's card and taps Play. Nolf's…
 - 323 invite_elsewhere — An invitation open on this phone is accepted on the player's other device: the card goes here…
@@ -121,5 +121,5 @@ Read one section: Read(file, offset=start, limit=end-start+1). One function: gre
 - 1194 rollout_left — The player running a roll-out locks the phone: whoever opens the game gets the whole of it,…
 - 1408 dice_sounds — The recorded dice: one throw sound per throw, on both phones; a straight flick doesn't rattle,…
 - 1320 board_sounds — Every other recorded sound, and when it is heard against what the screen shows at that moment:…
-- 1482 dice_in_hand — Your throw, finger held on the board: the waiting dice gather round it and circle it; let go off…
-- 1519 board_shut — The board closed by two hands, either half on top: the lid covers the other half to its edges,…
+- 1485 dice_in_hand — Your throw, finger held on the board: the waiting dice gather round it and circle it; let go off…
+- 1522 board_shut — The board closed by two hands, either half on top: the lid covers the other half to its edges,…
