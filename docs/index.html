@@ -5386,9 +5386,11 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     /* v0: how fast the finger was peeling it (px/ms) when it let go; 0 for a tap */
     function away(v0) {
       if (gone) return; gone = true; tw = null; sh.classList.add('going', 'lift');
-      var s0 = s, s1 = Math.max(s0 + 60, size() * 0.38), far = Math.hypot(innerWidth, innerHeight) * 0.8, T = reduce ? 240 : 1050, t0 = performance.now();
+      var s0 = s, s1 = Math.max(s0 + 60, size() * 0.38), far = Math.hypot(innerWidth, innerHeight) * 0.8, T = reduce ? 240 : 1050, t0 = performance.now(), fin = false;
+      function end() { if (!fin) { fin = true; left(); } }
+      setTimeout(end, T + 400);   /* frames can stop (the app sent to the background): it is put away all the same */
       (function step(now) {
-        if (!sh.isConnected) return;
+        if (fin || !sh.isConnected) return;
         var t = Math.max(0, Math.min(1, (now - t0) / T));   /* a frame's time can be a little before t0 */
         if (reduce) sh.style.opacity = (1 - t).toFixed(3);
         else {
@@ -5401,7 +5403,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
           sh.style.transform = 'translate(' + (-far * 0.6 * ge).toFixed(1) + 'px,' + (far * 0.8 * ge - 12 * lift).toFixed(1) + 'px) rotate(' + (-1.2 - 9 * ge).toFixed(2) + 'deg) scale(' + (1 + 0.04 * lift - 0.06 * ge).toFixed(4) + ')';
           sh.style.opacity = g > 0.72 ? (1 - (g - 0.72) / 0.28).toFixed(3) : '';
         }
-        if (t < 1) requestAnimationFrame(step); else left();
+        if (t < 1) requestAnimationFrame(step); else end();
       })(t0);
     }
     /* off the table: the board is put away; the note is laid flat again, hidden, for whenever it comes up again */
