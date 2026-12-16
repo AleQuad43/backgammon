@@ -1404,12 +1404,15 @@ def dice_sounds(r):
 
 
 def home_music(r):
-    """Nolf's guitar: home from the first touch, one of two softer pieces over a board, and the switch is remembered."""
+    """Nolf's guitar: home as the app opens (rising from nothing), one of two softer pieces over a board, and the switch is remembered."""
     tap = lambda p, x, y: [p.ws.call('Input.dispatchTouchEvent', type=t, touchPoints=q) for t, q in (('touchStart', [{'x': x, 'y': y}]), ('touchEnd', []))]
-    a = r.phone('A', True); a.js("localStorage.removeItem('bgMusic')"); a.go(APP + '?mock&t=%d' % (time.time() * 1000)); time.sleep(1)
-    r.check(a.js('MUSIC.state') == 'none', 'silent until the first touch', a)
-    tap(a, 8, 835)
-    r.check(r.until(a, "MUSIC.loaded && MUSIC.state === 'running' && MUSIC.level > 0.4", 10), 'a touch starts it, quietly rising to %.2f' % a.js('MUSIC.level'), a)
+    a = r.phone('A', True); a.js("localStorage.removeItem('bgMusic')"); a.go(APP + '?mock&t=%d' % (time.time() * 1000))
+    # this Chrome lets pages sound without a touch (as some phones do): there it starts as the app opens, from nothing
+    a.js("window.__rise = {}; (function w() { var l = MUSIC.level, t = performance.now(); if (l > 0.01 && !__rise.a) __rise.a = [t, l];"
+         " if (l > 0.48) { __rise.b = t; return; } setTimeout(w, 20); })(); 0")
+    r.check(r.until(a, "__rise.b", 10) and a.js('MUSIC.state') == 'running', 'the app opens: it starts with no touch', a)
+    rise = a.js('[__rise.a[1], (__rise.b - __rise.a[0]) / 1000]')
+    r.check(rise[0] < 0.1 and 1.1 < rise[1] < 2.0, 'rising from nothing (%.2f) to all there in %.1f s' % tuple(rise), a)
     xy = a.js("(function(){var q=document.getElementById('mus').getBoundingClientRect();return [q.left+q.width/2,q.top+q.height/2]})()")
     r.check(a.js("!!document.elementFromPoint(%f,%f).closest('#mus')" % tuple(xy)), 'the note is free to be tapped', a)
     a.size(False); r.seed(a, gdoc(phase='roll', turn='A', by='B'))
@@ -1427,7 +1430,7 @@ def home_music(r):
     tap(a, 8, 835); time.sleep(0.6)
     r.check(a.js('MUSIC.state') == 'suspended', 'and it stays off', a)
     a.go(APP + '?mock&t=%d' % (time.time() * 1000)); time.sleep(0.5); tap(a, 8, 835); time.sleep(1)
-    r.check(a.js('MUSIC.state') == 'none', 'also the next time the app is opened', a)
+    r.check(a.js('MUSIC.state') in ('none', 'suspended') and a.js('MUSIC.level') == 0, 'also the next time the app is opened', a)
     tap(a, *xy)
     r.check(r.until(a, "MUSIC.state === 'running' && MUSIC.level > 0.4", 10), 'the note turns it on again', a)
 
