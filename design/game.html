@@ -1503,7 +1503,8 @@ body.full .device { position: fixed; inset: 0; width: 100vw; height: 100vh; bord
       var offs = [], ons = [];
       ck.forEach(function (c) { if (c.id === draggedId) return; (String(c.loc).indexOf('off') === 0 ? offs : ons).push(c); });
       offs.forEach(function (c) { var p = posOf(c.loc, stacks[c.loc].indexOf(c.id), 0); if (Math.hypot(c.x - p[0], c.y - p[1]) < 6) drawSlice(c, c.x, c.y); else drawChecker(c, c.x, c.y); });
-      ons.sort(function (a, b) { return stacks[a.loc].indexOf(a.id) - stacks[b.loc].indexOf(b.id); }).forEach(function (c) { if (!c.fly) drawChecker(c, c.x, c.y); });
+      /* seen from a little in front: the checker lower on the screen lies over the one above it, on either side */
+      ons.sort(function (a, b) { return a.y - b.y || stacks[a.loc].indexOf(a.id) - stacks[b.loc].indexOf(b.id); }).forEach(function (c) { if (!c.fly) drawChecker(c, c.x, c.y); });
       ons.forEach(function (c) { if (c.fly) drawChecker(c, c.x, c.y, true); });
       D.forEach(function (d) { if (d.live) drawDie(d, now, false); });
       passTick(now);

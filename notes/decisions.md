@@ -41,7 +41,8 @@ What FEATURES.md doesn't say: how it should feel, what he dislikes, what was rej
   turn change more noticeable: no idea yet.
 - The challenger's opening die is thrown when the challenge is sent; the friend throws theirs on opening the game.
 - Your own checkers on the board (instead of the classic set): parked, too many conditions.
-- Checkers on a point always touch: overlapping when there are many is fine, a gap between two is not.
+- Checkers on a point always touch: overlapping when there are many is fine, a gap between two is not. Seen from a little
+  in front: the one lower on the screen lies over the one above it, on both sides.
 - A metal part on the case must look like a real one (a screwed plate, a hinged tongue), and the shut halves must meet
   with nothing sticking out.
 
