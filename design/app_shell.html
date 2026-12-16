@@ -719,7 +719,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       var v = sA ? b.pts[a] : -b.pts[25 - a]; if (!v) continue;
       var top = a >= 13, col = top ? a - 13 : 12 - a, n = Math.abs(v), x = colX(col) + pw / 2;
       var sp = n > 1 ? Math.min(2.02 * r, (fh / 2 - 2 * r - 3) / (n - 1)) : 0;
-      for (var k = 0; k < n; k++) ck(v > 0 ? mt : 1 - mt, x, top ? y0 + r + 1 + k * sp : y0 + fh - r - 1 - k * sp);
+      for (var j = 0; j < n; j++) { var k = top ? j : n - 1 - j; ck(v > 0 ? mt : 1 - mt, x, top ? y0 + r + 1 + k * sp : y0 + fh - r - 1 - k * sp); } /* lower on screen lies over */
     }
     /* on the bar: theirs above the middle, yours below */
     var bx = barX + bw / 2, br = Math.min(r, bw * 0.46);

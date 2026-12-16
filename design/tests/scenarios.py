@@ -1545,10 +1545,33 @@ def board_shut(r):
         close(a)
 
 
+def stack_overlap(r):
+    """Seen from a little in front, a checker nearer the bottom of the screen lies over the one above it, on both
+    sides of the board: the near side's stacks overlap the same way as the far side's."""
+    a = r.phone('A'); r.seed(a, gdoc(phase='roll', turn='A')); r.open(a); time.sleep(5)
+    a.js("""window.__ck = []; (function () { var P = CanvasRenderingContext2D.prototype, di = P.drawImage; P.drawImage = function (im, x, y, w, h) {
+      if (arguments.length === 5 && im && im.width === Math.ceil(__T.L.r * 2.5 * devicePixelRatio)) __ck.push([performance.now(), Math.round(x + w / 2), y + h / 2]);
+      return di.apply(this, arguments); }; })(); 0""")
+    time.sleep(0.6)
+    ds = a.js('__ck'); frames, cur, last = [], [], None
+    for t, x, y in ds:
+        if last is not None and t - last > 5: frames.append(cur); cur = []
+        cur.append((x, y)); last = t
+    frames = [f for f in frames if len(f) >= 20]
+    bad = []
+    for f in frames:
+        cols = {}
+        for x, y in f: cols.setdefault(x, []).append(y)
+        bad += [x for x, ys in cols.items() if ys != sorted(ys)]
+    r.check(bool(frames) and not bad, 'the checker lower on the screen is drawn over the one above it (%d frames, %d stacks the wrong way)' % (len(frames), len(bad)), a)
+    r.screen(a, 'stacks on both sides')
+    close(a)
+
+
 SCENARIOS = [home_music, offer_carry, invite_new_match, invite_elsewhere, invite_old_friend, note_corner, elo_after_match,offer_upright, offer_rotate_twice, open_variants, reopen_variants, wiped_pictures, rollout_variants, pinch_variants, rewind_move, rewind_mid_turn, rewind_computer, rewind_offered,
              double_take_back, double_too_late, double_reload, double_ahead, double_ahead_taken_back, double_after_own_throw, double_own_phone, double_computer, double_accounts, rollout_pace,
              undo_one_die, closed_out_skip, closed_out_double, closed_out_computer, computer_kept, end_card_challenge, end_always_seen,
-             rollout_hold, replay_hold, rollout_unspoiled, rollout_double, rollout_double_follow, rollout_left, dice_sounds, board_sounds, dice_in_hand, board_shut]
+             rollout_hold, replay_hold, rollout_unspoiled, rollout_double, rollout_double_follow, rollout_left, dice_sounds, board_sounds, dice_in_hand, board_shut, stack_overlap]
 
 if __name__ == '__main__':
     want = sys.argv[1:]
