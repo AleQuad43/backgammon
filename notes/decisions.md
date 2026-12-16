@@ -46,6 +46,8 @@ What FEATURES.md doesn't say: how it should feel, what he dislikes, what was rej
   with nothing sticking out.
 
 ## Rejected — don't propose again
+- A coffee-cup ring on the café notes (Nolf: it looked like a button that did nothing). The way off a note is its
+  folded corner, chosen over a pencilled X, a tear-off strip and a paper clip.
 - Sign-in: PIN only with a club word; anonymous "who are you" (impersonation); Google (popup trouble in iOS PWAs). A
   custom Firebase reset page: the console refused the action URL.
 - Spotify inside the app: Spotify's Developer Policy and Widget Terms forbid it in games without written approval.

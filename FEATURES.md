@@ -94,6 +94,9 @@ rewrite starts.
 ## End of a game / match
 - Café-note card with a phrase from one of five cultures (Turkish, Levantine Arabic, Persian, Greek, Hebrew), both
   players' checkers spinning on the paper.
+- Every note (end card, set-up card, invitation) has its top right corner folded over: the way off it, back home.
+  Tap it, or pull it down and left: the note peels over and is taken off the table. A short pull falls back. Opening
+  the board again brings the note back (the invitation still waiting); "Not now" alone turns an invitation down.
 - A finished game stays finished; a phone that missed the end sees it before the next game. No spoilers: home and Elo
   hold the result back until you've seen it. After a roll-out, you see the whole roll-out before anything shows how it
   ended, even if the next game or match has already been started.

@@ -90,6 +90,8 @@ api = r"""
         else if (comeBack()) {}
         /* back to a game that had ended (its card was closed with the board): show the end again, with its buttons */
         else if (DUO.lastDoc && G && (G.phase === 'over' || DUO.prevShow) && (NEWM || $('over').hidden)) { DUO.overShown = false; DUO.prevShow = null; applyShared(DUO.lastDoc, true); }
+        /* back to an invitation whose note was put away with the board: it is waiting, so it comes up again */
+        else if (DUO.lastDoc && G && G.phase === 'invite' && $('over').hidden) applyOpening(DUO.lastDoc, true);
         return;
       }
       if (o.duo && !NODB) {

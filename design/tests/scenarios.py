@@ -388,6 +388,53 @@ def invite_old_friend(r):
         for p in (a, b): p.ws.call('Page.close')
 
 
+def note_corner(r):
+    """The note's folded corner takes you home. Quad's end card: a short pull on the corner falls back, a tap puts the
+    board away, and opening it again shows the end again. Nolf's invitation: pulled far, it is put away the same way,
+    the invitation still waiting, and it is there again when he opens the board."""
+    ck = {'m': 'bone', 't': 2, 'f': 'rosette', 'i': 'brass', 'a': 0.2, 's': 4242}
+    pts = [0] * 25; pts[19] = -5; pts[20] = -5
+    old = gdoc(v=40, by='A', game=3, phase='over', turn=None, board={'pts': pts, 'bar': {'A': 0, 'B': 0}, 'off': {'A': 15, 'B': 5}},
+               score={'A': 3, 'B': 1}, to=3, result={'winner': 'A', 'pts': 1})
+    seed = {'players/ua': {'name': 'Quad', 'ck': ck, 'elo': 1500, 't': 1}, 'players/ub': {'name': 'Nolf', 'ck': ck, 'elo': 1500, 't': 2},
+            'games/ua_ub': {'j': json.dumps(old), 't': 1}}
+    open_a = "BG.open({id: 'ub', gid: 'ua_ub', seat: 'A', seats: {A: {name: 'Quad', ini: 'ua'}, B: {name: 'Nolf', ini: 'ub'}}, name: 'Nolf', ini: 'ub', to: 5, pips: true, col: 0, newMatch: false})"
+    open_b = "BG.open({id: 'ua', gid: 'ua_ub', seat: 'B', seats: {A: {name: 'Quad', ini: 'ua'}, B: {name: 'Nolf', ini: 'ub'}}, name: 'Quad', ini: 'ua', to: 5, pips: true, newMatch: false})"
+    doc = "(function(){var d=JSON.parse(JSON.parse(localStorage.getItem('fb:games/ua_ub')).j); return [d.game, d.phase, d.inv || null];})()"
+    flat = "(function(){var s=document.querySelector('#over .sheet3'); return !!s && Math.abs(parseFloat(s.style.getPropertyValue('--s') || '26') - 26) < 1.5 && !s.style.transform && !s.classList.contains('going');})()"
+    a = cloud_phone(r, 'ua')
+    a.js("Object.keys(localStorage).forEach(function(k){ if (/^fb:|^bgEnd:|^bgSeen:|^newMatch/.test(k)) localStorage.removeItem(k); });" +
+         ''.join("localStorage.setItem('fb:%s', %s);" % (k, json.dumps(json.dumps(v))) for k, v in seed.items()) + "location.reload()")
+    time.sleep(1); r.until(a, "!!window.BG && document.querySelectorAll('.star').length >= 2", 10)
+    a.size(False); a.js(open_a)
+    r.check(r.until(a, ENDCARD, 15), 'Quad sees the end card', a)
+    a.ws.call('Page.bringToFront'); time.sleep(0.8)
+    c = centre(a, '#over .ear3')
+    drag(a, c, (c[0] - 20, c[1] + 20), steps=6)
+    r.check(r.until(a, flat, 3) and a.js(ENDCARD) and not a.js("document.getElementById('gv').hidden"), 'a short pull on the corner: it falls back', a)
+    a.tap(*c)
+    r.check(r.until(a, "!!document.querySelector('#over .sheet3.going')", 1), 'a tap on the corner: the note goes', a)
+    r.check(r.until(a, "document.getElementById('gv').hidden", 3), 'then the board is put away', a)
+    r.check(a.js(doc) == [3, 'over', None], 'nothing changed in the shared game (%s)' % a.js(doc))
+    a.js(open_a)
+    r.check(r.until(a, ENDCARD, 8) and a.js(flat), 'opening the board again shows the end card again, laid flat', a)
+    click(a, '#again'); r.until(a, SETUP, 4); click(a, '#send')
+    r.check(r.until(a, "(function(){var d=JSON.parse(JSON.parse(localStorage.getItem('fb:games/ua_ub')).j); return d.game === 4 && d.inv === 'A';})()", 6), 'Quad challenges Nolf', a)
+    b = cloud_phone(r, 'ub'); r.until(b, "document.querySelectorAll('.star').length >= 2", 10)
+    b.size(False); b.js(open_b)
+    if r.until(b, ENDCARD, 8): click(b, '#again')
+    r.check(r.until(b, INVITE, 8), 'Nolf gets the invitation', b)
+    b.ws.call('Page.bringToFront'); time.sleep(0.8)
+    c = centre(b, '#over .ear3')
+    drag(b, c, (c[0] - 160, c[1] + 160), steps=10)
+    r.check(r.until(b, "!!document.querySelector('#over .sheet3.going') || document.getElementById('gv').hidden", 1), 'pulled far, the note goes (fold %s)' % b.js("(document.querySelector('#over .sheet3')||{style:{getPropertyValue:function(){}}}).style.getPropertyValue('--s')"), b)
+    r.check(r.until(b, "document.getElementById('gv').hidden", 3), 'pulled far, the invitation is put away with the board', b)
+    r.check(b.js(doc) == [4, 'opening', 'A'], 'the invitation is still waiting (%s)' % b.js(doc))
+    b.js(open_b)
+    r.check(r.until(b, INVITE, 8) and b.js(flat), 'opening the board again: the invitation is there again', b)
+    for p in (a, b): p.ws.call('Page.close')
+
+
 # ---------- the doubling die: put in at any time, taken back until it is answered ----------
 def centre(p, sel):
     return p.js("(function(){var r=document.querySelector(%s).getBoundingClientRect();return [r.left+r.width/2,r.top+Math.min(r.height,56)/2];})()" % json.dumps(sel))
@@ -1495,7 +1542,7 @@ def board_shut(r):
         close(a)
 
 
-SCENARIOS = [home_music, offer_carry, invite_new_match, invite_elsewhere, invite_old_friend, elo_after_match,offer_upright, offer_rotate_twice, open_variants, reopen_variants, wiped_pictures, rollout_variants, pinch_variants, rewind_move, rewind_mid_turn, rewind_computer, rewind_offered,
+SCENARIOS = [home_music, offer_carry, invite_new_match, invite_elsewhere, invite_old_friend, note_corner, elo_after_match,offer_upright, offer_rotate_twice, open_variants, reopen_variants, wiped_pictures, rollout_variants, pinch_variants, rewind_move, rewind_mid_turn, rewind_computer, rewind_offered,
              double_take_back, double_too_late, double_reload, double_ahead, double_ahead_taken_back, double_after_own_throw, double_own_phone, double_computer, double_accounts, rollout_pace,
              undo_one_die, closed_out_skip, closed_out_double, closed_out_computer, computer_kept, end_card_challenge, end_always_seen,
              rollout_hold, replay_hold, rollout_unspoiled, rollout_double, rollout_double_follow, rollout_left, dice_sounds, board_sounds, dice_in_hand, board_shut]

@@ -378,12 +378,27 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 #gv .fc::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(3px 2px at 22% 78%, rgba(70,45,20,0.35), transparent), radial-gradient(2px 2px at 81% 30%, rgba(70,45,20,0.3), transparent), radial-gradient(10px 4px at 70% 88%, rgba(255,250,235,0.5), transparent); }
 #gv .dzs { position: absolute; left: 6px; right: 6px; bottom: -7px; height: 10px; border-radius: 50%; background: rgba(40,20,8,0.28); filter: blur(4px); }
 #gv .cfs { position: absolute; left: 4px; right: 4px; bottom: -4px; height: 12px; border-radius: 50%; background: rgba(40,20,8,0.35); filter: blur(5px); transform-origin: 50% 50%; }
-#gv .over .card3 { position: relative; align-items: center; gap: 2px; padding: 16px 26px 14px; min-width: 300px; border-radius: 6px; color: #3B2A1E; transform: rotate(-1.2deg);
-  background: radial-gradient(140% 100% at 20% 0%, #FBF4E4, #F2E6CC 70%, #EAD9B6), #F3E8D0; box-shadow: 0 1px 1px rgba(60,40,20,0.15), 0 16px 34px rgba(30,15,5,0.32); backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* The note lies on the table slightly askew (.sheet3), with its top right corner folded over: that corner is the way off
+   it. --s is how far the fold is from the corner, along each edge. The paper (.card3) is cut along the fold by a mask, and
+   the folded part (.fold3 i) is the same corner mirrored across the fold, showing the back of the paper. Growing --s
+   peels the note over from that corner (see "The note's folded corner"). */
+#gv .over .sheet3 { position: relative; display: block; padding: 0; gap: 0; background: none; box-shadow: none; border-radius: 0; backdrop-filter: none; -webkit-backdrop-filter: none;
+  transform: rotate(-1.2deg); --s: 26px; }
+#gv .over .sheet3 .shade3 { position: absolute; inset: 0; border-radius: 6px 22px 6px 6px; pointer-events: none; box-shadow: 0 1px 1px rgba(60,40,20,0.15), 0 16px 34px rgba(30,15,5,0.32); }
+#gv .over .card3 { position: relative; align-items: center; gap: 2px; padding: 16px 26px 14px; min-width: 300px; border-radius: 6px; color: #3B2A1E;
+  background: radial-gradient(140% 100% at 20% 0%, #FBF4E4, #F2E6CC 70%, #EAD9B6), #F3E8D0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+  -webkit-mask-image: linear-gradient(225deg, transparent calc(var(--s) * 0.7071), #000 calc(var(--s) * 0.7071 + 0.7px)); mask-image: linear-gradient(225deg, transparent calc(var(--s) * 0.7071), #000 calc(var(--s) * 0.7071 + 0.7px)); }
 #gv .over .card3::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .5;
   background: repeating-linear-gradient(0deg, transparent 0 23px, rgba(120,150,170,0.18) 23px 24px); }
-#gv .over .card3 .ring { position: absolute; right: -14px; top: -16px; width: 74px; height: 74px; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, transparent 58%, rgba(120,70,30,0.22) 61%, rgba(120,70,30,0.10) 66%, transparent 70%); transform: rotate(20deg) scaleY(0.92); }
+#gv .over .sheet3 .fold3 { position: absolute; inset: 0; pointer-events: none; filter: drop-shadow(-0.5px 1.5px 1.5px rgba(60,35,15,0.30)) drop-shadow(-2px 4px 5px rgba(60,35,15,0.14)); }
+#gv .over .sheet3 .fold3 i { position: absolute; inset: 0; border-radius: 6px; transform-origin: 100% 0; transform: translate(calc(-1 * var(--s)), var(--s)) matrix(0, 1, 1, 0, 0, 0);
+  background: linear-gradient(225deg, #DCC9A3, #E8D9B9 calc(var(--s) * 0.45), #F2E7CD calc(var(--s) * 0.7071 - 2.5px), #D9C49C calc(var(--s) * 0.7071)), #EADCBD;
+  -webkit-mask-image: linear-gradient(225deg, #000 calc(var(--s) * 0.7071), transparent calc(var(--s) * 0.7071 + 0.7px)); mask-image: linear-gradient(225deg, #000 calc(var(--s) * 0.7071), transparent calc(var(--s) * 0.7071 + 0.7px)); }
+#gv .over .sheet3 .ear3 { position: absolute; right: -12px; top: -12px; width: 60px; height: 60px; padding: 0; border-radius: 0 18px 0 60px; background: none; touch-action: none; cursor: grab; }
+#gv .over .sheet3 .ear3:focus { outline: none; } .over .sheet3 .ear3:focus-visible { box-shadow: inset 0 0 0 2px rgba(59,42,30,0.35); }
+#gv .over .sheet3.lift .shade3 { display: none; }
+#gv .over .sheet3.lift { filter: drop-shadow(0 1px 1px rgba(60,40,20,0.15)) drop-shadow(0 var(--ly, 16px) var(--lb, 17px) rgba(30,15,5,0.32)); }
+#gv .over .sheet3.going { pointer-events: none; } .over .sheet3.going * { pointer-events: none !important; }
 #gv .over .card3 .hand, #gv .over .card3 b.hand { font-family: 'Caveat', 'Segoe Print', cursive; font-weight: 700; font-size: 40px; line-height: 1; color: #2E1F14; }
 #gv .over .card3 .tr { font-size: 11px; font-weight: 600; color: #8A6A48; letter-spacing: 0.03em; }
 #gv .over .card3 .what { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: #5C4330; }
@@ -5222,14 +5237,14 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   function showOver2(winner, pts, dropped, gam, bg, match, forfeit) {
     var o = $('over'), w = overWords(winner, pts, dropped, gam, bg, match, forfeit), mult = G.cube.v > 1 && !match ? ' · cube ×' + G.cube.v : '';
     o.hidden = false;
-    o.innerHTML = '<div class="card3"><i class="ring"></i>' +
+    o.innerHTML = paper3('',
       '<b class="hand">' + w.head[0] + '</b><small class="tr">' + w.c.n + ' · “' + w.head[1] + '”</small>' +
       '<p class="what">' + w.what + mult + '</p>' +
       '<div class="duo3"><div class="pc"><canvas class="sp" data-who="me" width="240" height="240"></canvas><span>You</span></div>' +
       '<div class="sc3"><em>' + G.score.me + '</em><small>–</small><em>' + G.score.them + '</em><span>to ' + MATCH + '</span></div>' +
       '<div class="pc"><canvas class="sp" data-who="them" width="240" height="240"></canvas><span>' + NAME.them + '</span></div></div>' +
-      '<button id="again" class="hand">' + w.c.again[0] + '<small>' + w.c.again[1] + '</small></button></div>';
-    startSpins(o);
+      '<button id="again" class="hand">' + w.c.again[0] + '<small>' + w.c.again[1] + '</small></button>');
+    startSpins(o); earOn(o);
   }
   function ckFrom(id) { try { return JSON.parse($(id).dataset.ck); } catch (e) { return null; } }
   /* onTap(sp): a tap (no spin) on one of them. A canvas may name its checker itself (data-ck); otherwise it is the
@@ -5273,6 +5288,91 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       requestAnimationFrame(tick);
     })(last);
   }
+  /* ---------- The note's folded corner ----------
+     Every note has its top right corner folded over, and that corner is the way off it: back to your friends, like the
+     back gesture (the board is put away; opening it again brings the note back, the invitation still waiting). Tap the
+     corner, or take it and pull it down and left: the fold follows the finger, and past about a quarter of the note (or
+     on a flick) the note peels over, lifts off the table and is drawn away the way it was pulled. Let go sooner and
+     the corner falls back. Once, a moment after the note lands, the corner lifts in a breath of air. */
+  var EAR = 26;
+  function paper3(cls, inner) {
+    return '<div class="sheet3"><i class="shade3"></i><div class="card3' + (cls ? ' ' + cls : '') + '">' + inner + '</div>' +
+      '<i class="fold3"><i></i></i><button class="ear3" aria-label="Put the note away"></button></div>';
+  }
+  function earOn(o) {
+    var sh = o.querySelector('.sheet3'), ear = sh && sh.querySelector('.ear3'); if (!ear) return;
+    var s = EAR, tw = null, drag = null, gone = false, touched = false;
+    function set(v) { s = v; sh.style.setProperty('--s', v.toFixed(2) + 'px'); }
+    function size() { return sh.offsetWidth + sh.offsetHeight; }
+    function tween(to, ms, ez) {
+      var from = s, t0 = performance.now(), me = tw = {};
+      (function step(now) {
+        if (tw !== me || !sh.isConnected) return;
+        var u = Math.max(0, Math.min(1, (now - t0) / ms)); set(from + (to - from) * ez(u));
+        if (u < 1) requestAnimationFrame(step); else tw = null;
+      })(t0);
+    }
+    var out = function (u) { return 1 - Math.pow(1 - u, 3); }, inOut = function (u) { return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(2 - 2 * u, 3) / 2; };
+    /* falling back: the paper's own spring, a little past flat and back */
+    function back() { tween(EAR, reduce ? 160 : 620, reduce ? out : function (u) { return 1 - Math.exp(-6 * u) * Math.cos(8.5 * u); }); }
+    if (!reduce) setTimeout(function () {
+      if (touched || gone || !sh.isConnected || o.hidden) return;
+      tween(EAR + 9, 480, out); setTimeout(function () { if (!touched && !gone) tween(EAR, 1100, inOut); }, 520);
+    }, 1700);
+    ear.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse' && !drag && !gone) { touched = true; tween(EAR + 6, 260, out); } });
+    ear.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !drag && !gone) tween(EAR, 420, inOut); });
+    ear.addEventListener('pointerdown', function (e) {
+      if (gone) return; e.stopPropagation(); e.preventDefault(); touched = true; tw = null;
+      try { ear.setPointerCapture(e.pointerId); } catch (er) {}
+      drag = { x: e.clientX, y: e.clientY, s0: s, p: s, t: performance.now(), v: 0, moved: false };
+    });
+    ear.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) > 6) drag.moved = true;
+      if (!drag.moved) return;
+      /* the corner's tip goes along the diagonal, as far as the finger has gone along it */
+      var now = performance.now(), v = Math.max(EAR * 0.7, Math.min(size() * 0.7, drag.s0 + (dy - dx) / 2)), dt = Math.max(8, now - drag.t);
+      drag.v = 0.6 * ((v - drag.p) / dt) + 0.4 * drag.v; drag.p = v; drag.t = now; set(v);
+    });
+    function up(e) {
+      var d = drag; if (!d) return; drag = null;
+      if (e.type === 'pointercancel') { back(); return; }
+      if (!d.moved) { away(0); return; }
+      if (s > size() * 0.24 || d.v > 0.7) away(Math.max(0, d.v)); else back();
+    }
+    ear.addEventListener('pointerup', up); ear.addEventListener('pointercancel', up);
+    ear.addEventListener('click', function (e) { if (e.detail === 0) away(0); });   /* the keyboard's Enter or Space */
+    /* v0: how fast the finger was peeling it (px/ms) when it let go; 0 for a tap */
+    function away(v0) {
+      if (gone) return; gone = true; tw = null; sh.classList.add('going', 'lift');
+      var s0 = s, s1 = Math.max(s0 + 60, size() * 0.38), far = Math.hypot(innerWidth, innerHeight) * 0.8, T = reduce ? 240 : 1050, t0 = performance.now();
+      (function step(now) {
+        if (!sh.isConnected) return;
+        var t = Math.max(0, Math.min(1, (now - t0) / T));   /* a frame's time can be a little before t0 */
+        if (reduce) sh.style.opacity = (1 - t).toFixed(3);
+        else {
+          /* the fold runs across the note in the first half, carrying on at the finger's speed if it was pulled */
+          var p = Math.min(1, t / 0.5); set(s0 + (s1 - s0) * (v0 > 0.3 ? out(p) : inOut(p)));
+          /* from a quarter in, it rises off the table (bigger, its shadow further and softer), then is drawn away down
+             and to the left, faster and faster, turning a little, fading at the very end */
+          var g = Math.max(0, (t - 0.24) / 0.76), lift = Math.min(1, g * 2.4), ge = Math.pow(g, 2.6);
+          sh.style.setProperty('--ly', (16 + 16 * lift).toFixed(1) + 'px'); sh.style.setProperty('--lb', (17 + 10 * lift).toFixed(1) + 'px');
+          sh.style.transform = 'translate(' + (-far * 0.6 * ge).toFixed(1) + 'px,' + (far * 0.8 * ge - 12 * lift).toFixed(1) + 'px) rotate(' + (-1.2 - 9 * ge).toFixed(2) + 'deg) scale(' + (1 + 0.04 * lift - 0.06 * ge).toFixed(4) + ')';
+          sh.style.opacity = g > 0.72 ? (1 - (g - 0.72) / 0.28).toFixed(3) : '';
+        }
+        if (t < 1) requestAnimationFrame(step); else left();
+      })(t0);
+    }
+    /* off the table: the board is put away; the note is laid flat again, hidden, for whenever it comes up again */
+    function left() {
+      var app = window.BG && window.BG.close;
+      if (app) { window.BG.close(); if (window.onBoardClosed) window.onBoardClosed(); } else o.hidden = true;
+      sh.classList.remove('going', 'lift'); sh.style.transform = sh.style.opacity = ''; set(EAR); gone = false;
+      /* the mock page has no friends to go back to: the note is laid down again */
+      if (!app) setTimeout(function () { if (sh.isConnected) { o.hidden = false; startSpins(o); } }, 800);
+    }
+  }
   /* ---------- An invitation ----------
      A new match starts as an invitation: whoever starts it has picked a colour and thrown their opening die. The friend
      sees this note first: who is asking, the match length, and the two checkers of the board's set turning on the paper.
@@ -5282,7 +5382,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   function showInvite(d) {
     var o = $('over'), c = CULT[(d.t0 || 0) % CULT.length], mine = coloursOf(d)[DUO.seat], pick = mine;
     o.hidden = false;
-    o.innerHTML = '<div class="card3 inv"><i class="ring"></i>' +
+    o.innerHTML = paper3('inv',
       '<b class="hand">' + c.hi[0] + '</b><small class="tr">' + c.n + ' · “' + c.hi[1] + '”</small>' +
       '<p class="what">' + esc(NAME.them) + ' challenges you · first to ' + (d.to || MATCH) + '</p>' +
       '<div class="duo3">' + [0, 1].map(function (t) {
@@ -5290,7 +5390,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       }).join('') + '</div>' +
       '<small class="hint3">Tap a checker to swap. Once you play, the colours stay.</small>' +
       '<button id="again" class="hand">' + c.go[0] + '<small>' + c.go[1] + '</small></button>' +
-      '<button id="invNo" class="no3">Not now</button></div>';
+      '<button id="invNo" class="no3">Not now</button>');
+    earOn(o);
     function paint() {
       Array.prototype.forEach.call(o.querySelectorAll('.card3.inv .pc'), function (pc) {
         var t = +pc.dataset.t, on = t === pick; pc.classList.toggle('on', on); pc.querySelector('span').textContent = on ? 'You' : NAME.them;
@@ -5334,14 +5435,15 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     var o = $('over'), pr = window.ngPrefs ? window.ngPrefs() : {}, c = CULT[Math.random() * CULT.length | 0];
     var to = LENS3.indexOf(pr.to) >= 0 ? pr.to : MATCH, pick = pr.col === 0 || pr.col === 1 ? pr.col : TONE.me, pip = typeof pr.pips === 'boolean' ? pr.pips : SHOWPIPS;
     o.hidden = false;
-    o.innerHTML = '<div class="card3 setup3"><i class="ring"></i>' +
+    o.innerHTML = paper3('setup3',
       '<b class="hand">' + (DUO ? 'Challenge ' + esc(NAME.them) : 'Another match?') + '</b><small class="tr">First to how many points?</small>' +
       '<div class="lens">' + LENS3.map(function (n) { return '<button data-len="' + n + '">' + n + '</button>'; }).join('') + '</div>' +
       '<div class="duo3">' + [0, 1].map(function (t) {
         return '<div class="pc" data-t="' + t + '"><canvas class="sp" width="240" height="240" data-ck=\'' + JSON.stringify(CLASSIC[t]) + '\' aria-label="' + (t ? 'Black' : 'Honey wood') + '"></canvas><span></span></div>';
       }).join('') + '</div>' +
       '<button id="pipSw" role="switch"></button>' +
-      '<button id="send" class="hand">' + c.go[0] + '<small>' + c.go[1] + '</small></button></div>';
+      '<button id="send" class="hand">' + c.go[0] + '<small>' + c.go[1] + '</small></button>');
+    earOn(o);
     function paint() {
       Array.prototype.forEach.call(o.querySelectorAll('[data-len]'), function (b) { var on = +b.dataset.len === to; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
       Array.prototype.forEach.call(o.querySelectorAll('.card3.setup3 .pc'), function (pc) {
@@ -6151,6 +6253,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
         else if (comeBack()) {}
         /* back to a game that had ended (its card was closed with the board): show the end again, with its buttons */
         else if (DUO.lastDoc && G && (G.phase === 'over' || DUO.prevShow) && (NEWM || $('over').hidden)) { DUO.overShown = false; DUO.prevShow = null; applyShared(DUO.lastDoc, true); }
+        /* back to an invitation whose note was put away with the board: it is waiting, so it comes up again */
+        else if (DUO.lastDoc && G && G.phase === 'invite' && $('over').hidden) applyOpening(DUO.lastDoc, true);
         return;
       }
       if (o.duo && !NODB) {
