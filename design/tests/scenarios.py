@@ -264,10 +264,23 @@ def cloud_phone(r, uid):
     return p
 
 
+def opening_from_hand(r, a):
+    """The opening die, one alone: a finger held on the board picks it up and it goes round the finger; let go on the
+    board, it is thrown from there."""
+    b = a.js("(function(){var q=document.getElementById('board').getBoundingClientRect();return [q.left,q.top,q.width,q.height]})()")
+    T = lambda t, *p: a.ws.call('Input.dispatchTouchEvent', type=t, touchPoints=list(p))
+    look = "(function(){var h=__T.HAND;return h&&{th:h.th,n:h.ds.length}})()"
+    T('touchStart', {'x': b[0] + b[2] * .6, 'y': b[1] + b[3] * .55, 'id': 0}); time.sleep(1.0); h1 = a.js(look); time.sleep(0.6); h2 = a.js(look)
+    r.check(bool(h1) and h1['n'] == 1, 'the opening die is picked up by the held finger (%s)' % h1, a)
+    r.check(bool(h1 and h2) and h2['th'] - h1['th'] > 0.5, 'and goes round it', a)
+    T('touchEnd'); time.sleep(0.4)
+    r.check(a.js("!__T.HAND && __T.D.some(function(d){return d.live && d.side === __T.ME})"), 'let go: it is thrown (%s)' % a.js('__T.G.phase'), a)
+
+
 def invite_new_match(r):
-    """With accounts: Quad and Nolf have never played. Quad opens Nolf's card and taps Play. Nolf's phone must show the
-    challenge (his turn), open it, see Quad's opening die, and throw his own. Also times how long each step takes to
-    reach the other phone."""
+    """With accounts: Quad and Nolf have never played. Quad opens Nolf's card and taps Play: nothing is thrown for him, he
+    throws his opening die himself, holding it round his finger first. Nolf's phone must show the challenge (his turn),
+    open it, see Quad's opening die, and throw his own. Also times how long each step takes to reach the other phone."""
     ck = {'m': 'bone', 't': 2, 'f': 'rosette', 'i': 'brass', 'a': 0.2, 's': 4242}
     seed = {'players/ua': {'name': 'Quad', 'ck': ck, 'elo': 1500, 't': 1}, 'players/ub': {'name': 'Nolf', 'ck': ck, 'elo': 1500, 't': 2}}
     a = cloud_phone(r, 'ua')
@@ -288,9 +301,14 @@ def invite_new_match(r):
     t0 = time.time()
     r.check(r.until(a, "!!localStorage.getItem('fb:games/ua_ub')", 10), 'the new match is saved (games/ua_ub)', a)
     d = json.loads(json.loads(a.js("localStorage.getItem('fb:games/ua_ub')") or 'null')['j']) if a.js("localStorage.getItem('fb:games/ua_ub')") else {}
-    r.check(d.get('phase') == 'opening' and (d.get('open') or {}).get('A'), 'it is the opening, with Quad’s die thrown (%s)' % [d.get('phase'), d.get('open')])
+    r.check(d.get('phase') == 'opening' and d.get('open') == {'A': None, 'B': None}, 'it is the opening, and no die has been thrown for Quad (%s)' % [d.get('phase'), d.get('open')])
     r.check(d.get('col') == {'A': 1, 'B': 0}, 'Quad is black, Nolf white, in the shared game (%s)' % d.get('col'))
     r.check(r.until(a, "__T.TONE && __T.TONE.me === 1 && __T.TONE.them === 0", 5), 'Quad’s board draws him black (%s)' % a.js("JSON.stringify(__T.TONE)"), a)
+    r.check(r.until(a, "__T.G && __T.G.phase === 'opening' && __T.canThrow()", 8), 'Quad’s board: his opening throw is next (%s)' % a.js("__T.G && __T.G.phase"), a)
+    time.sleep(2.5)   # the case opens and the checkers are put in place
+    opening_from_hand(r, a)
+    r.check(r.until(a, "(function(){var d=JSON.parse(JSON.parse(localStorage.getItem('fb:games/ua_ub')).j); return !!(d.open && d.open.A && d.open.A.t);})()", 6),
+            'his die, thrown by him, is in the shared game', a)
     yours = "(function(){var s=[].filter.call(document.querySelectorAll('.star'),function(x){return (x.getAttribute('aria-label')||'').indexOf('Quad,')===0})[0]; return !!s && /yours/.test(s.querySelector('.orb').className);})()"
     ok = r.until(b, yours, 10)
     r.check(ok, 'Nolf’s home shows Quad waiting for him after %.1f s (%s)' % (time.time() - t0, b.js("[].map.call(document.querySelectorAll('.star'),function(x){return x.getAttribute('aria-label')+' '+x.className}).join(' | ')")), b)
@@ -362,7 +380,7 @@ def invite_old_friend(r):
         r.check(ok, tag + ' Quad’s new match is saved', a)
         time.sleep(0.5)
         bad = a.js("!document.getElementById('over').hidden || (__T.G && (__T.G.phase === 'over' || __T.G.phase === 'replay'))")
-        r.check(not bad and r.until(a, "/Waiting for Nolf to accept/.test(document.getElementById('status').textContent)", 6),
+        r.check(not bad and r.until(a, "__T.G.phase === 'opening' && __T.canThrow() && /Throw your die/.test(document.getElementById('status').textContent)", 6),
                 tag + ' Quad sees his new opening, not the old end (%s, “%s”)' % (a.js("__T.G && __T.G.phase"), a.js("document.getElementById('status').textContent")), a)
         b = cloud_phone(r, 'ub'); r.until(b, "document.querySelectorAll('.star').length >= 2", 10)
         b.size(False)

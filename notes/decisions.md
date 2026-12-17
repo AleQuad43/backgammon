@@ -39,7 +39,8 @@ What FEATURES.md doesn't say: how it should feel, what he dislikes, what was rej
 ## The board
 - Landscape only. Their turn = sky pools 1 and 3 swapped by a half-turn rotation (ease-in-out, 0.5 s). He wants the
   turn change more noticeable: no idea yet.
-- The challenger's opening die is thrown when the challenge is sent; the friend throws theirs on opening the game.
+- Nobody's opening die is thrown for them, the challenger's included: each throws their own on the board, so it can go
+  round the finger like every other throw.
 - Your own checkers on the board (instead of the classic set): parked, too many conditions.
 - Checkers on a point always touch: overlapping when there are many is fine, a gap between two is not. Seen from a little
   in front: the one lower on the screen lies over the one above it, on both sides.

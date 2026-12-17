@@ -53,6 +53,12 @@
     cv.dispatchEvent(new P('pointerdown', { clientX: x, clientY: y, pointerId: 7, isPrimary: true, bubbles: true, pointerType: 'mouse' }));
     cv.dispatchEvent(new P('pointerup', { clientX: x, clientY: y, pointerId: 7, isPrimary: true, bubbles: true, pointerType: 'mouse' }));
   }
+  /* A real tap on the board, in the middle of the play area: the opening throw. */
+  function tapThrow(w) {
+    var cv = $$(w, 'board'), r = cv.getBoundingClientRect(), x = r.left + r.width * 0.65, y = r.top + r.height * 0.5, P = w.PointerEvent;
+    cv.dispatchEvent(new P('pointerdown', { clientX: x, clientY: y, pointerId: 8, isPrimary: true, bubbles: true, pointerType: 'mouse' }));
+    cv.dispatchEvent(new P('pointerup', { clientX: x, clientY: y, pointerId: 8, isPrimary: true, bubbles: true, pointerType: 'mouse' }));
+  }
   async function bearOff(w) { await until(function () { return status(w) === 'Your move.'; }, 8000); tapPoint(w, 1); }
   function blank() { return new Promise(function (r) { ['fA', 'fB'].forEach(function (id) { document.getElementById(id).src = 'about:blank'; }); setTimeout(r, 200); }); }
 
@@ -93,9 +99,11 @@
     check(await until(function () { var d = doc(); return d && d.game === 2 && d.phase === 'opening'; }, 6000), 'a new game is saved, in the opening');
     d = doc();
     check(d && d.to === 3 && d.pips === false, 'to 3, pip counts off');
-    check(d && d.open && d.open.B && !d.open.A, 'Nolf started it, so Nolf’s die is the one already thrown');
+    check(d && d.open && !d.open.A && !d.open.B, 'nobody’s die is thrown for them, not even Nolf’s, who started it');
     check(d && d.prev && d.prev.game === 1 && d.prev.result.winner === 'A', 'the finished match rides along in the new game');
-    check(await until(function () { return /^You rolled \d\. Waiting for Quad to accept\.$/.test(status(B)); }, 6000), 'Nolf reads: “You rolled N. Waiting for Quad to accept.” (' + status(B) + ')');
+    check(await until(function () { return /^Throw your die to see who starts\.$/.test(status(B)); }, 6000), 'Nolf reads: “Throw your die to see who starts.” (' + status(B) + ')');
+    await wait(2500); tapThrow(B); /* the case opens and the checkers are put in place first */
+    check(await until(function () { return /^You rolled \d\. Waiting for Quad to accept\.$/.test(status(B)); }, 6000), 'he throws it and reads: “You rolled N. Waiting for Quad to accept.” (' + status(B) + ')');
     await wait(600);
     check(!A.document.querySelector('#over .card3.inv') && overOn(A), 'Quad: the end card stays while he is looking at it');
     A.document.getElementById('again').click();
@@ -121,7 +129,7 @@
     B.document.getElementById('again').click();
     check(await until(function () { return !!B.document.querySelector('#over .card3.inv'); }, 8000), 'Nolf: then Quad’s invitation');
     B.document.getElementById('again').click();
-    check(await until(function () { return !overOn(B) && /^Quad rolled \d\. Throw yours\.$/.test(status(B)); }, 6000), 'Nolf accepts: “Quad rolled N. Throw yours.” (' + status(B) + ')');
+    check(await until(function () { return !overOn(B) && /^Throw your die to see who starts\.$/.test(status(B)); }, 6000), 'Nolf accepts; Quad left without throwing: “Throw your die to see who starts.” (' + status(B) + ')');
     await wait(1000); /* let the acceptance land before the phone is reloaded */
     await blank(); B = await frame('fB', 'B'); open(B); await wait(1500);
     check(!overOn(B), 'Nolf, reopened: no old end, no card (' + (B.document.querySelector('#over .card3') ? B.document.querySelector('#over .card3').className : B.document.getElementById('over').textContent.slice(0, 60)) + ')');

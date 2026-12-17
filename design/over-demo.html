@@ -5383,7 +5383,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     }
   }
   /* ---------- An invitation ----------
-     A new match starts as an invitation: whoever starts it has picked a colour and thrown their opening die. The friend
+     A new match starts as an invitation: whoever starts it has picked a colour (and throws their opening die by hand, on
+     the board). The friend
      sees this note first: who is asking, the match length, and the two checkers of the board's set turning on the paper.
      They may tap the other checker to swap colours, once, before they accept; after that the colours stay for the whole
      match. Accepting is the only way on (no "no" button: a match nobody plays just waits). */
@@ -5621,12 +5622,11 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     pts[24] = 2; pts[13] = 5; pts[8] = 3; pts[6] = 5; pts[1] = -2; pts[12] = -5; pts[17] = -3; pts[19] = -5;
     return { pts: pts, bar: { A: 0, B: 0 }, off: { A: 0, B: 0 } };
   }
-  /* A new game (fresh = a new match at 0–0: whoever starts it has their opening die thrown with the challenge, so the
-     other player sees it waiting and throws theirs). */
+  /* A new game (fresh = a new match at 0–0, an invitation). Nobody's opening die is thrown for them: each throws their
+     own on the board, the one who asked right after asking, the friend once they accept, in either order. */
   function newGame(fresh) { var doc = makeGame(fresh); DUO.V = doc.v; applyShared(doc, true); put(DUO, { doc: doc }); }
   function makeGame(fresh) {
     var sc = { A: 0, B: 0 }, op = { A: null, B: null };
-    if (fresh) op[DUO.seat] = { v: rnd6(), n: nonce(), t: null };
     /* a new match: the colour picked by whoever starts it; the next game of a match keeps the colours */
     var col = coloursOf(DUO.lastDoc); if (fresh) { col = {}; col[DUO.seat] = NEWCOL; col[DUO.other] = 1 - NEWCOL; }
     if (!fresh) { sc[DUO.seat] = G.score.me; sc[DUO.other] = G.score.them; }
@@ -6047,7 +6047,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   function applyOpening(d, fresh) {
     /* a match still waiting to be accepted: the friend sees the invitation first (their die waits until they accept) */
     if (d.inv && d.inv !== DUO.seat) {
-      clearDice(); placeDie(TH, (d.open && d.open[DUO.other] && d.open[DUO.other].v) || 1); D.forEach(function (x) { x.tidy = true; });
+      var ho = d.open && d.open[DUO.other];
+      clearDice(); DUO.openN.his = ho ? ho.n : null; if (ho) placeDie(TH, ho.v); D.forEach(function (x) { x.tidy = true; });
       G.turn = ME; G.phase = 'invite'; say(''); cubeUI();
       var key = d.game + ':' + d.t0;
       if (DUO.invShown !== key || $('over').hidden) { DUO.invShown = key; showInvite(d); }

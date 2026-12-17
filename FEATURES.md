@@ -47,7 +47,8 @@ rewrite starts.
 ## Starting a match (the invitation)
 - On the friend's card: points to win on a sliding selector (1, 3, 5, 7, 9, 11, 15), Pip counts on/off, your colour
   (white or black: the two checkers turning like coins on a strip of wood), then Play. Last choices remembered.
-- Starting the match throws your opening die.
+- Starting the match throws nothing for you: you throw your opening die yourself on the board (round your finger like
+  any throw), before or after the friend accepts.
 - The friend gets an invitation card (café note, a greeting from one of five backgammon cultures): who, how long, the two
   checkers. They may swap the colours once, then accept. After that the colours stay for the whole match.
 - Every new match goes through the invitation, rematches too: no game starts until the friend accepts.

@@ -2,7 +2,7 @@
 
 1. No name is declared twice with `var` in the same function scope. Two `var PIPS` (the dots on the dice and the
    pip-count switch) silently became one variable and blanked the dice; this catches that kind of clash.
-2. A new match pre-rolls the opening die of whoever starts it, never a fixed seat.
+2. A new match throws nobody's opening die for them: each player throws their own (never a pre-rolled die).
 """
 import pathlib, re, sys
 
@@ -95,12 +95,10 @@ for name in ('game.html', 'app.html'):
                 fails.append('%s: declared twice in one scope: %s' % (name, ', '.join(dup)))
 
 game = (HERE / 'game.html').read_text()
-if "open: { A: null, B: fresh ?" in game:
-    fails.append('game.html: a new match still pre-rolls seat B whoever starts it')
-if 'if (fresh) op[DUO.seat] =' not in game:
-    fails.append('game.html: a new match should pre-roll the starter\'s own die')
+if "open: { A: null, B: fresh ?" in game or re.search(r'op\[DUO\.(seat|other)\]\s*=', game):
+    fails.append('game.html: a new match throws an opening die for a player (each throws their own)')
 
 if fails:
     print('FAIL\n' + '\n'.join(sorted(set(fails))))
     sys.exit(1)
-print('ok: no clashing declarations or function names; the opening die belongs to whoever starts')
+print('ok: no clashing declarations or function names; nobody\'s opening die is thrown for them')
