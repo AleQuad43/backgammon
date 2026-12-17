@@ -10,6 +10,12 @@
 - `design/navigation.html`, `design/elo-notes.html` — early design studies, not in the app.
 - `design/board/make_board.py` — cuts `board/src/board_drawn.png` (the old inlaid case) into `points.webp` and the other
   pieces the board reassembles at exact geometry. `design/make_icons.py` → app icon (shesh besh 6–5 on marquetry).
+- `design/splash.html` — the loading screen: the icon grown to the screen, dice thrown again until home calls
+  `window.bgReady` (signed in with the friends loaded, or the sign-in screen; 8 s at most), then the ring opens onto home.
+  Taps go through it. The build pastes it first in `<body>` of docs/index.html only (not app.html), Firebase's scripts
+  after it. `design/make_launch.py` photographs its first frame (`?shot`, headless Chrome) into `docs/launch/` for
+  every iPhone size (`DEVICES`; the build writes the `apple-touch-startup-image` tags from it). Rerun after changing
+  the splash or the icon; iOS takes new launch images only when the app is added to the home screen again.
 - `design/sounds/` — `src/` the recordings (dice: Nolf), `make_sounds.py` cuts them into `sounds.wav` + `sounds.json`
   (where each cut is), played by `SFX` in game.html (section "sounds"). New sound: a cut there, a `play` in SFX.
   Checkers are heard by one rule in `drawFrame` (`c.at`, where each last lay), so every move, undo and replay has it.

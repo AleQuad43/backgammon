@@ -1,0 +1,160 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Splash</title>
+<!-- The loading screen: the app icon grown to the whole screen. build_app.py pastes the part between the SPLASH marks
+     right after <body> in docs/index.html, so it is the first thing the phone paints. Open this file alone to see it:
+     ?ready=3 says "ready" after 3 s, ?shot keeps the first frame (make_launch.py photographs it for the iPhone launch
+     images, so the phone's own launch picture and this page are the same picture). -->
+<!--SPLASH-->
+<canvas id="splash" aria-hidden="true" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2147483000;background:#25160b;pointer-events:none;display:block"></canvas>
+<script>
+/* ---------- the loading screen: today's icon, grown to the screen; the dice are thrown again while the app loads ---------- */
+/* What is drawn is make_icons.py's icon (walnut, a ring of mother-of-pearl and ebony, a ten-fold rosette, the 6–5),
+   scaled so the icon's square is the screen's width (its height in landscape) and centred: the phone's zoom from the
+   icon lands exactly on it. Every 1.7 s the two dice are picked up and thrown again. When the app is ready
+   (window.bgReady, called by home), the inlay inside the ring fades, the dice lift away, and the ring opens wider and
+   wider until it leaves the screen, showing the home behind it. It never takes a touch: taps go through. */
+(function () {
+  var cv = document.getElementById('splash'), g = cv.getContext('2d'), Q = location.search, SHOT = /[?&]shot/.test(Q);
+  var TAU = Math.PI * 2, reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var W = innerWidth, H = innerHeight, sw = Math.min(screen.width, screen.height), sh = Math.max(screen.width, screen.height);
+  if (navigator.standalone) { var land = W > H, fw = land ? sh : sw, fh = land ? sw : sh; if (Math.abs(W - fw) < 2 && fh > H) H = fh; }
+  var D = Math.min(3, window.devicePixelRatio || 1), K = Math.min(W, H) / 1024, CX = W / 2, CY = H / 2;
+  cv.style.height = H + 'px'; cv.width = Math.round(W * D); cv.height = Math.round(H * D);
+  function cl(u) { return u < 0 ? 0 : u > 1 ? 1 : u; }
+  function ease(u) { u = cl(u); return u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; }
+  function eout(u) { u = cl(u); return 1 - Math.pow(1 - u, 3); }
+  function lerp(a, b, u) { return a + (b - a) * u; }
+  function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function canvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  /* the walnut of make_icons.py, worked out once per screen pixel (icon units: the icon is 1024 across) */
+  var base = (function () {
+    var c = canvas(Math.round(W), Math.round(H)), x2 = c.getContext('2d'), im = x2.createImageData(c.width, c.height), d = im.data;
+    var A = [92, 58, 34], B = [54, 32, 18], DK = [24, 13, 6];
+    for (var py = 0; py < c.height; py++) {
+      var y = (py + .5 - CY) / K + 512;
+      for (var px = 0; px < c.width; px++) {
+        var x = (px + .5 - CX) / K + 512;
+        var w = y / 1024 * 7 + Math.sin(x / 260 + y / 500) * .9 + Math.sin(x / 71 + y / 170) * .18, ring = Math.pow(w - Math.floor(w), 4);
+        var t = Math.min(1, ring * .38 + (Math.sin(x * 1.7 + y * .03 + Math.sin(y / 9)) * .5 + .5) * .06);
+        var v = 1 - cl((Math.hypot(x - 460.8, y - 409.6) / 563.2 - .7) / .6); v = v * v * (3 - 2 * v);
+        var f = (70 + v * 185) / 255, i = (py * c.width + px) * 4;
+        for (var k = 0; k < 3; k++) d[i + k] = (A[k] + (B[k] - A[k]) * t) * f + DK[k] * (1 - f);
+        d[i + 3] = 255;
+      }
+    }
+    x2.putImageData(im, 0, 0); return c;
+  })();
+  /* the fine grain and the varnish sheen, over everything */
+  var over = (function () {
+    var c = canvas(cv.width, cv.height), x2 = c.getContext('2d');
+    x2.scale(D, D); x2.translate(CX, CY); x2.scale(K, K); x2.translate(-512, -512);
+    var top = -CY / K, bot = 1024 + CY / K, l = -CX / K - 60, r = 1024 + CX / K + 60;
+    x2.strokeStyle = 'rgba(60,35,18,0.10)'; x2.lineWidth = 2;
+    for (var i = top - 80; i < bot + 80; i += 7) { x2.beginPath(); x2.moveTo(l, i); x2.lineTo(r, i + (r - l) * 40 / 1024); x2.stroke(); }
+    var sg = x2.createRadialGradient(312, 212, 0, 312, 212, 470);
+    sg.addColorStop(0, 'rgba(255,248,232,0.21)'); sg.addColorStop(.6, 'rgba(255,248,232,0.10)'); sg.addColorStop(1, 'rgba(255,248,232,0)');
+    x2.fillStyle = sg; x2.fillRect(l, top, r - l, bot - top); return c;
+  })();
+  var PEARL = '#eee6d6', MAPLE = '#cda064', CHERRY = '#96522e', EBONY = '#1e130c', BRASS = '#c99e4a';
+  function at(r, a) { return [r * Math.cos(a), r * Math.sin(a)]; }
+  function loc(al, ac, a) { return [al * Math.cos(a) - ac * Math.sin(a), al * Math.sin(a) + ac * Math.cos(a)]; }
+  function poly(p) { g.beginPath(); p.forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); }
+  /* the inlay, in icon units round its centre; inner fades what lies inside the ring */
+  function rosette(inner) {
+    var off = -Math.PI / 2, k, a;
+    for (k = 0; k < 120; k++) { var a0 = off + TAU * k / 120, a1 = off + TAU * (k + 1) / 120 + .002; poly([at(382, a0), at(404, a0), at(404, a1), at(382, a1)]); g.fillStyle = k % 2 ? PEARL : EBONY; g.fill(); }
+    g.strokeStyle = BRASS; g.lineWidth = 8; [373, 405].forEach(function (r) { g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); });
+    if (inner <= 0) return;
+    g.save(); g.globalAlpha *= inner;
+    for (k = 0; k < 10; k++) {
+      a = off + TAU * k / 10; poly([loc(300, 0, a), loc(335, -30, a), loc(366, 0, a), loc(335, 30, a)]); g.fillStyle = EBONY; g.fill(); g.strokeStyle = PEARL; g.lineWidth = 3; g.stroke();
+      var p = loc(335, 0, a); g.fillStyle = PEARL; g.beginPath(); g.arc(p[0], p[1], 7, 0, TAU); g.fill();
+    }
+    for (k = 0; k < 10; k++) {
+      a = off + TAU * (k + .5) / 10;
+      poly([loc(168, 0, a), loc(205, -52, a), loc(300, -52, a), loc(340, 0, a), loc(300, 52, a), loc(205, 52, a)]); g.fillStyle = PEARL; g.fill();
+      poly([loc(180, 0, a), loc(211, -42, a), loc(294, -42, a), loc(326, 0, a), loc(294, 42, a), loc(211, 42, a)]); g.fillStyle = MAPLE; g.fill();
+      poly([loc(214, 0, a), loc(232, -20, a), loc(270, -20, a), loc(290, 0, a), loc(270, 20, a), loc(232, 20, a)]); g.fillStyle = CHERRY; g.fill();
+    }
+    var s1 = [], s2 = [], s3 = [];
+    for (k = 0; k < 20; k++) { a = off + Math.PI * k / 10; s1.push(at(k % 2 ? 120 : 190, a)); s2.push(at(k % 2 ? 106 : 170, a)); s3.push(at(k % 2 ? 78 : 120, a)); }
+    poly(s1); g.fillStyle = PEARL; g.fill(); poly(s2); g.fillStyle = '#462b19'; g.fill(); poly(s3); g.strokeStyle = PEARL; g.lineWidth = 3; g.stroke();
+    g.restore();
+  }
+  /* an ivory die, as in the icon (icon units, angle in degrees as in the icon script) */
+  var PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+  function die(x, y, s, deg, v, lift, alpha) {
+    if (alpha <= 0) return;
+    var h = s / 2, an = -deg * Math.PI / 180, sc = 1 + lift * .14;
+    g.save(); g.globalAlpha *= alpha;
+    g.save(); g.translate(x + s * (.092 + lift * .2), y + s * (.153 + lift * .3)); g.rotate(an);
+    g.shadowColor = 'rgba(16,8,3,' + (.6 - lift * .25).toFixed(3) + ')'; g.shadowBlur = s * (.14 + lift * .2) * K * D;
+    g.fillStyle = 'rgba(16,8,3,' + (.45 - lift * .2).toFixed(3) + ')'; rr(-h, -h, s, s, s * .22); g.fill(); g.restore();
+    g.translate(x, y); g.rotate(an); g.scale(sc, sc);
+    g.fillStyle = 'rgb(176,150,112)'; rr(-h, -h, s, s, s * .2); g.fill();
+    var ig = g.createLinearGradient(-h, -h, h, h); ig.addColorStop(0, 'rgb(250,245,233)'); ig.addColorStop(1, 'rgb(236,226,206)');
+    g.fillStyle = ig; rr(-h + s * .05, -h + s * .05, s * .91, s * .91, s * .17); g.fill();
+    var hl = g.createRadialGradient(-h * .45, -h * .65, 0, -h * .45, -h * .65, h * .9); hl.addColorStop(0, 'rgba(255,253,247,0.5)'); hl.addColorStop(1, 'rgba(255,253,247,0)');
+    g.fillStyle = hl; rr(-h, -h, s, s, s * .2); g.fill();
+    (PIPS[v] || []).forEach(function (p) {
+      g.fillStyle = 'rgba(255,250,238,0.78)'; g.beginPath(); g.arc(p[0] * s * .27, p[1] * s * .27 + s * .01, s * .085, 0, TAU); g.fill();
+      g.fillStyle = 'rgb(52,30,20)'; g.beginPath(); g.arc(p[0] * s * .27, p[1] * s * .27, s * .085, 0, TAU); g.fill();
+    });
+    g.restore();
+  }
+  /* the throws: picked up (a quarter second), thrown (tumbling, faces flicking), settled; a new place and numbers each time */
+  var DICE0 = [{ x: -104, y: 64, a: 12, v: 6 }, { x: 104, y: -66, a: -17, v: 5 }], PER = 1.7, T0 = .35, seed = Math.random() * 1e3 | 0;
+  function rnd(n) { var x = Math.sin(n * 12.9898 + seed * 78.233) * 43758.5453; return x - Math.floor(x); }
+  function restOf(c) {
+    if (c < 0) return DICE0;
+    return [0, 1].map(function (j) { var side = j ? 1 : -1, a = rnd(c * 7 + j) * TAU, d = 30 + rnd(c * 7 + j + 3) * 30;
+      return { x: side * 95 + Math.cos(a) * d, y: -side * 50 + Math.sin(a) * d, a: (rnd(c * 7 + j + 5) - .5) * 60, v: 1 + Math.floor(rnd(c * 7 + j + 9) * 6) }; });
+  }
+  function diceAt(t) {
+    if (t < T0 || reduce) return DICE0.map(function (d) { return { x: d.x, y: d.y, a: d.a, v: d.v, lift: 0 }; });
+    var c = Math.floor((t - T0) / PER), p = (t - T0) - c * PER, from = restOf(c - 1), to = restOf(c);
+    return from.map(function (f, j) {
+      var e, u, tt = to[j];
+      if (p < .25) { u = eout(p / .25); return { x: lerp(f.x, f.x * .8, u), y: lerp(f.y, f.y * .8, u), a: f.a, v: f.v, lift: u }; }
+      u = cl((p - .25) / .75); e = eout(u);
+      var bounce = Math.abs(Math.sin(u * Math.PI * 2.5)) * (1 - u) * .6, face = u < .85 ? 1 + Math.floor((t * 17 + j * 2) % 6) : tt.v;
+      return { x: lerp(f.x * .8, tt.x, e), y: lerp(f.y * .8, tt.y, e), a: tt.a + (1 - e) * 420 * (j ? -1 : 1), v: face, lift: (1 - u) * (1 - u) * .8 + bounce * .5 };
+    });
+  }
+  var t0 = performance.now(), readyAt = null, done = false;
+  function frame(now) {
+    if (done) return;
+    var t = (now - t0) / 1000, tr = readyAt == null ? -1 : (now - readyAt) / 1000, gt = readyAt == null ? t : (readyAt - t0) / 1000;
+    if (reduce && tr >= 0) { cv.style.transition = 'opacity .3s'; cv.style.opacity = '0'; done = true; setTimeout(function () { cv.remove(); }, 400); return; }
+    var u1 = ease(tr / .4), u2 = ease((tr - .15) / 1.0), s = 1 + 2.6 * u2, inner = 1 - u1, RW = 368 * K * s;
+    if (tr > .5 && (RW > Math.hypot(CX, CY) || tr > 1.3)) { done = true; cv.remove(); return; }
+    g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H);
+    /* the wood and the ring, opening */
+    g.save();
+    if (tr >= 0) { g.beginPath(); g.rect(0, 0, W, H); g.arc(CX, CY, RW, 0, TAU, true); g.clip('evenodd'); }
+    g.translate(CX, CY); g.scale(s, s); g.translate(-CX, -CY); g.drawImage(base, 0, 0, W, H); g.restore();
+    if (tr >= 0 && inner > 0) { g.save(); g.globalAlpha = inner; g.beginPath(); g.arc(CX, CY, RW + 1, 0, TAU); g.clip(); g.drawImage(base, 0, 0, W, H); g.restore(); }
+    g.save(); g.translate(CX, CY); g.scale(K * s, K * s); rosette(inner); g.restore();
+    g.save();
+    if (tr >= 0) { g.beginPath(); g.rect(0, 0, W, H); g.arc(CX, CY, RW, 0, TAU, true); g.clip('evenodd'); }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.translate(CX * D, CY * D); g.scale(s, s); g.translate(-CX * D, -CY * D); g.drawImage(over, 0, 0); g.restore();
+    g.setTransform(D, 0, 0, D, 0, 0);
+    /* the dice */
+    g.save(); g.translate(CX, CY); g.scale(K, K);
+    diceAt(gt).forEach(function (d) { die(d.x * lerp(1, 1.6, u2), d.y * lerp(1, 1.6, u2), 196, d.a, d.v, Math.min(1.2, d.lift + u1 * .8), 1 - ease(tr / .5)); });
+    g.restore();
+    if (!SHOT) requestAnimationFrame(frame);
+  }
+  frame(t0);
+  /* home calls this once there is something to show (signed in with the friends loaded, or the sign-in screen) */
+  window.bgReady = function () { if (readyAt == null) readyAt = performance.now(); };
+  /* never in the way for long, whatever happens */
+  if (!SHOT) setTimeout(window.bgReady, 8000);
+  var m = Q.match(/[?&]ready=([\d.]+)/); if (m) setTimeout(window.bgReady, +m[1] * 1000);
+})();
+</script>
+<!--/SPLASH-->
+<style>body { margin: 0; background: #E6ECEA; font-family: system-ui; } p { margin: 40vh 0 0; text-align: center; }</style>
+<p>The home would be here.</p>

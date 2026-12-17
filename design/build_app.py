@@ -176,11 +176,7 @@ WEB_HEAD = """<!doctype html>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon3-180.png">
 <link rel="icon" href="icon3-192.png">
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js"></script>
-<script>
+/*LAUNCH*/<script>
 window.BG_WEB = true;
 /* Firebase behind the same small doc/set/update/onSnapshot shape the board already uses.
    Each game is kept as one JSON string, so nested arrays are fine; update is a read-merge-write transaction. */
@@ -203,7 +199,15 @@ if ('serviceWorker' in navigator) addEventListener('load', function () { navigat
 </script>
 </head>
 <body>
-"""
+/*SPLASH*/
+/*FIREBASE*/"""
+# The loading screen (design/splash.html) comes first in <body>, so it is painted before anything else; Firebase's
+# scripts come after it (they hold up the page until loaded); the iPhone launch images (make_launch.py) go in <head>.
+import make_launch
+splash = (HERE / 'splash.html').read_text()
+splash = splash[splash.index('<!--SPLASH-->\n') + len('<!--SPLASH-->\n'):splash.index('<!--/SPLASH-->')]
+WEB_HEAD = (WEB_HEAD.replace('/*LAUNCH*/', make_launch.tags()).replace('/*SPLASH*/\n', splash)
+            .replace('/*FIREBASE*/', """<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>\n<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>\n<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>\n<script src="firebase-config.js"></script>\n"""))
 assert out.count("Promise.resolve(/[?&]mock/.test(q) ? mockDb() : null)") == 1
 web = out.replace("Promise.resolve(/[?&]mock/.test(q) ? mockDb() : null)",
                   "Promise.resolve(/[?&]mock/.test(q) ? mockDb() : (window.fbDb ? window.fbDb() : null))")

@@ -36,6 +36,12 @@ What FEATURES.md doesn't say: how it should feel, what he dislikes, what was rej
 - Background: pool 1 = smoothed mean of the orbs; pools 2–3 on a spiral around it, wound by its sideways shift.
 - His own checker: bone, tone Tea, rosette face, brass inlay, gently used.
 
+## Opening the app
+- The icon stays (6–5 on the marquetry rosette). The loading screen is that icon grown to the screen, so the phone's
+  zoom from the icon lands on it; while loading the dice are thrown again and again; then the ring opens onto home.
+  Chosen over a rotating rosette and a light running round the mosaic ring. A new icon (closed case, board close-up,
+  his checker on the sky) was shown and set aside "for now".
+
 ## The board
 - Landscape only. Their turn = sky pools 1 and 3 swapped by a half-turn rotation (ease-in-out, 0.5 s). He wants the
   turn change more noticeable: no idea yet.
