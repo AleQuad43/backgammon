@@ -1587,10 +1587,56 @@ def stack_overlap(r):
     close(a)
 
 
+def rename(r):
+    """With accounts: Quad changes the name friends see, on the page where he changes his checker. An empty name is not
+    saved, Cancel keeps the old one; saved, it is his name on both phones (home and card) and in the admin's list."""
+    ck = {'m': 'bone', 't': 2, 'f': 'rosette', 'i': 'brass', 'a': 0.2, 's': 4242}
+    seed = {'players/ua': {'name': 'Quad', 'ck': ck, 'elo': 1500, 't': 1}, 'players/ub': {'name': 'Nolf', 'ck': ck, 'elo': 1500, 't': 2},
+            'emails/ua': {'email': 'quad@example.com', 'name': 'Quad'}}
+    a = cloud_phone(r, 'ua')
+    a.js("Object.keys(localStorage).forEach(function(k){ if (/^fb:|^bgEnd:|^bgSeen:/.test(k)) localStorage.removeItem(k); });" +
+         ''.join("localStorage.setItem('fb:%s', %s);" % (k, json.dumps(json.dumps(v))) for k, v in seed.items()) + "location.reload()")
+    time.sleep(1); r.until(a, "!!window.BG && document.querySelectorAll('.star').length >= 2", 10)
+    b = cloud_phone(r, 'ub'); r.until(b, "document.querySelectorAll('.star').length >= 2", 10)
+    names = "[].map.call(document.querySelectorAll('.star'),function(x){return (x.getAttribute('aria-label')||'').split(',')[0]}).sort().join()"
+    fb = lambda k: json.loads(a.js("localStorage.getItem('fb:%s')" % k) or 'null') or {}
+    tap_star = "(function(n){var s=[].filter.call(document.querySelectorAll('.star'),function(x){return (x.getAttribute('aria-label')||'').indexOf(n+',')===0})[0]; if(!s) return false; var o={bubbles:true,pointerId:1,clientX:0,clientY:0}; s.dispatchEvent(new PointerEvent('pointerdown',o)); s.dispatchEvent(new PointerEvent('pointerup',o)); return true;})"
+    def editor(who):
+        a.js(tap_star + "('%s')" % who)
+        if not r.until(a, "!!document.querySelector('#card.open [data-act=edit]')", 2): a.js(tap_star + "('%s')" % who)
+        a.js("document.querySelector('#card.open [data-act=edit]').click()")
+        return r.until(a, "!document.getElementById('edit').hidden && document.getElementById('edit').classList.contains('open')", 5)
+    def type_name(t):
+        a.js("var i=document.getElementById('eName'); i.focus(); i.select()")
+        a.ws.call('Input.dispatchKeyEvent', type='keyDown', key='Backspace', code='Backspace', windowsVirtualKeyCode=8)
+        a.ws.call('Input.dispatchKeyEvent', type='keyUp', key='Backspace', code='Backspace', windowsVirtualKeyCode=8)
+        if t: a.ws.call('Input.insertText', text=t)
+    shut = "document.getElementById('edit').hidden"
+    r.check(editor('Quad'), 'Quad opens his checker from his own card', a)
+    r.check(a.js("document.getElementById('eName').value") == 'Quad', 'his name is there, under the checker, to change', a)
+    type_name('   ')
+    a.js("document.querySelector('#edit [data-e=save]').click()"); time.sleep(0.8)
+    r.check(not a.js(shut) and fb('players/ua').get('name') == 'Quad', 'an empty name is not saved: the page stays open', a)
+    type_name('Someone')
+    a.js("document.querySelector('#edit [data-e=cancel]').click()"); time.sleep(0.8)
+    r.check(a.js(shut) and fb('players/ua').get('name') == 'Quad', 'Cancel: the name is still Quad', a)
+    r.check(editor('Quad') and a.js("document.getElementById('eName').value") == 'Quad', 'opened again, it shows Quad, not the cancelled name', a)
+    type_name('  Quad   the  Great ')
+    a.js("document.querySelector('#edit [data-e=save]').click()")
+    r.check(r.until(a, shut, 5), 'Save closes the page', a)
+    r.check(fb('players/ua').get('name') == 'Quad the Great' and fb('players/ua').get('ck') == ck, 'saved as “Quad the Great” (spaces tidied), checker kept (%s)' % fb('players/ua').get('name'))
+    r.check(fb('emails/ua').get('name') == 'Quad the Great' and fb('emails/ua').get('email') == 'quad@example.com', 'the admin’s list has the new name, email kept (%s)' % fb('emails/ua'))
+    r.check(r.until(a, names + " === 'Computer,Nolf,Quad the Great'", 5), 'Quad’s home shows the new name (%s)' % a.js(names), a)
+    r.check(r.until(b, names + " === 'Computer,Nolf,Quad the Great'", 8), 'Nolf’s home shows it too (%s)' % b.js(names), b)
+    a.js(tap_star + "('Quad the Great')")
+    r.check(r.until(a, "(document.querySelector('#card.open h4')||{}).textContent === 'Quad the Great'", 5), 'and Quad’s own card', a)
+    for p in (a, b): p.ws.call('Page.close')
+
+
 SCENARIOS = [home_music, offer_carry, invite_new_match, invite_elsewhere, invite_old_friend, note_corner, elo_after_match,offer_upright, offer_rotate_twice, open_variants, reopen_variants, wiped_pictures, rollout_variants, pinch_variants, rewind_move, rewind_mid_turn, rewind_computer, rewind_offered,
              double_take_back, double_too_late, double_reload, double_ahead, double_ahead_taken_back, double_after_own_throw, double_own_phone, double_computer, double_accounts, rollout_pace,
              undo_one_die, closed_out_skip, closed_out_double, closed_out_computer, computer_kept, end_card_challenge, end_always_seen,
-             rollout_hold, replay_hold, rollout_unspoiled, rollout_double, rollout_double_follow, rollout_left, dice_sounds, board_sounds, dice_in_hand, board_shut, stack_overlap]
+             rollout_hold, replay_hold, rollout_unspoiled, rollout_double, rollout_double_follow, rollout_left, dice_sounds, board_sounds, dice_in_hand, board_shut, stack_overlap, rename]
 
 if __name__ == '__main__':
     want = sys.argv[1:]

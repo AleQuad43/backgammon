@@ -80,7 +80,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 .ehead b { font-size: 17px; font-weight: 700; }
 .estage { flex: 1 1 auto; min-height: 140px; position: relative; border-radius: 24px; overflow: hidden; background: #6B4528; }
 .estage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.estage span { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; color: #FBF4E8; font-weight: 700; font-size: 17px; text-shadow: 0 1px 6px rgba(0,0,0,.4); }
+.estage input { position: absolute; left: 20%; width: 60%; bottom: 10px; box-sizing: border-box; padding: 2px 0; text-align: center; color: #FBF4E8; font: inherit; font-weight: 700; font-size: 17px; text-shadow: 0 1px 6px rgba(0,0,0,.4); background: none; border: 0; border-bottom: 1.5px dashed rgba(251,244,232,.35); border-radius: 0; outline: none; -webkit-user-select: text; user-select: text; }
+.estage input:focus { border-bottom-color: rgba(251,244,232,.8); }
 .erow { display: flex; flex-direction: column; gap: 6px; }
 .elab { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .elab em { font-style: normal; text-transform: none; letter-spacing: 0; color: var(--ink); font-size: 14px; margin-left: 6px; }
@@ -336,7 +337,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   <div class="auth" id="auth" hidden><div class="box" id="authBox"></div></div>
   <div class="edit" id="edit" role="dialog" aria-modal="true" aria-label="Your checker" hidden>
     <div class="ehead"><button class="mini" data-e="cancel">Cancel</button><b>Your checker</b><button class="mini go" data-e="save">Save</button></div>
-    <div class="estage"><canvas id="eStage"></canvas><span id="eName"></span></div>
+    <div class="estage"><canvas id="eStage"></canvas><input id="eName" type="text" maxlength="20" autocomplete="nickname" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Your name, as friends see it"></div>
     <div class="erow"><div class="elab">Material<em id="lm"></em></div><div class="esw" id="sm"></div></div>
     <div class="erow"><div class="elab">Tone<em id="lt"></em></div><div class="esw" id="st"></div></div>
     <div class="erow"><div class="elab">Face<em id="lf"></em></div><div class="esw" id="sf"></div></div>
@@ -443,7 +444,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     var NAMES = 'Avi Bea Cyd Dov Eli Fay Gil Hen Ida Jon Kai Lea Mor Nir Oz Pia Ron Sol Tal Uri Vic Yael Zoe Amit Ben Coby Dana Eden Gal Hila'.split(' ');
     for (var k = 0; k < +RegExp.$1 && k < NAMES.length; k++) P.push({ id: 'x' + k, n: NAMES[k], i: 'x' + k, elo: Math.round(1500 + (Math.random() - 0.5) * (k % 3 ? 90 : 260)), d: 0, ck: window.Checker.random() });
   }
-  else try { var saved = JSON.parse(localStorage.getItem('myChecker')); if (saved && saved.m) ME.ck = saved; } catch (e) {}
+  else try { var saved = JSON.parse(localStorage.getItem('myChecker')); if (saved && saved.m) ME.ck = saved; ME.n = localStorage.getItem('myName') || ME.n; } catch (e) {}
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   /* ---------- checkers as avatars: drawn once per look, reused as images ---------- */
@@ -977,7 +978,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     closeAll(); FIRST = first || null; DR = first ? window.Checker.random() : Object.assign({}, ME.ck);
     if (!window.Checker.MAT[DR.m] || DR.m === 'classic') DR.m = 'wood';
     DR.t = Math.max(0, Math.min(DR.t | 0, window.Checker.MAT[DR.m].tones.length - 1));
-    var e = $('edit'); e.hidden = false; $('eName').textContent = first ? first.name : ME.n;
+    var e = $('edit'); e.hidden = false; $('eName').value = first ? first.name : ME.n;
     e.querySelector('[data-e="cancel"]').style.visibility = first ? 'hidden' : 'visible';
     e.querySelector('.ehead b').textContent = first ? 'Choose your checker' : 'Your checker';
     requestAnimationFrame(function () { requestAnimationFrame(function () { e.classList.add('open'); edDraw(); edSwatches(); }); });
@@ -1017,24 +1018,27 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     row('sf', C.FACES, 'f');
     row('si', C.INLAYS, 'i');
   }
+  $('eName').addEventListener('keydown', function (e) { if (e.key === 'Enter') e.target.blur(); });
   $('eAge').addEventListener('input', function (e) { DR.a = +e.target.value; edDraw(); });
   $('eAge').addEventListener('change', edSwatches);
   $('edit').addEventListener('click', function (e) {
     var b = e.target.closest('[data-e]'); if (!b) return;
-    var a = b.dataset.e;
+    var a = b.dataset.e, nm = $('eName').value.trim().replace(/\s+/g, ' ');
+    if (a === 'save' && !nm) { $('eName').focus(); toast('Type your name.'); return; }
     if (a === 'cancel') closeEditor();
     else if (a === 'wear') { DR.s = 1 + (Math.random() * 99999 | 0); edDraw(); edSwatches(); }
     else if (a === 'surprise') { DR = window.Checker.random(); edDraw(); edSwatches(); }
     else if (a === 'save' && CLOUD) {
-      var ref = FS.doc('players/' + UID), w = FIRST ? ref.set({ name: FIRST.name, ck: DR, elo: 1500, t: Date.now() }) : ref.update({ ck: DR });
+      var ref = FS.doc('players/' + UID), w = FIRST ? ref.set({ name: nm, ck: DR, elo: 1500, t: Date.now() }) : ref.update({ ck: DR, name: nm });
+      /* the admin's list of emails shows the same name */
+      if (nm !== (FIRST ? FIRST.name : ME.n)) FS.doc('emails/' + UID).set({ name: nm }, { merge: true }).catch(function () {});
       b.disabled = true;
-      w.then(function () { b.disabled = false; closeEditor(); toast(FIRST ? 'Welcome to the table, ' + FIRST.name + '.' : 'Your checker is saved.'); FIRST = null; })
+      w.then(function () { b.disabled = false; closeEditor(); toast(FIRST ? 'Welcome to the table, ' + nm + '.' : 'Saved.'); FIRST = null; })
        .catch(function (x) { b.disabled = false; toast('Couldn’t save: ' + (x.code || x.message)); });
     }
     else if (a === 'save') {
-      ME.ck = DR; try { localStorage.setItem('myChecker', JSON.stringify(DR)); } catch (x) {}
-      stars.forEach(function (s) { if (s.p === ME) s.el.querySelector('img').src = ckSrc(ME.ck, true); });
-      closeEditor(); toast('Your checker is saved.');
+      ME.ck = DR; ME.n = nm; try { localStorage.setItem('myChecker', JSON.stringify(DR)); localStorage.setItem('myName', nm); } catch (x) {}
+      syncStars(); closeEditor(); toast('Saved.');
     }
   });
   addEventListener('resize', function () { if (!$('edit').hidden) edStage(); });

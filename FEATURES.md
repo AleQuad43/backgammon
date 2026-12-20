@@ -24,6 +24,7 @@ rewrite starts.
 ## Your checker (avatar)
 - The checker workshop is the avatar picker: material (wood, marble, bone, bakelite) × tone × face × inlay × age/wear.
 - A turning checker always shows its thickness (the wall), from every side.
+- Your name, as friends see it, is written under the checker there: tap it to change it (up to 20 letters, never empty).
 
 ## A friend's card
 - Their checker, name, Elo and rank ("2nd of 5").
