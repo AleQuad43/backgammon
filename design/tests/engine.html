@@ -6,7 +6,7 @@
      or: python3 design/tests/run_headless.py tests/engine.html
      1. the engine starts; 2. the starting position is the one gnubg knows, from both sides, and about even;
      3. on positions from random games, gnubg's legal plays are exactly the app's; 4. at each level gnubg's choice is
-     one of the app's plays, and how long it takes. -->
+     one of the app's plays, and how long it takes; 5. each roll-out play is gnubg's Expert play. -->
 <style>
   body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; background: #f4f1ea; color: #222; }
   #log div { padding: 2px 0; } .ok { color: #17803d; } .no { color: #b3261e; font-weight: 600; } .h { margin-top: 10px; font-weight: 700; }
@@ -90,6 +90,26 @@
       ms.sort(function (x, y) { return x - y; });
       check(ok === n, levels[L] + ': every choice is one of the app’s plays (' + ok + '/' + n + '), median ' + Math.round(ms[ms.length >> 1]) + ' ms, slowest ' + Math.round(worst) + ' ms');
     }
+
+    log('The roll-out’s plays', 'h');
+    /* random races: each side a few checkers outside home, the rest home, no contact */
+    function rel(nOut, maxOut) { var r = [], i; for (i = 0; i < nOut; i++) r.push(7 + Math.floor(Math.random() * (maxOut - 6))); var h = 15 - nOut - Math.floor(Math.random() * 3); for (i = 0; i < h; i++) r.push(1 + Math.floor(Math.random() * 6)); return r; }
+    function raceS() {
+      for (;;) {
+        var me = rel(Math.floor(Math.random() * 4), 16), th = rel(Math.floor(Math.random() * 4), 16);
+        if (Math.max.apply(null, me) + Math.max.apply(null, th) >= 25) continue;
+        var p = []; for (var a = 0; a <= 24; a++) p.push(0);
+        me.forEach(function (r) { p[r]++; }); th.forEach(function (r) { p[25 - r]--; });
+        return { pts: p, bar: { me: 0, them: 0 }, off: { me: 15 - me.length, them: 15 - th.length } };
+      }
+    }
+    var same = 0, rn = 30;
+    for (var q = 0; q < rn; q++) {
+      var RS = raceS(), rs = Math.random() < 0.5 ? N.ME : N.TH, r1 = die(), r2 = die(), rv = r1 === r2 ? [r1, r1, r1, r1] : [r1, r2];
+      var mine = await N.roll(RS, rs, rv, G0), best = await N.play(N.RO_LV, RS, rs, r1, r2, G0);
+      if (best && JSON.stringify(mine) === JSON.stringify(best)) same++;
+    }
+    check(same === rn, 'every roll-out play is gnubg’s ' + N.RO_LV + ' play (' + same + '/' + rn + ')');
   }
   run().then(function () {
     document.getElementById('sum').textContent = fails ? fails + ' failed, ' + passes + ' passed' : 'All ' + passes + ' passed';

@@ -2726,8 +2726,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     for (var a = 1; a <= 24; a++) { if (own(S, ME, a)) hiMe = Math.max(hiMe, a); if (own(S, TH, a)) loTh = Math.min(loTh, a); }
     return hiMe < loTh;
   }
-  /* The textbook race move, in order of importance: bear off as many as you can; bring as many checkers home as you
-     can; then cross as few quarters and come as close to home as possible; then spread the checkers at home over as
+  /* A simple race move, only for when GNU Backgammon can't answer (roPlay), in order of importance: bear off as many as
+     you can; bring as many checkers home as you can; then cross as few quarters and come as close to home as possible; then spread the checkers at home over as
      many points as you can, with as few as possible deep on the 1 and 2 points; then waste as few pips as possible. */
   function raceKey(S, side) {
     var outN = 0, cross = 0, dist = 0, spread = 0, low = 0, pip = 0;
@@ -3780,30 +3780,53 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     }, REW.first);
   }
   function roDice() { var a = rnd6(), b = rnd6(); return a === b ? [a, a, a, a] : [Math.max(a, b), Math.min(a, b)]; }
+  /* Each roll-out play is GNU Backgammon's at Expert: its best play, about 3 ms a move. Measured on random races
+     against its slower World class: the same play on 82% of rolls, 0.04% of winning chances given up a roll; the simple
+     rule (racePlay) agreed on 53% and gave up 0.29%, bringing one checker all the way home before moving the others.
+     The simple rule plays only if the engine can't answer; once it has failed to, it plays the rest (eng.on). */
+  var RO_LV = 'expert';
+  function roPlay(S, side, vals, eng) {
+    if (!eng.on) return Promise.resolve(racePlay(S, side, vals));
+    return gnuOr(gnuPlay(RO_LV, S, side, vals[0], vals[1]), 6000, null).then(function (p) {
+      if (!p && !GNU.ok) eng.on = false;
+      return p || racePlay(S, side, vals);
+    });
+  }
   /* against the Computer: thrown and played turn by turn on this phone */
   function rollout(side) {
     G.phase = 'rollout'; hideNote(); clearDice(); cubeUI(); say('Rolling out the race. Hold to speed up.');
-    var g = G;
+    var g = G, eng = { on: true };
     function alive() { return G === g && g.phase === 'rollout'; }
     (function turn(side) {
       if (!alive()) return;
       /* your die was waiting for this: offer it, and carry on from here once it is answered */
       if (side === ME && myQueued()) { g.queued = null; g.roResume = true; clearDice(); g.phase = 'roll'; setTurn(ME); offerMine(); return; }
       clearDice(); setTurn(side);
-      var vals = roDice();
+      var vals = roDice(), S = state();
       vals.forEach(function (v) { placeDie(side, v); });
-      roTurn(side, racePlay(state(), side, vals), alive, function () { if (stacks['off-' + side].length === 15) gameOver(side, false); else turn(other(side)); });
+      roPlay(S, side, vals, eng).then(function (path) {
+        if (alive()) roTurn(side, path, alive, function () { if (stacks['off-' + side].length === 15) gameOver(side, false); else turn(other(side)); });
+      });
     })(side);
   }
-  /* every turn from position S to the end, and how it ends */
-  function planRoll(S, side) {
-    var s = side, t = [], n = 0;
-    while (S.off.me < 15 && S.off.them < 15 && n++ < 500) {
-      var vals = roDice(), path = racePlay(S, s, vals);
+  /* every turn from position S to the end, and how it ends: a promise, the plays GNU Backgammon's (roPlay); quick:
+     at once, with the simple rule */
+  function planRoll(S, side, quick) {
+    var s = side, t = [], n = 0, eng = { on: !quick };
+    function more() { return S.off.me < 15 && S.off.them < 15 && n++ < 500; }
+    function add(vals, path) {
       path.forEach(function (m) { S = applyS(S, s, m.from, m.to); });
       t.push({ s: seatOf(s), d: [vals[0], vals[1]], m: path.map(function (m) { return m.from + '.' + m.to + '.' + m.d; }).join(' ') });
       s = other(s);
     }
+    if (quick) { while (more()) { var vals = roDice(); add(vals, racePlay(S, s, vals)); } return planEnd(S, t); }
+    return (function next() {
+      if (!more()) return Promise.resolve(planEnd(S, t));
+      var v = roDice();
+      return roPlay(S, s, v, eng).then(function (path) { add(v, path); return next(); });
+    })();
+  }
+  function planEnd(S, t) {
     var win = S.off.me === 15 ? ME : TH, lose = other(win), gam = S.off[lose] === 0, bg = false;
     if (gam) { bg = S.bar[lose] > 0; for (var r = 1; r <= 6 && !bg; r++) bg = own(S, lose, absOf(win, r)) > 0; }
     return { t: t, res: { winner: seatOf(win), mult: bg ? 3 : gam ? 2 : 1, gammon: gam, bg: bg } };
@@ -3830,15 +3853,24 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     return o;
   }
   function rolloutShared(side) {
-    var pre = boardToShared(), p = planRoll(state(), side);
+    var g = G, pre = boardToShared();
+    G.phase = 'rollout'; hideNote(); clearDice(); cubeUI(); say('Rolling out the race.');
+    planRoll(state(), side).then(function (p) { if (G === g && DUO && G.phase === 'rollout') rolloutGo(side, pre, p); });
+  }
+  function rolloutGo(side, pre, p) {
     G.ro = { id: nonce(), pre: pre, cube0: { v: G.cube.v, owner: G.cube.owner ? seatOf(G.cube.owner) : null }, t: p.t, at: 0, drv: DUO.seat, hb: Date.now(), res: p.res, dbl: [] };
     var doc = buildDoc({ phase: 'rollout', turn: seatOf(side), dice: null });
     DUO.lastDoc = doc; DUO.server = doc; put(DUO, { doc: doc });
     roShow(doc, true);
   }
-  /* taken: the rest is thrown afresh from here, and the phone that took shows it */
-  function roGoOn(o, was, me) {
-    var at = was.ro.at, p = planRoll(stateOf(was.board), sideOf(was.offerBy));
+  /* taken: the rest is thrown afresh from here, and the phone that took shows it. pre: planned ahead (roAhead) from the
+     board as it was offered, if that is still the board */
+  function roAhead(d) {
+    if (!d || !d.ro || d.phase !== 'offered') return Promise.resolve(null);
+    return planRoll(stateOf(d.board), sideOf(d.offerBy)).then(function (p) { p.on = JSON.stringify(d.board) + d.offerBy; return p; });
+  }
+  function roGoOn(o, was, me, pre) {
+    var at = was.ro.at, p = pre && pre.on === JSON.stringify(was.board) + was.offerBy ? pre : planRoll(stateOf(was.board), sideOf(was.offerBy), true);
     o.phase = 'rollout';
     o.ro = { id: nonce(), pre: was.ro.pre, cube0: was.ro.cube0, t: was.ro.t.slice(0, at).concat(p.t), at: at, drv: me.seat, hb: Date.now(), res: p.res,
       dbl: (was.ro.dbl || []).concat([{ at: at, by: was.offerBy, v: o.cube.v }]) };
@@ -4495,18 +4527,18 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (me.busy) return;
     me.busy = true;
     var slow = setTimeout(function () { if (DUO === me && me.busy) say('Sending your answer…'); }, 700);
-    swapDocs(me, [me.path], function (v) {
+    (take ? roAhead(me.lastDoc) : Promise.resolve(null)).then(function (pre) { return swapDocs(me, [me.path], function (v) {
       var d = v[0];
       if (!d || d.game !== game || d.phase !== 'offered' || d.offerBy !== me.other || (n && d.offerN !== n)) return null;
       var o = copyDoc(d); o.v = (d.v || 0) + 1; o.by = me.seat; o.offerBy = null; o.offerN = null; o.dice = null;
-      if (take) { o.phase = 'roll'; o.turn = me.other; o.cube = { v: d.cube.v * 2, owner: me.seat }; if (d.ro) roGoOn(o, d, me); }
+      if (take) { o.phase = 'roll'; o.turn = me.other; o.cube = { v: d.cube.v * 2, owner: me.seat }; if (d.ro) roGoOn(o, d, me, pre); }
       else {
         var r = result(); o.phase = 'over'; o.turn = null; o.score = copyDoc(d.score || {}); o.score[me.other] = (o.score[me.other] || 0) + r.pts;
         o.result = { winner: me.other, pts: r.pts, dropped: !r.forfeit, gammon: false, bg: false, forfeit: !!r.forfeit };
       }
       me.V = Math.max(me.V, o.v);
       return [o];
-    }).then(function (w) {
+    }); }).then(function (w) {
       clearTimeout(slow); me.busy = false;
       if (DUO !== me) return;
       if (!w) { if (G.phase === 'offered') { say(NAME.them + ' took the double back.'); offerBack(); } return; }
@@ -5045,7 +5077,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   /* for the engine test page (tests/engine.html) */
   window.__gnu = { call: gnuCall, start: gnu, side: gnuSide, apply: gnuApply, plays: plays, skey: skey, ME: ME, TH: TH, other: other,
     ids: function (S, side, dice, g) { var keep = G; G = g; try { return gnuIds(S, side, dice); } finally { G = keep; } },
-    play: function (level, S, side, d1, d2, g) { var keep = G; G = g; try { return gnuPlay(level, S, side, d1, d2); } finally { G = keep; } } };
+    play: function (level, S, side, d1, d2, g) { var keep = G; G = g; try { return gnuPlay(level, S, side, d1, d2); } finally { G = keep; } },
+    roll: function (S, side, vals, g) { var keep = G; G = g; try { return roPlay(S, side, vals, { on: true }); } finally { G = keep; } }, RO_LV: RO_LV };
 
   /* ---------- Luca (a simple stand-in) ---------- */
   /* The Computer's turn: first the cube (gnubg decides, when the cube is its to turn and the house rule allows it), then
@@ -5380,7 +5413,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     }
   }
   /* ---------- An invitation ----------
-     A new match starts as an invitation: whoever starts it has picked a colour and thrown their opening die. The friend
+     A new match starts as an invitation: whoever starts it has picked a colour (and throws their opening die by hand, on
+     the board). The friend
      sees this note first: who is asking, the match length, and the two checkers of the board's set turning on the paper.
      They may tap the other checker to swap colours, once, before they accept; after that the colours stay for the whole
      match. Accepting is the only way on (no "no" button: a match nobody plays just waits). */
@@ -5618,12 +5652,11 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     pts[24] = 2; pts[13] = 5; pts[8] = 3; pts[6] = 5; pts[1] = -2; pts[12] = -5; pts[17] = -3; pts[19] = -5;
     return { pts: pts, bar: { A: 0, B: 0 }, off: { A: 0, B: 0 } };
   }
-  /* A new game (fresh = a new match at 0–0: whoever starts it has their opening die thrown with the challenge, so the
-     other player sees it waiting and throws theirs). */
+  /* A new game (fresh = a new match at 0–0, an invitation). Nobody's opening die is thrown for them: each throws their
+     own on the board, the one who asked right after asking, the friend once they accept, in either order. */
   function newGame(fresh) { var doc = makeGame(fresh); DUO.V = doc.v; applyShared(doc, true); put(DUO, { doc: doc }); }
   function makeGame(fresh) {
     var sc = { A: 0, B: 0 }, op = { A: null, B: null };
-    if (fresh) op[DUO.seat] = { v: rnd6(), n: nonce(), t: null };
     /* a new match: the colour picked by whoever starts it; the next game of a match keeps the colours */
     var col = coloursOf(DUO.lastDoc); if (fresh) { col = {}; col[DUO.seat] = NEWCOL; col[DUO.other] = 1 - NEWCOL; }
     if (!fresh) { sc[DUO.seat] = G.score.me; sc[DUO.other] = G.score.them; }
@@ -6044,7 +6077,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   function applyOpening(d, fresh) {
     /* a match still waiting to be accepted: the friend sees the invitation first (their die waits until they accept) */
     if (d.inv && d.inv !== DUO.seat) {
-      clearDice(); placeDie(TH, (d.open && d.open[DUO.other] && d.open[DUO.other].v) || 1); D.forEach(function (x) { x.tidy = true; });
+      var ho = d.open && d.open[DUO.other];
+      clearDice(); DUO.openN.his = ho ? ho.n : null; if (ho) placeDie(TH, ho.v); D.forEach(function (x) { x.tidy = true; });
       G.turn = ME; G.phase = 'invite'; say(''); cubeUI();
       var key = d.game + ':' + d.t0;
       if (DUO.invShown !== key || $('over').hidden) { DUO.invShown = key; showInvite(d); }

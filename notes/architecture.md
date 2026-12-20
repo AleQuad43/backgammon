@@ -65,6 +65,9 @@
 `bot` player (home `BOT`), opened with `BG.open({bot: true, …})`, plays on the phone only. Moves and cube from GNU
 Backgammon in a worker (`docs/engine/engine.worker.mjs`, section "The Computer's brain"); falls back to the simple
 stand-in ("Luca") if the engine fails.
+- The race roll-out (`roPlay`, also against a friend) asks the same engine for each play at `expert`, ~3 ms a move;
+  `racePlay`, a simple rule that loses ~7× more, only if the engine can't answer. A friends' roll-out is planned whole
+  (`planRoll`) before it is written; taking a double mid roll-out plans the rest first (`roAhead`), outside the swap.
 - Kept on the phone (game.html section "The Computer's game, kept on this phone"): `botSave(at)` at every quiet moment
   (`start`, `rolled`, `openingResult`, `finishTurn`, `endAi`, `aiOffer`, `takeDouble`, its answer to yours, `gameOver`)
   writes `bgBot:<MYID|local>`; `botOpen` → game in memory, else `botResume` of the kept one, else a new match.

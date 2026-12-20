@@ -68,7 +68,8 @@ rewrite starts.
   own dice and moves their own checkers. A throw with no move says so and the turn passes. Turns alternate one for one.
 - Two exceptions. Closed out (on the bar with all six entry points held by two or more checkers): no throw, the turn
   passes. And the race roll-out, agreed by both.
-- Race roll-out: when it's a pure race, both may agree to roll it out automatically.
+- Race roll-out: when it's a pure race, both may agree to roll it out automatically. Each play is GNU Backgammon's
+  best (Expert), for both players.
   - Whoever is watching it as it happens may put the cube in at any moment; it is offered when their turn comes. The
     roll-out pauses until the other answers, then goes on.
   - Whoever wasn't watching sees the complete roll-out later, as a replay, with no doubling.
