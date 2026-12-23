@@ -44,6 +44,9 @@ rewrite starts.
 - On home: its orb says "your move" while a game is on; its card shows the match as a small board, and past matches
   as tiles. It never counts among the games waiting for you.
 - Kept on the phone only (not shared, not on your other devices).
+- Playable without a connection, at full strength, once the app has been opened and signed in with one. Home then says
+  so and shows everyone as last seen; friends' games can be looked at on their card, not opened, and nothing can be
+  changed or sent until the connection is back.
 
 ## Starting a match (the invitation)
 - On the friend's card: points to win on a sliding selector (1, 3, 5, 7, 9, 11, 15), Pip counts on/off, your colour

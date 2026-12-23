@@ -14,6 +14,7 @@ A data-only check is not a bug check: the screen must be checked too.
    `notes/code-map.md`). Failures screenshot to `design/tests/shots/`. `APP=tests/sim_live.html` runs another build.
 6. Simulated matches: `run_headless.py "tests/simulate.html?games=10"`, and again with `&echo` (store behaves like
    Firebase). Check the "played N games" line, not just 0 fails.
+7. `python3 design/tests/offline.py` — the app without a connection (own server, real service worker and engine).
 Run long ones under `caffeinate -is` and ask Quad to keep the lid open: a sleeping Mac ends runs early with 0 fails.
 
 ## What each piece is

@@ -59,7 +59,7 @@
 
 ## Kept on the phone (localStorage)
 `bgEnd:<gid>_<game>:<seat>` end card seen · `bgRo:` roll-out seen · `bgSeen:` turns seen · `bgDec:` decline shown ·
-`bgBot:<player>` the Computer's game · `bgBotM:<player>` its finished matches · `newMatch` last match setup · `myChecker` · `railSide` · `skySpin` · `duoSeat` · `mock:*` test store.
+`bgBot:<player>` the Computer's game · `bgBotM:<player>` its finished matches · `bgHome` home as last seen · `newMatch` last match setup · `myChecker` · `railSide` · `skySpin` · `duoSeat` · `mock:*` test store.
 
 ## The Computer
 `bot` player (home `BOT`), opened with `BG.open({bot: true, …})`, plays on the phone only. Moves and cube from GNU
@@ -77,6 +77,17 @@ stand-in ("Luca") if the engine fails.
 - Home reads it through `BG.botGame()` (`botGame`/`matchesWith` in app_shell); the board calls `window.onBotSaved`
   after each save so the orb follows.
 
+## Without a connection
+- A few seconds after opening, the page (`/*SW*/` in build_app.py) hands `docs/sw.js` its list of files (`keepAll`): page,
+  board, sounds, Firebase's scripts, fonts, the whole engine. A new file the Computer's game needs goes in that list.
+  Music is kept only once heard.
+- Home: `keepHome` writes `bgHome` (friends, matches, games) at each change, `showKept` shows it (at once if
+  `navigator.onLine` is false, else after 4 s) until the server answers (`LIVE`). `offline()` closes everything shared:
+  friends' boards, saving the checker, presence.
+- Firestore's own disk cache stays off. Its first answers without a server are empty (`fromCache`): never take them for
+  real (home would empty, a player would be asked to sign up again and lose their record).
+
 ## Deploy
-GitHub Pages serves `/docs` from `main` on the public repo AleQuad43/backgammon. `docs/sw.js` is network-first.
+GitHub Pages serves `/docs` from `main` on the public repo AleQuad43/backgammon. `docs/sw.js` is network-first
+(saved copy after 4 s without an answer); Firebase's scripts, fonts and `engine/v/` are saved copy first.
 Work goes on a branch → PR → merge.

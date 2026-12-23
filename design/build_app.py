@@ -195,7 +195,20 @@ window.fbDb = function () {
     swap: function (paths, fn) { var refs = paths.map(function (p) { return fs.doc(p); }); return fs.runTransaction(function (tx) {
       return Promise.all(refs.map(function (r) { return tx.get(r); })).then(function (ss) { var w = fn(ss.map(val)); if (w) w.forEach(function (d, i) { if (d) tx.set(refs[i], { j: JSON.stringify(d), t: Date.now() }); }); return w; }); }); } };
 };
-if ('serviceWorker' in navigator) addEventListener('load', function () { navigator.serviceWorker.register('sw.js'); });
+/*SW*/
+/* The app is kept on the phone (docs/sw.js). A few seconds after it opens, out of the way of the start, it asks for all
+   that a game against the Computer needs, so that one can be played without a connection from the first day. */
+if ('serviceWorker' in navigator) addEventListener('load', function () {
+  navigator.serviceWorker.register('sw.js');
+  navigator.serviceWorker.ready.then(function (reg) { setTimeout(function () {
+    if (navigator.onLine === false) return;
+    var far = [].map.call(document.querySelectorAll('script[src^="https://www.gstatic.com/"], link[rel=stylesheet][href^="https://fonts."]'), function (x) { return x.src || x.href; });
+    reg.active.postMessage({ keep: ['./', 'firebase-config.js', 'board/points.webp', 'board/band.webp', 'board/rosette.webp', 'sounds/sounds.json', 'sounds/sounds.wav'].concat(far) });
+    /* installed: ask the phone not to clear it when it runs short of space */
+    if (navigator.standalone && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+  }, 4000); });
+});
+/*END SW*/
 </script>
 </head>
 <body>

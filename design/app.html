@@ -553,7 +553,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
 
 <div id="home">
   <div class="sky" id="sky"></div>
-  <div class="col bhead"><b id="bTitle"></b><span>Higher up means higher Elo. Tap anyone, or pull them around.</span></div>
+  <div class="col bhead"><b id="bTitle"></b><span id="bSub">Higher up means higher Elo. Tap anyone, or pull them around.</span></div>
   <button class="mus" id="mus" role="switch" aria-label="Music" aria-checked="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.5V6l9-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="15.5" cy="15.5" r="2.5"/><path class="no" d="M4 4l16 16"/></svg></button>
   <div class="scale" id="scale"><div class="axis" id="axis"></div></div>
   <div class="col field" id="field"></div>
@@ -1152,7 +1152,13 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   var HIST = [];
   var X = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   var CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:.5;flex:0 0 auto"><path d="M9 6l6 6-6 6"/></svg>';
+  /* No connection (the phone says so, or the friends haven't answered yet): home is as this phone last saw it (see "home
+     without a connection"), the Computer plays, friends' games wait. */
+  var LIVE = { p: false, m: false };
+  function offline() { return CLOUD && !!UID && (!LIVE.p || navigator.onLine === false); }
   function updateTitle() {
+    if (offline()) { $('bTitle').textContent = 'No connection'; $('bSub').textContent = 'The Computer is up for a game. Your friends’ games wait until you’re back.'; return; }
+    $('bSub').textContent = 'Higher up means higher Elo. Tap anyone, or pull them around.';
     var waiting = GAMES.map(gview).filter(function (g) { return g && (g.s === 'yours' || g.s === 'req'); }).length;
     $('bTitle').textContent = waiting === 1 ? 'One game waits for you' : waiting ? (['', '', 'Two', 'Three', 'Four', 'Five'][waiting] || waiting) + ' games wait for you' : 'Nothing waits for you';
   }
@@ -1192,7 +1198,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     setTimeout(function () { if (!c.classList.contains('open')) c.classList.remove('show'); if (!s.classList.contains('open')) s.classList.remove('show'); }, 380);
   }
   function playerCard(id) {
-    if (id === ME.id) {
+    if (ME && id === ME.id) {
       /* the same card as a friend's: checker (tap it to change it), name, Elo and rank; your record in matches; past matches */
       var me0 = ME.id, mine = shownMatches().filter(function (m) { return m.winner === me0 || m.loser === me0; }).sort(function (a, b) { return (b.t || 0) - (a.t || 0); });
       var won = mine.filter(function (m) { return m.winner === me0; }).length, lost = mine.length - won;
@@ -1222,10 +1228,10 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
       var cap = g.hidden ? '<i class="pip"></i>New on the board' : g.inv && g.inv !== g.seat ? '<i class="pip"></i>' + nm + ' challenges you' : g.inv ? 'Waiting for ' + nm + ' to accept'
         : g.phase === 'over' ? 'Game over · next game' : g.s === 'yours' ? '<i class="pip"></i>Your move' : nm + '’s move';
       out += '<div class="sec live ' + (g.s === 'yours' && (g.hidden || g.phase !== 'over') ? 'yours' : '') + '"><div class="label">This match</div>' +
-        '<button class="bd" data-act="board" data-p="' + id + '" aria-label="Open the game with ' + nm + '"><canvas data-mini="' + id + '"></canvas></button>' +
+        '<button class="bd" data-act="board" data-p="' + id + '"' + (!p.bot && offline() ? ' disabled' : '') + ' aria-label="Open the game with ' + nm + '"><canvas data-mini="' + id + '"></canvas></button>' +
         '<div class="cap"><span>' + cap + '</span><small><b>' + g.sc.join('–') + '</b> · to ' + g.to + (g.cube && g.cube.v > 1 ? ' · cube ' + g.cube.v : '') + '</small></div></div>';
     }
-    else out += '<div class="sec"><div class="label">A new match</div><div class="setup">' +
+    else if (p.bot || !offline()) out += '<div class="sec"><div class="label">A new match</div><div class="setup">' +
         '<div class="seg" role="group" aria-label="Points to win" style="--k:' + Math.max(0, LENS.indexOf(ng.to)) + '"><i></i>' +
         LENS.map(function (n) { return '<button data-act="cto" data-n="' + n + '" aria-pressed="' + (ng.to === n) + '">' + n + '</button>'; }).join('') + '</div>' +
         '<p class="hint" id="toHint">' + toHint(ng.to) + '</p>' +
@@ -1237,6 +1243,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
         '</div><button class="big" data-act="board" data-p="' + id + '">Play with ' + nm + '</button>' +
         /* the Computer's engine is free software (GPL), and says where it comes from */
         (p.bot ? '<p class="quiet credit">Its moves come from <a href="https://github.com/AleQuad43/backgammon/blob/main/NOTICE.md" target="_blank" rel="noopener">GNU Backgammon</a>, free software under the GPL.</p>' : '') + '</div>';
+    if (!p.bot && offline()) out += '<p class="quiet">No connection. ' + (g ? 'This game waits until you’re back.' : 'You can challenge ' + nm + ' once you’re back.') + '</p>';
     /* every finished match, newest first */
     var me = ME ? ME.id : UID, ms = matchesWith(id).filter(function (m) { return (m.winner === me && m.loser === id) || (m.winner === id && m.loser === me); })
       .sort(function (a, b) { return (b.t || 0) - (a.t || 0); });
@@ -1530,6 +1537,8 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
   /* ---------- opening a board ---------- */
   function openGame(pid) {
     var raw = GAMES.filter(function (x) { return x.p === pid; })[0], g = gview(raw), p = byId[pid];
+    /* never without a connection: a move made on an old copy could write over the real game */
+    if (!p.bot && offline()) { refreshCard(); return; }
     closeAll();
     if (p.bot) { window.BG.open({ id: pid, bot: true, name: p.n, ini: pid, to: ng.to, pips: ng.pips, col: ng.col, level: LEVELS[ng.lv][0] }); return; }
     if (CLOUD) {
@@ -1635,6 +1644,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     if (a === 'cancel') closeEditor();
     else if (a === 'wear') { DR.s = 1 + (Math.random() * 99999 | 0); edDraw(); edSwatches(); }
     else if (a === 'surprise') { DR = window.Checker.random(); edDraw(); edSwatches(); }
+    else if (a === 'save' && offline()) toast('No connection. Save it once you’re back.');
     else if (a === 'save' && CLOUD) {
       var ref = FS.doc('players/' + UID), w = FIRST ? ref.set({ name: nm, ck: DR, elo: 1500, t: Date.now() }) : ref.update({ ck: DR, name: nm });
       /* the admin's list of emails shows the same name */
@@ -1700,7 +1710,7 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     markOrbs(); updateTitle();
   }
   /* Online: the friend's phone has the app open (it says so every minute, see beat); the sample friend always is. */
-  function online(p) { return !!p && p !== ME && !p.bot && (p.on || (p.seen > 0 && Math.abs(Date.now() - p.seen) < 150e3)); }
+  function online(p) { return !!p && p !== ME && !p.bot && !offline() && (p.on || (p.seen > 0 && Math.abs(Date.now() - p.seen) < 150e3)); }
   function markOrbs() {
     stars.forEach(function (s) {
       var g = gameOf(s.p.id);
@@ -2095,18 +2105,45 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
         pre: pre, roAt: d.ro && d.phase === 'offered' ? d.ro.at || 0 : 0, sc0: d.phase === 'over' ? before(d.score, r) : null,
         prevKey: pv ? gid + '_' + pv.game : null, psc: pv && Math.max((pv.score && pv.score.A) || 0, (pv.score && pv.score.B) || 0) < (pv.to || 5) ? before(pv.score, pv.result) : null };
     };
+    /* ---------- home without a connection ---------- */
+    /* What home shows is kept on this phone (friends, finished matches, games on the table) each time it changes, and
+       shown when the friends can't be reached: at once if the phone knows it has no connection, else after 4 seconds.
+       It is only looked at: nothing of it is ever written back. The real data takes its place when it arrives; signing
+       out removes it. */
+    var KEPT = null, keepT = 0;
+    var keepHome = function () {
+      clearTimeout(keepT); keepT = setTimeout(function () {
+        if (!UID || !ME || !LIVE.p || !LIVE.m) return;
+        try { localStorage.setItem('bgHome', JSON.stringify({ uid: UID, P: P.filter(function (p) { return !p.bot; }).map(function (p) { return { id: p.id, n: p.n, i: p.i, elo: p.elo, d: 0, ck: p.ck }; }), M: MATCHES, G: GAMES })); } catch (e) {}
+      }, 1500);
+    };
+    var showKept = function () {
+      if (LIVE.p || KEPT) return;
+      var h = null, u = AUTH.currentUser; try { h = JSON.parse(localStorage.getItem('bgHome')); } catch (e) {}
+      if (!h || !h.uid || !h.P || (u && u.uid !== h.uid)) h = u ? { uid: u.uid, P: [], M: [], G: [] } : null;   /* nothing kept yet: the Computer alone */
+      if (!h) return;
+      KEPT = UID = window.MYID = h.uid; P = h.P.concat(BOT); MATCHES = h.M || []; GAMES = h.G || []; reindex(); ME = byId[UID] || null;
+      $('auth').hidden = true; $('home').classList.remove('out');
+      syncStars(); applyElo(); if (window.bgReady) window.bgReady();
+    };
+    setTimeout(showKept, navigator.onLine === false ? 0 : 4000);
+    ['online', 'offline'].forEach(function (t) { addEventListener(t, function () { if (UID) { markOrbs(); updateTitle(); refreshCard(); } }); });
     var listenGames = function () {
       P.forEach(function (p) {
         if (p.id === UID || p.bot || GL[p.id]) return;
         var seat = UID < p.id ? 'A' : 'B';
         var gid = [UID, p.id].sort().join('_');
-        GL[p.id] = FS.doc('games/' + gid).onSnapshot(function (snap) {
+        /* (with metadata: "no game" from an empty cache is passed over, so the server saying the same must be heard) */
+        var lastJ = 0;
+        GL[p.id] = FS.doc('games/' + gid).onSnapshot({ includeMetadataChanges: true }, function (snap) {
+          if (!snap.exists && snap.metadata.fromCache) return;
+          var j = snap.exists ? snap.data().j : null; if (j === lastJ) return; lastJ = j;
           var d = null; try { d = snap.exists ? JSON.parse(snap.data().j) : null; } catch (e) {}
           var g = gameState(d, seat, gid); declined(d, seat, gid, p.n);
           /* a game's end not yet shown here keeps its match out of the Elo (see ratings) */
           var shown = function () { return shownMatches().map(function (m) { return m.id; }).join(); }, was = shown();
           GAMES = GAMES.filter(function (x) { return x.p !== p.id; }); if (g) { g.p = p.id; GAMES.push(g); }
-          markOrbs(); updateTitle(); if (OPENP === p.id) refreshCard();
+          markOrbs(); updateTitle(); if (OPENP === p.id) refreshCard(); keepHome();
           if (shown() !== was) applyElo();
         }, function () {});
       });
@@ -2131,25 +2168,33 @@ button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; 
     var applyElo = function () {
       var r = ratings(shownMatches());
       P.forEach(function (p) { if (!p.bot) p.elo = Math.round(r[p.id] || 1500); });
-      syncStars(); refreshCard();
+      syncStars(); refreshCard(); keepHome();
     };
     var starTap = openCard; openCard = function (html, from) { starTap(html, from); if (ADMIN && $('emails')) loadEmails(); };
 
     /* Presence: while the app is in front, this phone stamps the time on its player every minute; put away, it clears it. */
-    var beat = function (on) { if (UID && byId[UID]) FS.doc('players/' + UID).update({ seen: on ? Date.now() : 0 }).catch(function () {}); };
+    var beat = function (on) { if (UID && byId[UID] && !offline()) FS.doc('players/' + UID).update({ seen: on ? Date.now() : 0 }).catch(function () {}); };
     setInterval(function () { if (document.visibilityState === 'visible') beat(true); }, 60e3);
     document.addEventListener('visibilitychange', function () { beat(document.visibilityState === 'visible'); });
     addEventListener('pagehide', function () { beat(false); }); window.bgBeat = beat;
     AUTH.onAuthStateChanged(function (u) {
-      stopAll();
-      if (!u) { UID = null; ME = null; ADMIN = false; P = []; reindex(); syncStars(); window.BG && window.BG.close(); authView('welcome'); if (window.bgReady) window.bgReady(); return; }
+      /* the home kept on this phone may already be up: it stays until the real one arrives */
+      LIVE.p = LIVE.m = false; if (!u || KEPT !== u.uid) { stopAll(); KEPT = null; }
+      if (!u) { clearTimeout(keepT); try { localStorage.removeItem('bgHome'); } catch (e) {} UID = null; ME = null; ADMIN = false; P = []; reindex(); syncStars(); window.BG && window.BG.close(); authView('welcome'); if (window.bgReady) window.bgReady(); return; }
       UID = u.uid; $('auth').hidden = true; $('home').classList.remove('out');
-      FS.doc('meta/admin').get().then(function (d) { ADMIN = d.exists && d.data().uid === UID; }).catch(function () {});
+      if (navigator.onLine === false) showKept();
+      /* What comes before the server has answered (fromCache) is an empty or partial copy, passed over: taken for real it
+         would empty home, or ask a player to sign up again. With metadata, so the server's own answer is always heard,
+         also when it says the same; the events that change nothing are skipped. */
+      var META = { includeMetadataChanges: true }, same = function (qs) { return qs.docChanges && !qs.docChanges().length; };
       /* every friend's matches, not only yours: everyone's Elo comes from all of them */
-      unsubM = FS.collection('matches').onSnapshot(function (qs) {
+      unsubM = FS.collection('matches').onSnapshot(META, function (qs) {
+        if (LIVE.m ? same(qs) : qs.metadata.fromCache) return; LIVE.m = true;
         MATCHES = qs.docs.map(function (d) { var v = d.data(); v.id = d.id; return v; }); applyElo();
       }, function () {});
-      unsubP = FS.collection('players').onSnapshot(function (qs) {
+      unsubP = FS.collection('players').onSnapshot(META, function (qs) {
+        if (LIVE.p ? same(qs) : qs.metadata.fromCache) { if (!LIVE.p) showKept(); return; }
+        if (!LIVE.p) { LIVE.p = true; KEPT = null; FS.doc('meta/admin').get().then(function (d) { ADMIN = d.exists && d.data().uid === UID; }).catch(function () {}); }
         P = qs.docs.map(function (d) { var v = d.data(); return { id: d.id, n: v.name || 'Player', i: d.id, elo: v.elo || 1500, d: 0, seen: v.seen || 0, ck: v.ck || window.Checker.random() }; });
         P.push(BOT); reindex(); ME = byId[UID] || null; window.MYID = UID;
         if (!ME) {

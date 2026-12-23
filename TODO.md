@@ -35,6 +35,7 @@ Still to do:
 ## Checks on real phones
 - [ ] Their double, carried to answer (2 December): feel the distance (2.3 points) and the hold (0.26 s) on a real phone; tune PICK in game.html.
 - [ ] A double between two real phones (never checked against the real Firebase).
+- [ ] The Computer in airplane mode on a real iPhone: open the app once with a connection, wait half a minute, close it, try.
 - [ ] The Computer on a real iPhone, above all the speed at World class.
 
 ## Decisions
